@@ -156,3 +156,12 @@ test('deleteStudent usa Edge Function e bloqueia aluno antes de chamar servidor'
   const student = fixture({role:'aluno'}); await assert.rejects(student.api.deleteStudent('id'), /Acesso/);
   assert.equal(student.calls.some(c => c[0] === 'invoke'), false);
 });
+
+test('notifyMaterial usa Edge Function com student_ids e bloqueia aluno', async () => {
+  const {api, calls} = fixture();
+  await api.notifyMaterial(['11111111-1111-4111-8111-111111111111']);
+  assert.deepEqual(calls.find(c => c[0] === 'invoke').slice(1), ['gerenciar-alunos', {action:'notificar-material', student_ids:['11111111-1111-4111-8111-111111111111']}]);
+  const student = fixture({role:'aluno'});
+  await assert.rejects(student.api.notifyMaterial(['11111111-1111-4111-8111-111111111111']), /Acesso/);
+  assert.equal(student.calls.some(c => c[0] === 'invoke'), false);
+});

@@ -192,7 +192,16 @@ export function mountProfessorPanel({ root, api, message }) {
       } catch (error) {
         throw Error(`${published} arquivo(s) publicado(s). ${error.message} Os arquivos restantes continuam selecionados.`);
       }
-      return `${published} arquivo(s) publicado(s).`;
+      let notice = '';
+      if (published > 0 && studentIds.length > 0 && typeof api.notifyMaterial === 'function') {
+        try {
+          const res = await api.notifyMaterial(studentIds);
+          if (res?.ok) notice = ' Alunos notificados por e-mail.';
+        } catch {
+          // notificação não bloqueia a publicação confirmada
+        }
+      }
+      return `${published} arquivo(s) publicado(s).${notice}`;
     }, true);
   });
   $('#cancel-material-edit').addEventListener('click', () => { clearEdit(); render(); });

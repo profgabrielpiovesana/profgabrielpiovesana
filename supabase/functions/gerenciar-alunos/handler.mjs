@@ -5,7 +5,7 @@ const publicStudent = ({ user_id, nome, email, ativo }) => ({ user_id, nome, ema
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const emailAddress = value => typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
 
-export function createHandler({ auth, db, allowedOrigins }) {
+export function createHandler({ auth, db, mailer = null, allowedOrigins }) {
   const allowed = new Set(allowedOrigins);
   return async request => {
     const origin = request.headers.get('Origin');
@@ -95,6 +95,37 @@ export function createHandler({ auth, db, allowedOrigins }) {
         if (!uuid(input.user_id) || typeof input.ativo !== 'boolean') return json(400, { error: 'entrada_invalida' }, cors);
         const aluno = await db.setActive(input.user_id, input.ativo);
         return aluno ? json(200, { aluno: publicStudent(aluno) }, cors) : json(404, { error: 'aluno_nao_encontrado' }, cors);
+      }
+      if (action === 'notificar-material') {
+        const studentIds = input.student_ids;
+        if (!Array.isArray(studentIds) || studentIds.length === 0 || !studentIds.every(uuid)) {
+          return json(400, { error: 'entrada_invalida' }, cors);
+        }
+        if (!mailer || typeof mailer.send !== 'function') {
+          return json(200, { ok: false, warning: 'smtp_nao_configurado', enviados: 0 }, cors);
+        }
+        let enviados = 0;
+        const portalUrl = 'https://profgabrielpiovesana.github.io/profgabrielpiovesana/conta.html';
+        for (const id of studentIds) {
+          const student = await db.findStudentById(id);
+          if (!student || !student.ativo || !student.email) continue;
+          const firstName = typeof student.nome === 'string' && student.nome.trim()
+            ? student.nome.trim().split(/\s+/)[0]
+            : '';
+          const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
+          const html = `<p>${greeting}</p>\n<p>Há um novo arquivo disponível para você nos seus materiais privados.</p>\n<p><a href="${portalUrl}">Acessar Área do Aluno</a></p>`;
+          try {
+            await mailer.send({
+              to: student.email,
+              subject: 'Novo material disponível | Prof. Gabriel Piovesana',
+              html,
+            });
+            enviados++;
+          } catch {
+            // tolera falha pontual por destinatário
+          }
+        }
+        return json(200, { ok: true, enviados }, cors);
       }
       return json(400, { error: 'acao_invalida' }, cors);
     } catch {

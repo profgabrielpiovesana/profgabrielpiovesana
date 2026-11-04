@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.75.0';
+import nodemailer from 'npm:nodemailer@6.9.16';
 import { createHandler } from './handler.mjs';
 
 const url = Deno.env.get('SUPABASE_URL');
@@ -6,6 +7,10 @@ const publicKey = Deno.env.get('SUPABASE_ANON_KEY');
 const secretKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const origin = Deno.env.get('PORTAL_ALLOWED_ORIGIN');
 const redirectTo = Deno.env.get('PORTAL_AUTH_REDIRECT_URL');
+const smtpUser = Deno.env.get('SMTP_USER');
+const smtpPass = Deno.env.get('SMTP_PASS');
+const smtpHost = Deno.env.get('SMTP_HOST') || 'smtp.gmail.com';
+const smtpPort = Number(Deno.env.get('SMTP_PORT') || '465');
 if (!url || !publicKey || !secretKey || !origin || !redirectTo) throw Error('Missing portal server configuration');
 const site = new URL(origin);
 const callback = new URL(redirectTo);
@@ -57,4 +62,24 @@ const db = {
   async setActive(id, ativo) { return await value(admin.from('alunos').update({ ativo }).eq('user_id', id).select(selectStudent).maybeSingle()); },
 };
 
-Deno.serve(createHandler({ auth, db, allowedOrigins: [origin] }));
+let mailer = null;
+if (smtpUser && smtpPass) {
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+  mailer = {
+    async send({ to, subject, html }: { to: string; subject: string; html: string }) {
+      return await transporter.sendMail({
+        from: `"Prof. Gabriel Piovesana" <${smtpUser}>`,
+        to,
+        subject,
+        html,
+      });
+    },
+  };
+}
+
+Deno.serve(createHandler({ auth, db, mailer, allowedOrigins: [origin] }));

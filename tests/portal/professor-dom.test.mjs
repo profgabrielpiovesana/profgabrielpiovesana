@@ -13,7 +13,8 @@ function fixture() {
   const material = { id: 'm', title: 'Saved', subject: 'fisica', type: 'aula', date: '2026-10-24', description: '', published: true, studentIds: ['a'] };
   const api = { listStudents: async () => { if (failure) throw Error('refresh failed'); return students; }, listTeacherMaterials: async () => [material],
     inviteStudent: async () => {}, completeEnrollment: async () => {}, resendInvite: async () => {}, setMaterialPublished: async () => {},
-    setStudentActive: async () => { students = students.map(s => ({ ...s, ativo: false })); }, publishMaterial: async () => {}, updateMaterial: async () => {} };
+    setStudentActive: async () => { students = students.map(s => ({ ...s, ativo: false })); }, publishMaterial: async () => {}, updateMaterial: async () => {},
+    notifyMaterial: async () => ({ ok: true, enviados: 1 }) };
   const messages = [];
   const panel = mountProfessorPanel({ root, api, message: text => messages.push(text) });
   return { $, panel, api, messages, failRefresh: () => { failure = true; }, defer: () => { api.resendInvite = () => new Promise(resolve => { finish = resolve; }); return () => finish(); } };
@@ -170,4 +171,29 @@ test('logout durante validação do PDF impede início do upload', async () => {
   await $('#teacher-material-form').fire('submit');
   panel.clear(); finish(new TextEncoder().encode('%PDF-').buffer); await settle();
   assert.equal(sent, 0);
+});
+
+test('publicação notifica alunos por email e avisa no painel', async () => {
+  const { $, panel, api, messages } = fixture(); await panel.open();
+  let notifiedWith = null;
+  api.notifyMaterial = async studentIds => { notifiedWith = studentIds; return { ok: true, enviados: 1 }; };
+  $('#teacher-material-title').value = 'Nova Lista'; $('#teacher-material-subject').value = 'fisica';
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
+  $('#teacher-material-file').files = [pdf('lista.pdf')]; await $('#teacher-material-file').fire('change');
+  await $('#teacher-material-form').fire('submit'); await settle();
+  assert.deepEqual(notifiedWith, ['a']);
+  assert.match(messages.at(-1), /1 arquivo\(s\) publicado\(s\)\. Alunos notificados por e-mail\./);
+});
+
+test('falha na notificação de email não reverte a publicação do material', async () => {
+  const { $, panel, api, messages } = fixture(); await panel.open();
+  let published = 0;
+  api.publishMaterial = async () => { published++; };
+  api.notifyMaterial = async () => { throw new Error('SMTP offline'); };
+  $('#teacher-material-title').value = 'Nova Lista'; $('#teacher-material-subject').value = 'fisica';
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
+  $('#teacher-material-file').files = [pdf('lista.pdf')]; await $('#teacher-material-file').fire('change');
+  await $('#teacher-material-form').fire('submit'); await settle();
+  assert.equal(published, 1);
+  assert.match(messages.at(-1), /1 arquivo\(s\) publicado\(s\)\./);
 });

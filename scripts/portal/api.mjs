@@ -46,6 +46,7 @@ export function createPortalApi(client) {
     },
     async resendInvite(id) { return (await this.admin('reenviar-convite', { user_id: id })).aluno; },
     async deleteStudent(id) { return this.admin('excluir-aluno', { user_id: id }); },
+    async notifyMaterial(studentIds) { return this.admin('notificar-material', { student_ids: studentIds }); },
     async setStudentActive(id, active) { return (await this.admin('definir-ativo', { user_id: id, ativo: active })).aluno; },
     async listTeacherMaterials() {
       await teacherOnly(this);

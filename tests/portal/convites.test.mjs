@@ -4,7 +4,7 @@ import { createHandler } from '../../supabase/functions/gerenciar-alunos/handler
 
 const origin = 'https://gabrielpiovesana.github.io';
 const oldId = '11111111-1111-4111-8111-111111111111';
-function fixture({ professor = true, user = { id: 'prof', user_metadata: { role: 'professor' } }, students = [], users = [], failDb = false, failInvite = false } = {}) {
+function fixture({ professor = true, user = { id: 'prof', user_metadata: { role: 'professor' } }, students = [], users = [], failDb = false, failInvite = false, mailer = null } = {}) {
   const calls = [];
   let dbFails = failDb;
   const auth = {
@@ -22,7 +22,7 @@ function fixture({ professor = true, user = { id: 'prof', user_metadata: { role:
     async insertStudent(row) { calls.push('insertStudent'); if (dbFails) throw Error('DB failed'); students.push({ ...row, ativo: true }); return students.at(-1); },
     async setActive(id, active) { calls.push('setActive'); const s = students.find(s => s.user_id === id); if (!s) return null; s.ativo = active; return s; },
   };
-  const handler = createHandler({ auth, db, allowedOrigins: [origin] });
+  const handler = createHandler({ auth, db, mailer, allowedOrigins: [origin] });
   const request = (action, body = {}, headers = {}) => handler(new Request('https://example.supabase.co/functions/v1/gerenciar-alunos', {
     method: 'POST', headers: { Origin: origin, Authorization: 'Bearer valid', 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ action, ...body }),
   }));
@@ -206,4 +206,50 @@ for (const failure of [false,true]) test(`completar matrícula sincroniza nome a
   const result=await handler(new Request('https://example.test',{method:'POST',headers:{Origin:origin,Authorization:'Bearer valid'},body:JSON.stringify({action:'completar-matricula',nome:'Ana Silva',email:'ana@example.com'})}));
   assert.equal(result.status,failure?502:201);
   assert.deepEqual(events,failure?[['nome',oldId,'Ana Silva']]:[['nome',oldId,'Ana Silva'],['matricula']]);
+});
+
+test('notificar-material valida student_ids e rejeita entrada inválida', async () => {
+  const f = fixture();
+  for (const bad of [{}, { student_ids: null }, { student_ids: [] }, { student_ids: ['not-a-uuid'] }]) {
+    const r = await f.request('notificar-material', bad);
+    assert.equal(r.status, 400);
+  }
+});
+
+test('notificar-material retorna aviso quando mailer não está configurado', async () => {
+  const students = [{ user_id: oldId, nome: 'Ana Silva', email: 'ana@example.com', ativo: true }];
+  const f = fixture({ students, mailer: null });
+  const r = await f.request('notificar-material', { student_ids: [oldId] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: false, warning: 'smtp_nao_configurado', enviados: 0 });
+});
+
+test('notificar-material envia e-mail com primeiro nome para alunos ativos e ignora inativos', async () => {
+  const sent = [];
+  const mailer = {
+    async send(message) { sent.push(message); return { messageId: 'msg-1' }; },
+  };
+  const id2 = '22222222-2222-4222-8222-222222222222';
+  const id3 = '33333333-3333-4333-8333-333333333333';
+  const students = [
+    { user_id: oldId, nome: 'Ana Carolina Silva', email: 'ana@example.com', ativo: true },
+    { user_id: id2, nome: 'Carlos Souza', email: 'carlos@example.com', ativo: false },
+    { user_id: id3, nome: '', email: 'semnome@example.com', ativo: true },
+  ];
+  const f = fixture({ students, mailer });
+  const r = await f.request('notificar-material', { student_ids: [oldId, id2, id3] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: true, enviados: 2 });
+  assert.equal(sent.length, 2);
+
+  // Primeiro aluno com nome completo recebe saudação com primeiro nome
+  assert.equal(sent[0].to, 'ana@example.com');
+  assert.equal(sent[0].subject, 'Novo material disponível | Prof. Gabriel Piovesana');
+  assert.ok(sent[0].html.includes('Olá, Ana!'));
+  assert.ok(sent[0].html.includes('Há um novo arquivo disponível para você nos seus materiais privados.'));
+  assert.ok(sent[0].html.includes('https://profgabrielpiovesana.github.io/profgabrielpiovesana/conta.html'));
+
+  // Aluno sem nome recebe fallback 'Olá!'
+  assert.equal(sent[1].to, 'semnome@example.com');
+  assert.ok(sent[1].html.includes('Olá!'));
 });
