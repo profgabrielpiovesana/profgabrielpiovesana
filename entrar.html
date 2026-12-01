@@ -95,6 +95,15 @@
           <button class="btn dark" type="submit" disabled>Salvar rascunho</button>
         </form>
       </details>
+      <details id="catalog-order">
+        <summary>Reordenar catálogo</summary>
+        <label for="catalog-order-subject">Disciplina</label>
+        <select id="catalog-order-subject">
+          <option value="fisica">Física</option><option value="matematica">Matemática</option>
+        </select>
+        <p id="catalog-order-empty" class="portal-empty">Ainda não há temas nesta disciplina.</p>
+        <ul id="catalog-order-list" class="portal-list" aria-label="Unidades e temas"></ul>
+      </details>
       <p id="catalog-status" role="status"></p>
       <ul id="catalog-lessons" class="portal-list" aria-label="Videoaulas cadastradas"></ul>
     </section>
