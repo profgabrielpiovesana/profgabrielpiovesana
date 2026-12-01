@@ -34,6 +34,29 @@ export function mountProfessorPanel({ root, api, message }) {
   let selectedFiles = [];
   const fileInput = $('#teacher-material-file');
   const announce = text => message(text);
+  const audienceInput = $('#teacher-material-audience');
+  const topicInput = $('#teacher-material-topic');
+  const selectedRecipients = () => [...root.querySelectorAll('input[name="recipient"]:checked')].map(input => input.value);
+  const renderDestination = () => {
+    const audience = audienceInput.value;
+    const general = audience === 'geral';
+    const subject = $('#teacher-material-subject').value;
+    const type = $('#teacher-material-type').value === 'lista' ? 'Listas' : 'Materiais';
+    const topic = topicInput.value.trim();
+    $('#teacher-recipients').hidden = !audience || general;
+    topicInput.required = general;
+    $('#teacher-topic-optional').hidden = general;
+    const ids = selectedRecipients();
+    const names = controller.students.filter(student => ids.includes(student.user_id)).map(student => student.nome);
+    const destination = $('#teacher-material-destination');
+    destination.textContent = general
+      ? ['Todos os alunos ativos', ({ matematica: 'Matemática', fisica: 'Física' })[subject], topic, type].filter(Boolean).join(' → ')
+      : audience && names.length
+        ? `${names.join(', ')} → ${audience === 'legado' ? 'Biblioteca' : 'Enviados para mim'}`
+        : audience ? 'Selecione os destinatários.' : 'Escolha quem vai receber este arquivo.';
+  };
+  materialForm.addEventListener('input', renderDestination);
+
   const renderFiles = () => {
     const list = $('#teacher-selected-files'); list.replaceChildren();
     fileInput.required = !$('#editing-material-id').value && selectedFiles.length === 0;
@@ -66,7 +89,8 @@ export function mountProfessorPanel({ root, api, message }) {
     $('#cancel-material-edit').hidden = true;
     for (const box of root.querySelectorAll('input[name="recipient"]')) box.checked = false;
     materialForm.querySelector('[type="submit"]').textContent = 'Publicar material';
-    renderFiles();
+    audienceInput.value = ''; topicInput.value = '';
+    renderFiles(); renderDestination();
   };
   const render = () => {
     const selected = new Set([...root.querySelectorAll('input[name="recipient"]:checked')].map(box => box.value));
@@ -98,12 +122,18 @@ export function mountProfessorPanel({ root, api, message }) {
       checkbox.checked = selected.has(student.user_id);
       label.append(checkbox, document.createTextNode(`${student.nome} (${student.email})`)); recipients.append(label);
     }
+    const topics = $('#teacher-topics');
+    topics.replaceChildren();
+    for (const topic of [...new Set(controller.materials.map(item => item.topic).filter(Boolean))].sort()) {
+      const option = document.createElement('option'); option.value = topic; topics.append(option);
+    }
+    renderDestination();
     const materials = $('#teacher-materials'); materials.replaceChildren();
     $('#teacher-materials-empty').hidden = controller.materials.length > 0;
     for (const material of controller.materials) {
       const li = document.createElement('li'); li.className = 'portal-item';
       const title = document.createElement('strong'); title.textContent = material.title;
-      const info = document.createElement('p'); info.textContent = `${({ matematica: 'Matemática', fisica: 'Física' })[material.subject] || 'Sem disciplina'} · ${material.type === 'lista' ? 'Lista' : 'Material de aula'} · ${material.date} · ${material.published ? 'Publicado' : 'Retirado'} · ${material.studentIds.length} destinatário(s)`;
+      const info = document.createElement('p'); info.textContent = `${({ matematica: 'Matemática', fisica: 'Física' })[material.subject] || 'Sem disciplina'} · ${material.type === 'lista' ? 'Lista' : 'Material de aula'} · ${material.date} · ${material.published ? 'Publicado' : 'Retirado'} · ${material.audience === 'geral' ? 'Todos os alunos ativos' : `${material.studentIds.length} destinatário(s)`}${material.topic ? ` · ${material.topic}` : ''}`;
       const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Editar';
       edit.addEventListener('click', () => {
         if (material.studentIds.some(id => !controller.students.some(student => student.user_id === id && student.ativo))) {
@@ -114,6 +144,8 @@ export function mountProfessorPanel({ root, api, message }) {
         $('#teacher-material-title').value = material.title;
         $('#teacher-material-type').value = material.type;
         $('#teacher-material-subject').value = material.subject || '';
+        audienceInput.value = material.audience || 'legado';
+        topicInput.value = material.topic || '';
         $('#teacher-material-date').value = material.date;
         $('#teacher-material-description').value = material.description;
         selectedFiles = []; fileInput.value = ''; renderFiles();
@@ -122,6 +154,7 @@ export function mountProfessorPanel({ root, api, message }) {
         $('#cancel-material-edit').hidden = false;
         materialForm.querySelector('[type="submit"]').textContent = 'Salvar alterações';
         for (const box of recipients.querySelectorAll('input[name="recipient"]')) box.checked = material.studentIds.includes(box.value);
+        renderDestination();
         $('#teacher-material-title').focus();
       });
       const toggle = document.createElement('button'); toggle.type = 'button'; toggle.textContent = material.published ? 'Retirar publicação' : 'Republicar';
@@ -167,7 +200,14 @@ export function mountProfessorPanel({ root, api, message }) {
       const metadata = { title: $('#teacher-material-title').value, type: $('#teacher-material-type').value,
         subject: $('#teacher-material-subject').value,
         date: $('#teacher-material-date').value, description: $('#teacher-material-description').value };
-      const studentIds = [...root.querySelectorAll('input[name="recipient"]:checked')].map(input => input.value);
+      const studentIds = audienceInput.value === 'geral' ? [] : selectedRecipients();
+      metadata.audience = audienceInput.value;
+      metadata.topic = topicInput.value;
+      if (!metadata.audience) throw Error('Escolha quem vai receber os arquivos.');
+      if (metadata.audience !== 'geral' && !studentIds.length) throw Error('Selecione os destinatários.');
+      const notificationIds = metadata.audience === 'geral'
+        ? controller.students.filter(student => student.ativo).map(student => student.user_id)
+        : studentIds;
       const id = $('#editing-material-id').value;
       if (id) { await api.updateMaterial(id, { metadata, studentIds }); return 'Alterações salvas.'; }
       // Snapshot the batch; only confirmed successes leave the pending selection.
@@ -193,9 +233,9 @@ export function mountProfessorPanel({ root, api, message }) {
         throw Error(`${published} arquivo(s) publicado(s). ${error.message} Os arquivos restantes continuam selecionados.`);
       }
       let notice = '';
-      if (published > 0 && studentIds.length > 0 && typeof api.notifyMaterial === 'function') {
+      if (published > 0 && notificationIds.length > 0 && typeof api.notifyMaterial === 'function') {
         try {
-          const res = await api.notifyMaterial(studentIds);
+          const res = await api.notifyMaterial(notificationIds);
           if (res?.ok) notice = ' Alunos notificados por e-mail.';
         } catch {
           // notificação não bloqueia a publicação confirmada
