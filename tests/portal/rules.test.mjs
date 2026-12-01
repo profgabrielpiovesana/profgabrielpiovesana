@@ -35,7 +35,7 @@ test('identifica e-mail inválido e nome vazio por campo', () => {
 test('normaliza material e seus destinatários', () => {
   assert.deepEqual(validateMaterial({ ...validMaterial, title: '  Lista  1  ', studentIds: [' aluno-1 ', 'aluno-2'] }), {
     ok: true,
-    data: { ...validMaterial, title: 'Lista 1', description: 'Introdução', studentIds: ['aluno-1', 'aluno-2'] },
+    data: { ...validMaterial, audience: 'legado', topic: '', title: 'Lista 1', description: 'Introdução', studentIds: ['aluno-1', 'aluno-2'] },
   });
 });
 
@@ -122,4 +122,12 @@ test('filtra disciplina, categoria e busca sem misturar títulos iguais; preserv
   assert.deepEqual(filterMaterials(items, { subject: 'matematica' }).map(x => x.id), ['m']);
   assert.deepEqual(filterMaterials(items, { subject: 'outros' }).map(x => x.id), ['legacy']);
   assert.equal(filterMaterials(items, { subject: 'matematica', query: 'ausente' }).length, 0);
+});
+
+test('arquivo geral exige tema e dispensa destinatários individuais', () => {
+  const input = { ...validMaterial, audience: 'geral', topic: ' Atrito ', studentIds: [] };
+  assert.equal(validateMaterial(input).data.topic, 'Atrito');
+  assert.ok(validateMaterial({ ...input, topic: '' }).errors.topic);
+  assert.ok(validateMaterial({ ...input, studentIds: ['a'] }).errors.studentIds);
+  assert.ok(validateMaterial({ ...input, audience: 'individual' }).errors.studentIds);
 });

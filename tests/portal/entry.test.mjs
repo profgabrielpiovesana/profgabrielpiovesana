@@ -1,3 +1,4 @@
+import { filterMaterials } from '../../scripts/portal/rules.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   const logout = get('#logout-retry'); logout.hidden = true; let failure = true, cleared = 0;
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    getClient: async () => ({ auth: { signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    filterMaterials, getClient: async () => ({ auth: { signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({}), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -31,15 +32,15 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   const logout = get('#logout-retry'); let finishLogout, finishDownload, logoutCalls = 0, loginCalls = 0, opened = 0, cleared = 0;
   let generation = 0;
   const library = {
-    items: [{ id: 'm', title: 'Private PDF' }],
+    items: [{ id: 'm', title: 'Private PDF', type: 'lista', subject: 'matematica', date: '2026-10-26', createdAt: '2026-10-26' }],
     clear() { generation++; cleared++; this.items = []; },
-    async refresh() { this.items = [{ id: 'm', title: 'Private PDF' }]; return { status: 'aluno' }; },
+    async refresh() { this.items = [{ id: 'm', title: 'Private PDF', type: 'lista', subject: 'matematica', date: '2026-10-26', createdAt: '2026-10-26' }]; return { status: 'aluno' }; },
     filter() { return this.items; },
     download() { const turn = generation; return new Promise(resolve => { finishDownload = () => resolve({ status: turn === generation ? 'ok' : 'cancelled' }); }); },
   };
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    getClient: async () => ({}), createPortalApi: () => ({}),
+    filterMaterials, getClient: async () => ({}), createPortalApi: () => ({}),
     createAuthController: () => ({
       login: async () => { loginCalls++; return { status: role }; },
       logout: () => { logoutCalls++; return new Promise(resolve => { finishLogout = status => resolve({ status }); }); },
@@ -97,7 +98,7 @@ async function navigationFixture(items) {
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    getClient: async () => ({}), createPortalApi: () => api,
+    filterMaterials, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
@@ -151,4 +152,20 @@ test('arquivos legados continuam acessíveis e disciplinas vazias não somem', a
   await empty.get('#subject-fisica').fire('click'); await empty.get('#category-aula').fire('click');
   assert.equal(empty.get('#material-empty').hidden, false);
   assert.equal(empty.get('#filter-empty').hidden, true);
+});
+
+test('arquivos individuais aparecem apenas em Enviados para mim', async () => {
+  const [base] = navigationItems;
+  const { get } = await navigationFixture([
+    { ...base, id: 'g', audience: 'geral', topic: 'Funções', title: 'Lista geral' },
+    { ...base, id: 'p', audience: 'individual', topic: 'Funções', title: 'Lista individual' },
+  ]);
+  await get('#subject-matematica').fire('click');
+  assert.equal(get('#topic-choices').children.length, 1);
+  await get('#topic-choices').children[0].fire('click');
+  await get('#category-lista').fire('click');
+  assert.deepEqual(get('#material-list').children.map(item => item.children[1].textContent), ['Lista geral']);
+  await get('#back-subjects').fire('click');
+  await get('#subject-individual').fire('click');
+  assert.deepEqual(get('#material-list').children.map(item => item.children[1].textContent), ['Lista individual']);
 });
