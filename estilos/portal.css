@@ -112,6 +112,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 }
 
 #topic-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.topic-unit { padding: 0; }
 .topic-unit h3 { margin: 0 0 .65rem; }
 .topic-row { margin-top: .55rem; border: 1px solid var(--student-border); border-radius: 12px; background: var(--student-panel); }
 .topic-row summary { padding: .9rem 1rem; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
