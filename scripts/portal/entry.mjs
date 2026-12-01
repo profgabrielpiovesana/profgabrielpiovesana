@@ -1,3 +1,4 @@
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs';
 import { filterMaterials } from './rules.mjs';
 import { getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs';
@@ -24,15 +25,22 @@ try {
     callbackUrl: new URL('conta.html', location.href).href });
   const library = createAlunoController({ api });
   const teacher = mountProfessorPanel({ root: teacherView, api, message });
+  const catalog = mountCatalogEditor({ root: teacherView, api, onTopics: topics => teacher.setTopics(topics) });
+  let catalogTopics = [];
+  let stopLessons;
+  let expandedTopic;
   let busy = false;
   let authBusy = false;
   let subject = '';
   let category = '';
   let topic = null;
   const subjects = { matematica: 'Matemática', fisica: 'Física', outros: 'Outros materiais', individual: 'Enviados para mim' };
-  const categories = { lista: 'Listas', aula: 'Materiais de aula' };
+  const categories = { lista: 'Listas', aula: 'Materiais de aula', videos: 'Vídeos' };
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
+    stopLessons?.(); stopLessons = undefined;
+    catalogTopics = []; expandedTopic = undefined;
+    $('#library-lessons').hidden = true;
     subject = ''; topic = null; category = ''; $('#material-search').value = ''; $('#student-name').textContent = '';
   };
   const render = () => {
@@ -42,21 +50,29 @@ try {
     const personal = library.items.filter(item => item.audience === 'individual');
     const general = library.items.filter(item => item.audience !== 'individual');
     const disciplineFiles = filterMaterials(general, { subject });
-    const topics = [...new Set(disciplineFiles.map(item => item.topic || ''))]
+    const disciplineTopics = catalogTopics.filter(item => item.disciplina === subject);
+    const registered = new Set(disciplineTopics.map(item => item.nome));
+    const previousTopics = [...new Set(disciplineFiles.map(item => item.topic || ''))]
+      .filter(name => !registered.has(name))
       .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const topics = [...disciplineTopics, ...previousTopics.map(nome => ({
+      nome, unidade: 'Outros temas', aulas_portal: [],
+    }))];
     const inTopics = Boolean(subject && !individual && topic === null);
-    const inFiles = individual || Boolean(category);
+    const inLessons = category === 'videos';
+    const inFiles = individual || (Boolean(category) && !inLessons);
     const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
     const topicLabel = topic || 'Sem tema';
     $('#subject-choices').hidden = Boolean(subject);
     $('#topic-choices').hidden = !inTopics;
-    $('#category-choices').hidden = !subject || individual || inTopics || inFiles;
+    $('#category-choices').hidden = !subject || individual || inTopics || Boolean(category);
+    $('#library-lessons').hidden = !inLessons;
     $('#library-files').hidden = !inFiles;
     $('#library-breadcrumb').hidden = !subject;
     $('#breadcrumb-divider').hidden = individual;
     $('#back-categories').hidden = individual;
-    $('#back-categories').textContent = category && topic ? topicLabel : subjects[subject] || '';
-    $('#back-categories').disabled = inTopics || (!category && !topics.some(Boolean));
+    $('#back-categories').textContent = subjects[subject] || '';
+    $('#back-categories').disabled = inTopics || (!category && !topics.some(item => item.nome));
     const breadcrumb = $('#breadcrumb-category');
     breadcrumb.textContent = category ? ` / ${categories[category]}` : topic ? ` / ${topicLabel}` : '';
     breadcrumb.setAttribute('aria-current', breadcrumb.textContent ? 'page' : 'false');
@@ -70,15 +86,55 @@ try {
     const topicChoices = $('#topic-choices');
     topicChoices.replaceChildren();
     if (inTopics) {
-      for (const name of topics) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'student-card legacy-card';
-        const label = document.createElement('strong'); label.textContent = name || 'Sem tema';
-        const count = document.createElement('span'); count.textContent = countLabel(disciplineFiles.filter(item => (item.topic || '') === name).length);
-        button.append(label, count);
-        button.addEventListener('click', () => navigate(subject, name));
-        topicChoices.append(button);
+      const sections = new Map();
+      for (const item of topics) {
+        if (!sections.has(item.unidade)) {
+          const section = document.createElement('section');
+          section.className = 'topic-unit';
+          const heading = document.createElement('h3');
+          heading.textContent = item.unidade;
+          section.append(heading);
+          sections.set(item.unidade, section);
+          topicChoices.append(section);
+        }
+        const details = document.createElement('details');
+        details.className = 'topic-row';
+        details.open = expandedTopic === item.nome;
+        details.addEventListener('toggle', () => {
+          if (details.open) expandedTopic = item.nome;
+          else if (expandedTopic === item.nome) expandedTopic = undefined;
+        });
+        const name = document.createElement('summary');
+        name.textContent = item.nome || 'Sem tema';
+        const cards = document.createElement('div');
+        cards.className = 'topic-actions';
+        for (const id of ['videos', 'aula', 'lista']) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'student-card topic-action';
+          const label = document.createElement('strong');
+          label.textContent = categories[id];
+          const count = document.createElement('span');
+          if (id === 'videos') {
+            button.disabled = item.aulas_portal.length === 0;
+            count.textContent = button.disabled ? 'Em gravação' : lessonProgressLabel(item.aulas_portal);
+          } else {
+            count.textContent = countLabel(disciplineFiles.filter(file => (file.topic || '') === item.nome && file.type === id).length);
+          }
+          button.append(label, count);
+          button.addEventListener('click', () => navigate(subject, item.nome, id));
+          cards.append(button);
+        }
+        if (item.aulas_portal.length) {
+          const bar = document.createElement('progress');
+          bar.max = item.aulas_portal.length;
+          bar.value = item.aulas_portal.filter(lesson => lesson.concluido).length;
+          bar.setAttribute('aria-label', `Progresso em ${item.nome}`);
+          bar.className = 'topic-progress';
+          cards.append(bar);
+        }
+        details.append(name, cards);
+        sections.get(item.unidade).append(details);
       }
     }
     for (const id of ['lista', 'aula']) $('#count-' + id).textContent = countLabel(filterMaterials(currentFiles, { type: id }).length);
@@ -115,7 +171,11 @@ try {
   };
   const showAccess = async access => {
     library.clear(); resetNavigation();
-    if (access.status === 'professor') { show('teacher'); await teacher.open(); return; }
+    if (access.status === 'professor') {
+      show('teacher');
+      await Promise.all([teacher.open(), catalog.open()]);
+      return;
+    }
     if (access.status !== 'aluno') {
       show('login');
       message(access.status === 'inativo' ? 'Seu acesso está desativado. Fale com o professor.' :
@@ -123,11 +183,15 @@ try {
         access.status === 'expired' ? 'Sua sessão terminou. Entre novamente.' : 'Não foi possível consultar o acesso. Tente novamente.');
       return;
     }
-    const result = await library.refresh();
+    const topicsRequest = api.listTopics().then(topics => ({ topics }), () => ({ topics: [], failed: true }));
+    const [result, catalogResult] = await Promise.all([library.refresh(), topicsRequest]);
     if (result.status === 'cancelled') return;
     if (result.status !== 'aluno') return showAccess(result);
+    catalogTopics = catalogResult.topics;
     $('#student-name').textContent = access.name || 'estudante';
-    show('student'); render(); message(''); $('#student-title').focus();
+    show('student'); render();
+    message(catalogResult.failed ? 'Não foi possível carregar as videoaulas. Os PDFs continuam disponíveis.' : '');
+    if (!catalogResult.failed) $('#student-title').focus();
   };
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault(); if (busy || authBusy) return;
@@ -153,7 +217,7 @@ try {
   for (const button of document.querySelectorAll('[data-logout]')) button.addEventListener('click', async () => {
     if (authBusy) return;
     authBusy = true; $('#login-form button').disabled = true;
-    library.clear(); resetNavigation(); teacher.clear(); show('login'); render();
+    library.clear(); resetNavigation(); teacher.clear(); catalog.clear(); show('login'); render();
     const result = await auth.logout();
     authBusy = false; $('#login-form button').disabled = false;
     $('#logout-retry').hidden = result.status === 'signed-out';
@@ -161,16 +225,24 @@ try {
   });
   $('#material-search').addEventListener('input', render);
   const navigate = (nextSubject, nextTopic = null, nextCategory = '') => {
+    stopLessons?.(); stopLessons = undefined;
+    if (subject !== nextSubject) expandedTopic = undefined;
     subject = nextSubject;
-    const hasTopics = library.items.some(item => item.audience !== 'individual' && item.subject === subject && item.topic);
+    const hasTopics = catalogTopics.some(item => item.disciplina === subject) || library.items.some(item => item.audience !== 'individual' && item.subject === subject && item.topic);
     topic = subject && subject !== 'individual' && !hasTopics && nextTopic === null ? '' : nextTopic;
+    if (nextTopic !== null && hasTopics) expandedTopic = nextTopic;
     category = nextCategory; $('#material-search').value = '';
-    render(); $('#library-title').focus();
+    render();
+    if (category === 'videos') {
+      const item = catalogTopics.find(item => item.disciplina === subject && item.nome === topic);
+      stopLessons = renderLessonPanel({ root: $('#library-lessons'), lessons: item?.aulas_portal || [], api });
+    }
+    $('#library-title').focus();
   };
   for (const id of Object.keys(subjects)) $('#subject-' + id).addEventListener('click', () => navigate(id));
-  for (const id of Object.keys(categories)) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
+  for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
-  $('#back-categories').addEventListener('click', () => navigate(subject, category ? topic : null));
+  $('#back-categories').addEventListener('click', () => navigate(subject));
   show('login');
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
