@@ -43,6 +43,13 @@
       <button class="student-card category-card" id="category-lista" type="button"><img src="imagem/portal/listas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Listas</strong><span>Hora de colocar as ideias em prática.</span><span class="card-count" id="count-lista"></span></span><span class="card-arrow" aria-hidden="true">↗</span></button>
       <button class="student-card category-card" id="category-aula" type="button"><img src="imagem/portal/aulas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Materiais de aula</strong><span>Conceitos e anotações para acompanhar e revisar.</span><span class="card-count" id="count-aula"></span></span><span class="card-arrow" aria-hidden="true">↗</span></button>
     </div>
+    <section id="library-lessons" aria-labelledby="library-title" hidden>
+      <p id="lesson-progress-label" aria-live="polite"></p>
+      <progress aria-labelledby="lesson-progress-label" value="0" max="1"></progress>
+      <ul id="lesson-choices" class="portal-list"></ul>
+      <div id="lesson-player"></div>
+      <p id="lesson-status" role="status"></p>
+    </section>
     <div id="library-files" hidden>
       <div class="student-search"><label for="material-search">Pesquisar arquivos</label><input id="material-search" type="search" autocomplete="off" placeholder="Título ou descrição do material"></div>
       <p id="material-count" aria-live="polite"></p><ul id="material-list" class="portal-list"></ul>
@@ -57,6 +64,39 @@
       <p>Convide um aluno por e-mail. Se o convite foi enviado mas a matrícula não foi salva, use “Completar matrícula” após a confirmação da conta.</p>
       <form id="student-form"><label for="teacher-student-name">Nome</label><input id="teacher-student-name" name="name" required maxlength="160"><label for="teacher-student-email">E-mail</label><input id="teacher-student-email" maxlength="254" name="email" type="email" required><div class="actions"><button class="btn dark" type="submit" data-student-action="invite">Convidar aluno</button><button class="btn outline" type="button" data-student-action="complete">Completar matrícula</button></div></form>
       <ul id="teacher-students" class="portal-list"></ul><p id="teacher-students-empty" class="portal-empty" hidden>Nenhum aluno matriculado.</p>
+    </section>
+    <section id="teacher-catalog" aria-labelledby="teacher-catalog-title">
+      <h3 id="teacher-catalog-title">Temas e videoaulas</h3>
+      <details>
+        <summary>Cadastrar tema</summary>
+        <form id="catalog-topic-form">
+          <label for="catalog-subject">Disciplina</label>
+          <select id="catalog-subject" required>
+            <option value="">Selecione a disciplina</option><option value="fisica">Física</option><option value="matematica">Matemática</option>
+          </select>
+          <label for="catalog-unit">Unidade</label>
+          <input id="catalog-unit" list="catalog-units" maxlength="100" required placeholder="Ex. Mecânica">
+          <datalist id="catalog-units"></datalist>
+          <label for="catalog-topic-name">Nome do tema</label>
+          <input id="catalog-topic-name" maxlength="100" required placeholder="Ex. Atrito e resistência do ar">
+          <button class="btn dark" type="submit">Cadastrar tema</button>
+        </form>
+      </details>
+      <details>
+        <summary>Adicionar videoaula</summary>
+        <form id="catalog-lesson-form">
+          <label for="catalog-lesson-topic">Tema</label>
+          <select id="catalog-lesson-topic" required><option value="">Selecione um tema cadastrado</option></select>
+          <label for="catalog-lesson-title">Nome da aula</label>
+          <input id="catalog-lesson-title" maxlength="160" required>
+          <label for="catalog-youtube">Link do vídeo no YouTube</label>
+          <input id="catalog-youtube" maxlength="500" inputmode="url" required aria-describedby="catalog-youtube-help">
+          <p id="catalog-youtube-help">Cole o link de um vídeo não listado. A aula fica em rascunho até você liberá-la.</p>
+          <button class="btn dark" type="submit" disabled>Salvar rascunho</button>
+        </form>
+      </details>
+      <p id="catalog-status" role="status"></p>
+      <ul id="catalog-lessons" class="portal-list" aria-label="Videoaulas cadastradas"></ul>
     </section>
     <section aria-labelledby="teacher-materials-title"><h3 id="teacher-materials-title">Publicar arquivos</h3>
       <form id="teacher-material-form">
@@ -74,7 +114,7 @@
         </fieldset>
         <div class="teacher-material-fields">
           <div><label for="teacher-material-subject">Disciplina</label><select id="teacher-material-subject" required><option value="">Selecione a disciplina</option><option value="matematica">Matemática</option><option value="fisica">Física</option></select></div>
-          <div><label for="teacher-material-topic">Tema <span id="teacher-topic-optional">(opcional)</span></label><input id="teacher-material-topic" maxlength="100" list="teacher-topics"><datalist id="teacher-topics"></datalist></div>
+          <div><label for="teacher-material-topic">Tema <span id="teacher-topic-optional">(opcional)</span></label><select id="teacher-material-topic"><option value="">Selecione um tema</option></select></div>
           <div><label for="teacher-material-type">Tipo</label><select id="teacher-material-type"><option value="aula">Material de aula</option><option value="lista">Lista</option></select></div>
           <div><label for="teacher-material-date">Data de referência</label><input id="teacher-material-date" type="date" required></div>
         </div>
