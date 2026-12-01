@@ -8,12 +8,26 @@ import { createAuthController } from '../../scripts/portal/auth.mjs';
 import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
+function browserHistory(initialState = null) {
+  let onPopState;
+  const stack = [initialState];
+  return {
+    history: {
+      get state() { return stack.at(-1); },
+      replaceState(state) { stack[stack.length - 1] = state; },
+      pushState(state) { stack.push(state); },
+    },
+    addEventListener(name, fn) { if (name === 'popstate') onPopState = fn; },
+    back() { stack.pop(); onPopState({ state: stack.at(-1) }); },
+  };
+}
 for (const throws of [false, true]) test(`logout UI clears sensitive data, handles failure and permits retry (${throws})`, async () => {
   const nodes = new Map(); const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry'); logout.hidden = true; let failure = true, cleared = 0;
   await runInNewContext(`(async () => { ${source} })()`, {
+    ...browserHistory(),
     document: { querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -41,9 +55,11 @@ async function concurrentFixture({ role = 'professor' } = {}) {
     download() { const turn = generation; return new Promise(resolve => { finishDownload = () => resolve({ status: turn === generation ? 'ok' : 'cancelled' }); }); },
   };
   await runInNewContext(`(async () => { ${source} })()`, {
+    ...browserHistory(),
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
     filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
+      refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
       logout: () => { logoutCalls++; return new Promise(resolve => { finishLogout = status => resolve({ status }); }); },
     }),
@@ -90,22 +106,24 @@ test('logout clears and cancels a pending download even while library is busy', 
 });
 
 
-async function navigationFixture(items, topics = []) {
+async function navigationFixture(items, topics = [], restored = null) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const { createAlunoController } = await import('../../scripts/portal/aluno.mjs');
   const nodes = new Map();
   const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry');
+  const browser = browserHistory(restored);
   const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics };
   await runInNewContext(`(async () => { ${source} })()`, {
+    ...browser,
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
     filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
-    createAuthController: () => ({ login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
+    createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
-  await get('#login-form').fire('submit');
-  return { get, logout };
+  if (!restored) await get('#login-form').fire('submit');
+  return { get, logout, browser };
 }
 const navigationItems = [
   { id: 'm', subject: 'matematica', type: 'lista', title: 'Revisão', date: '2026-10-26', createdAt: '2026-10-26' },
@@ -187,4 +205,30 @@ test('temas cadastrados aparecem na unidade mesmo sem arquivos e vídeos em grav
   const video = unit.children[2].children[1].children[0];
   assert.equal(video.disabled, false);
   assert.equal(video.children[1].textContent, '1 de 2 vídeos concluídos');
+});
+
+test('recarregar restaura o aluno e a categoria, e Voltar mantém a sessão', async () => {
+  const original = await navigationFixture(navigationItems);
+  await original.get('#subject-matematica').fire('click');
+  await original.get('#category-lista').fire('click');
+  const reloaded = await navigationFixture(navigationItems, [], original.browser.history.state);
+  assert.equal(reloaded.get('#login-view').hidden, true);
+  assert.equal(reloaded.get('#library-files').hidden, false);
+  assert.equal(reloaded.get('#material-list').children.length, 1);
+  original.browser.back();
+  assert.equal(original.get('#login-view').hidden, true);
+  assert.equal(original.get('#category-choices').hidden, false);
+  original.browser.back();
+  assert.equal(original.get('#subject-choices').hidden, false);
+});
+
+test('aluno vê unidades e temas na sequência recebida do catálogo', async () => {
+  const mkTopic = (unidade, nome) => ({ disciplina: 'fisica', unidade, nome, aulas_portal: [] });
+  const { get } = await navigationFixture([], [
+    mkTopic('Óptica', 'Refração'), mkTopic('Mecânica', 'Newton'), mkTopic('Mecânica', 'Cinemática'),
+  ]);
+  await get('#subject-fisica').fire('click');
+  const [optics, mechanics] = get('#topic-choices').children;
+  assert.equal(optics.children[0].textContent, 'Óptica');
+  assert.deepEqual(mechanics.children.slice(1).map(topic => topic.children[0].textContent), ['Newton', 'Cinemática']);
 });

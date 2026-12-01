@@ -47,3 +47,24 @@ test('biblioteca do aluno lê disciplina e conserva arquivo legado sem disciplin
   api.getAccess = async () => ({ status: 'aluno' });
   assert.deepEqual((await api.listMaterials()).map(({id,subject,audience,topic}) => ({id,subject,audience,topic})), [{ id:'m', subject:'matematica', audience:'geral', topic:'Funções' }, { id:'l', subject:null, audience:'legado', topic:null }]);
 });
+
+test('portal sessions use tab storage while invitation and recovery links stay on the original client', async () => {
+  const fixtureStorage = {};
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: fixtureStorage });
+  let options;
+  try {
+    const getClient = createClientGetter({
+      tabSession: true,
+      loadConfig: async () => ({ supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'public' }),
+      createClientFn: (_url, _key, value) => { options = value.auth; return { auth: {} }; },
+    });
+    await getClient();
+    assert.equal(options.persistSession, true);
+    assert.equal(options.storage, fixtureStorage);
+    assert.equal(options.detectSessionInUrl, false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+  }
+});
