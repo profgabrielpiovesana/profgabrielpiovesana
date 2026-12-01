@@ -32,6 +32,7 @@ export function mountProfessorPanel({ root, api, message }) {
   let generation = 0;
   let busy = false;
   let selectedFiles = [];
+  let catalogTopics = [];
   const fileInput = $('#teacher-material-file');
   const announce = text => message(text);
   const audienceInput = $('#teacher-material-audience');
@@ -55,6 +56,26 @@ export function mountProfessorPanel({ root, api, message }) {
         ? `${names.join(', ')} → ${audience === 'legado' ? 'Biblioteca' : 'Enviados para mim'}`
         : audience ? 'Selecione os destinatários.' : 'Escolha quem vai receber este arquivo.';
   };
+  const renderTopicOptions = () => {
+    const subject = $('#teacher-material-subject').value;
+    const names = [
+      ...catalogTopics.filter(item => item.disciplina === subject).map(item => item.nome),
+      ...controller.materials.filter(item => item.subject === subject && item.topic).map(item => item.topic),
+    ];
+    const previous = topicInput.value;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Selecione um tema';
+    topicInput.replaceChildren(placeholder);
+    for (const name of [...new Set(names)].sort((a, b) => a.localeCompare(b, 'pt-BR'))) {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      topicInput.append(option);
+    }
+    topicInput.value = names.includes(previous) ? previous : '';
+  };
+  $('#teacher-material-subject').addEventListener('change', () => { renderTopicOptions(); renderDestination(); });
   materialForm.addEventListener('input', renderDestination);
 
   const renderFiles = () => {
@@ -90,7 +111,7 @@ export function mountProfessorPanel({ root, api, message }) {
     for (const box of root.querySelectorAll('input[name="recipient"]')) box.checked = false;
     materialForm.querySelector('[type="submit"]').textContent = 'Publicar material';
     audienceInput.value = ''; topicInput.value = '';
-    renderFiles(); renderDestination();
+    renderFiles(); renderTopicOptions(); renderDestination();
   };
   const render = () => {
     const selected = new Set([...root.querySelectorAll('input[name="recipient"]:checked')].map(box => box.value));
@@ -122,11 +143,7 @@ export function mountProfessorPanel({ root, api, message }) {
       checkbox.checked = selected.has(student.user_id);
       label.append(checkbox, document.createTextNode(`${student.nome} (${student.email})`)); recipients.append(label);
     }
-    const topics = $('#teacher-topics');
-    topics.replaceChildren();
-    for (const topic of [...new Set(controller.materials.map(item => item.topic).filter(Boolean))].sort()) {
-      const option = document.createElement('option'); option.value = topic; topics.append(option);
-    }
+    renderTopicOptions();
     renderDestination();
     const materials = $('#teacher-materials'); materials.replaceChildren();
     $('#teacher-materials-empty').hidden = controller.materials.length > 0;
@@ -145,6 +162,7 @@ export function mountProfessorPanel({ root, api, message }) {
         $('#teacher-material-type').value = material.type;
         $('#teacher-material-subject').value = material.subject || '';
         audienceInput.value = material.audience || 'legado';
+        renderTopicOptions();
         topicInput.value = material.topic || '';
         $('#teacher-material-date').value = material.date;
         $('#teacher-material-description').value = material.description;
@@ -246,6 +264,7 @@ export function mountProfessorPanel({ root, api, message }) {
   });
   $('#cancel-material-edit').addEventListener('click', () => { clearEdit(); render(); });
   return {
+    setTopics(topics) { catalogTopics = topics; renderTopicOptions(); },
     async open() {
       const turn = ++generation;
       announce('Carregando painel...');

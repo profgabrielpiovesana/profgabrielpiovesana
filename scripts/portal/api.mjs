@@ -33,6 +33,28 @@ export function createPortalApi(client) {
       }
       return data;
     },
+    async listTopics() {
+      return unwrap(await client.from('temas_portal')
+        .select('id,disciplina,unidade,nome,aulas_portal(id,titulo,youtube_id,publicado,created_at,progresso_aulas(concluido))')
+        .order('unidade').order('nome')).map(topic => ({
+        ...topic,
+        aulas_portal: topic.aulas_portal.map(lesson => ({
+          ...lesson, concluido: lesson.progresso_aulas.some(row => row.concluido),
+        })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
+      }));
+    },
+    async createTopic(fields) {
+      return unwrap(await client.from('temas_portal').insert(fields).select('id,nome').single());
+    },
+    async createLesson(fields) {
+      return unwrap(await client.from('aulas_portal').insert(fields).select('id').single());
+    },
+    async setLessonPublished(id, published) {
+      return unwrap(await client.from('aulas_portal').update({ publicado: published }).eq('id', id).select('id').single());
+    },
+    async saveLessonProgress(id, duration, ranges) {
+      return unwrap(await client.rpc('salvar_progresso_aula', { p_aula: id, p_duracao: duration, p_trechos: ranges }));
+    },
     async listStudents() { return (await this.admin('listar-alunos')).alunos; },
     async inviteStudent(input) {
       const checked = validateStudent(input);
