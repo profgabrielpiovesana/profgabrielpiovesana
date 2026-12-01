@@ -103,3 +103,10 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 #teacher-selected-files .portal-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 #teacher-selected-files .portal-item span { min-width: 0; overflow-wrap: anywhere; }
 #teacher-selected-files .portal-item button { flex-shrink: 0; }
+
+.teacher-material-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.teacher-material-fields > div { display: grid; gap: .35rem; }
+#teacher-material-destination { overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .teacher-material-fields { grid-template-columns: 1fr; }
+}
