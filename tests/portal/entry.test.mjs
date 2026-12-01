@@ -5,14 +5,16 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { Element } from './dom-fixture.mjs';
 import { createAuthController } from '../../scripts/portal/auth.mjs';
+import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
+const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 for (const throws of [false, true]) test(`logout UI clears sensitive data, handles failure and permits retry (${throws})`, async () => {
   const nodes = new Map(); const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry'); logout.hidden = true; let failure = true, cleared = 0;
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, getClient: async () => ({ auth: { signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
-    createPortalApi: () => ({}), createAuthController,
+    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
   });
@@ -40,7 +42,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   };
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, getClient: async () => ({}), createPortalApi: () => ({}),
+    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
       login: async () => { loginCalls++; return { status: role }; },
       logout: () => { logoutCalls++; return new Promise(resolve => { finishLogout = status => resolve({ status }); }); },
@@ -88,17 +90,17 @@ test('logout clears and cancels a pending download even while library is busy', 
 });
 
 
-async function navigationFixture(items) {
+async function navigationFixture(items, topics = []) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const { createAlunoController } = await import('../../scripts/portal/aluno.mjs');
   const nodes = new Map();
   const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry');
-  const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items };
+  const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics };
   await runInNewContext(`(async () => { ${source} })()`, {
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, getClient: async () => ({}), createPortalApi: () => api,
+    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
@@ -162,10 +164,27 @@ test('arquivos individuais aparecem apenas em Enviados para mim', async () => {
   ]);
   await get('#subject-matematica').fire('click');
   assert.equal(get('#topic-choices').children.length, 1);
-  await get('#topic-choices').children[0].fire('click');
-  await get('#category-lista').fire('click');
+  await get('#topic-choices').children[0].children[1].children[1].children[2].fire('click');
   assert.deepEqual(get('#material-list').children.map(item => item.children[1].textContent), ['Lista geral']);
   await get('#back-subjects').fire('click');
   await get('#subject-individual').fire('click');
   assert.deepEqual(get('#material-list').children.map(item => item.children[1].textContent), ['Lista individual']);
+});
+
+test('temas cadastrados aparecem na unidade mesmo sem arquivos e vídeos em gravação ficam indisponíveis', async () => {
+  const { get } = await navigationFixture([], [
+    { disciplina: 'fisica', unidade: 'Mecânica', nome: 'Atrito', aulas_portal: [] },
+    { disciplina: 'fisica', unidade: 'Mecânica', nome: 'Força', aulas_portal: [{ concluido: true }, { concluido: false }] },
+  ]);
+  await get('#subject-fisica').fire('click');
+  const [unit] = get('#topic-choices').children;
+  assert.equal(unit.children[0].textContent, 'Mecânica');
+  const [emptyVideo, material, list] = unit.children[1].children[1].children;
+  assert.equal(emptyVideo.disabled, true);
+  assert.equal(emptyVideo.children[1].textContent, 'Em gravação');
+  assert.equal(material.children[0].textContent, 'Materiais de aula');
+  assert.equal(list.children[0].textContent, 'Listas');
+  const video = unit.children[2].children[1].children[0];
+  assert.equal(video.disabled, false);
+  assert.equal(video.children[1].textContent, '1 de 2 vídeos concluídos');
 });
