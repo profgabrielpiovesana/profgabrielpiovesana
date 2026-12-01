@@ -35,15 +35,15 @@ test('access is read from server enrollment, not user metadata', async () => {
 
 
 test('biblioteca do aluno lê disciplina e conserva arquivo legado sem disciplina', async () => {
-  const client = { from() { return { select(fields) {
-    assert.match(fields, /disciplina/);
+  const client = { from(table) { return { select(fields) {
+    assert.equal(table, 'materiais_privados');
+    assert.match(fields, /publico,tema/);
     return Promise.resolve({ data: [
-      { material: { id: 'm', titulo: 'Matemática', tipo: 'lista', disciplina: 'matematica', data_referencia: '2026-10-26', created_at: '' } },
-      { material: { id: 'l', titulo: 'Legado', tipo: 'aula', disciplina: null, data_referencia: '2026-10-25', created_at: '' } },
-      { material: null },
+      { id: 'm', titulo: 'Matemática', tipo: 'lista', disciplina: 'matematica', publico: 'geral', tema: 'Funções', data_referencia: '2026-10-26', created_at: '' },
+      { id: 'l', titulo: 'Legado', tipo: 'aula', disciplina: null, publico: 'legado', tema: null, data_referencia: '2026-10-25', created_at: '' },
     ], error: null });
   } }; } };
   const api = createPortalApi(client);
   api.getAccess = async () => ({ status: 'aluno' });
-  assert.deepEqual((await api.listMaterials()).map(({id,subject}) => ({id,subject})), [{ id:'m', subject:'matematica' }, { id:'l', subject:null }]);
+  assert.deepEqual((await api.listMaterials()).map(({id,subject,audience,topic}) => ({id,subject,audience,topic})), [{ id:'m', subject:'matematica', audience:'geral', topic:'Funções' }, { id:'l', subject:null, audience:'legado', topic:null }]);
 });

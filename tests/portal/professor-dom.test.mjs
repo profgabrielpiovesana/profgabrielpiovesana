@@ -7,6 +7,7 @@ function fixture() {
   const nodes = new Map(); const $ = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const root = new Element(); root.querySelector = $;
   root.querySelectorAll = selector => selector.includes('recipient') ? $('#teacher-recipient-list').querySelectorAll(selector) : [];
+  $('#teacher-material-audience').value = 'individual';
   const submit = new Element(); submit.type = 'submit'; $('#teacher-material-form').append(submit);
   $('#teacher-material-form').fields = ['title','description','file','date','type','subject'].map(key => $(`#teacher-material-${key}`));
   let students = [{ user_id: 'a', nome: 'Ana', email: 'a@b.c', ativo: true, invitationStatus: 'pending' }], failure = false, finish;
@@ -112,6 +113,7 @@ test('cancelar exclusão preserva aluno; confirmar chama exclusão completa', as
 
 test('falha no segundo PDF remove só o primeiro já publicado e preserva restante', async () => {
   const { $, panel, api, messages } = fixture(); await panel.open();
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
   const sent = []; api.publishMaterial = async ({file}) => { sent.push(file.name); if (file.name === 'b.pdf') throw Error('Falhou'); };
   $('#teacher-material-title').value = 'Lote';
   $('#teacher-material-file').files = [pdf('a.pdf'),pdf('b.pdf'),pdf('c.pdf')]; await $('#teacher-material-file').fire('change');
@@ -138,6 +140,7 @@ test('seleção adicional preserva anteriores e remover o último torna PDF obri
 test('PDF inválido impede todo lote e preserva seleção para correção', async () => {
   const { $, panel, api, messages } = fixture(); await panel.open(); let sent = 0;
   api.publishMaterial = async () => sent++;
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
   $('#teacher-material-file').files = [pdf('a.pdf'), Object.assign(new Blob(['invalid'], {type:'application/pdf'}), {name:'bad.pdf'})];
   await $('#teacher-material-file').fire('change'); await $('#teacher-material-form').fire('submit'); await settle();
   assert.equal(sent, 0); assert.equal($('#teacher-selected-files').children.length, 2);
@@ -146,6 +149,7 @@ test('PDF inválido impede todo lote e preserva seleção para correção', asyn
 
 test('logout durante envio impede próximos PDFs e limpa seleção', async () => {
   const { $, panel, api } = fixture(); await panel.open(); let finish; const sent = [];
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
   api.publishMaterial = ({file}) => { sent.push(file.name); return new Promise(resolve => {finish = resolve;}); };
   $('#teacher-material-file').files = [pdf('a.pdf'), pdf('b.pdf')]; await $('#teacher-material-file').fire('change');
   await $('#teacher-material-form').fire('submit'); await settle();
@@ -167,6 +171,7 @@ test('logout durante validação do PDF impede início do upload', async () => {
   const { $, panel, api } = fixture(); await panel.open(); let finish; let sent = 0;
   const file = pdf('a.pdf'); file.slice = () => ({arrayBuffer: () => new Promise(resolve => {finish = resolve;})});
   api.publishMaterial = async () => {sent++;};
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
   $('#teacher-material-file').files = [file]; await $('#teacher-material-file').fire('change');
   await $('#teacher-material-form').fire('submit');
   panel.clear(); finish(new TextEncoder().encode('%PDF-').buffer); await settle();
@@ -196,4 +201,25 @@ test('falha na notificação de email não reverte a publicação do material', 
   await $('#teacher-material-form').fire('submit'); await settle();
   assert.equal(published, 1);
   assert.match(messages.at(-1), /1 arquivo\(s\) publicado\(s\)\./);
+});
+
+test('publicação geral ignora seleção anterior e avisa os alunos ativos', async () => {
+  const { $, panel, api } = fixture();
+  await panel.open();
+  $('#teacher-recipient-list').children[0].children[0].checked = true;
+  $('#teacher-material-audience').value = 'geral';
+  $('#teacher-material-topic').value = 'Atrito';
+  await $('#teacher-material-form').fire('input');
+  assert.equal($('#teacher-recipients').hidden, true);
+  assert.match($('#teacher-material-destination').textContent, /Todos os alunos ativos.*Atrito/);
+  let saved, notified;
+  api.publishMaterial = async payload => { saved = payload; };
+  api.notifyMaterial = async ids => { notified = ids; };
+  $('#teacher-material-file').files = [pdf('atrito.pdf')];
+  await $('#teacher-material-file').fire('change');
+  await $('#teacher-material-form').fire('submit'); await settle();
+  assert.equal(saved.metadata.audience, 'geral');
+  assert.equal(saved.metadata.topic, 'Atrito');
+  assert.deepEqual(saved.studentIds, []);
+  assert.deepEqual(notified, ['a']);
 });

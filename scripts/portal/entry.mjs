@@ -1,3 +1,4 @@
+import { filterMaterials } from './rules.mjs';
 import { getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs';
 import { createAuthController } from './auth.mjs';
@@ -27,33 +28,62 @@ try {
   let authBusy = false;
   let subject = '';
   let category = '';
-  const subjects = { matematica: 'Matemática', fisica: 'Física', outros: 'Outros materiais' };
+  let topic = null;
+  const subjects = { matematica: 'Matemática', fisica: 'Física', outros: 'Outros materiais', individual: 'Enviados para mim' };
   const categories = { lista: 'Listas', aula: 'Materiais de aula' };
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
-    subject = ''; category = ''; $('#material-search').value = ''; $('#student-name').textContent = '';
+    subject = ''; topic = null; category = ''; $('#material-search').value = ''; $('#student-name').textContent = '';
   };
   const render = () => {
     const list = $('#material-list');
     list.replaceChildren();
-    const inFiles = Boolean(subject && category);
+    const individual = subject === 'individual';
+    const personal = library.items.filter(item => item.audience === 'individual');
+    const general = library.items.filter(item => item.audience !== 'individual');
+    const disciplineFiles = filterMaterials(general, { subject });
+    const topics = [...new Set(disciplineFiles.map(item => item.topic || ''))]
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const inTopics = Boolean(subject && !individual && topic === null);
+    const inFiles = individual || Boolean(category);
+    const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
+    const topicLabel = topic || 'Sem tema';
     $('#subject-choices').hidden = Boolean(subject);
-    $('#category-choices').hidden = !subject || inFiles;
+    $('#topic-choices').hidden = !inTopics;
+    $('#category-choices').hidden = !subject || individual || inTopics || inFiles;
     $('#library-files').hidden = !inFiles;
     $('#library-breadcrumb').hidden = !subject;
-    $('#back-categories').textContent = subjects[subject] || '';
-    $('#back-categories').disabled = !category;
-    $('#back-categories').setAttribute('aria-current', category ? 'false' : 'page');
-    $('#breadcrumb-category').textContent = category ? ` / ${categories[category]}` : '';
-    $('#breadcrumb-category').setAttribute('aria-current', category ? 'page' : 'false');
-    $('#library-step').textContent = category ? subjects[subject] : subject ? 'Sua disciplina' : 'Sua biblioteca';
-    $('#library-title').textContent = categories[category] || subjects[subject] || 'Por onde vamos começar?';
-    $('#library-description').textContent = category ? 'Seus arquivos, prontos para estudar.' : subject ? 'O que você quer estudar hoje?' : 'Escolha uma disciplina para acessar seus materiais.';
-    for (const id of ['matematica', 'fisica']) $('#count-' + id).textContent = countLabel(library.filter('', '', id).length);
-    $('#subject-outros').hidden = !library.items.some(item => !item.subject);
-    for (const id of ['lista', 'aula']) $('#count-' + id).textContent = countLabel(library.filter('', id, subject).length);
-    const total = inFiles ? library.filter('', category, subject).length : 0;
-    const filtered = inFiles ? library.filter($('#material-search').value, category, subject) : [];
+    $('#breadcrumb-divider').hidden = individual;
+    $('#back-categories').hidden = individual;
+    $('#back-categories').textContent = category && topic ? topicLabel : subjects[subject] || '';
+    $('#back-categories').disabled = inTopics || (!category && !topics.some(Boolean));
+    const breadcrumb = $('#breadcrumb-category');
+    breadcrumb.textContent = category ? ` / ${categories[category]}` : topic ? ` / ${topicLabel}` : '';
+    breadcrumb.setAttribute('aria-current', breadcrumb.textContent ? 'page' : 'false');
+    $('#back-categories').setAttribute('aria-current', $('#back-categories').disabled ? 'page' : 'false');
+    $('#library-step').textContent = subject && !individual ? subjects[subject] : 'Sua biblioteca';
+    $('#library-title').textContent = categories[category] || (topic ? topicLabel : subjects[subject]) || 'Seus materiais';
+    $('#library-description').textContent = inTopics ? (topics.length ? 'Escolha um tema.' : 'Ainda não há materiais nesta disciplina.') : '';
+    for (const id of ['matematica', 'fisica']) $('#count-' + id).textContent = countLabel(filterMaterials(general, { subject: id }).length);
+    $('#count-individual').textContent = countLabel(personal.length);
+    $('#subject-outros').hidden = !general.some(item => !item.subject);
+    const topicChoices = $('#topic-choices');
+    topicChoices.replaceChildren();
+    if (inTopics) {
+      for (const name of topics) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'student-card legacy-card';
+        const label = document.createElement('strong'); label.textContent = name || 'Sem tema';
+        const count = document.createElement('span'); count.textContent = countLabel(disciplineFiles.filter(item => (item.topic || '') === name).length);
+        button.append(label, count);
+        button.addEventListener('click', () => navigate(subject, name));
+        topicChoices.append(button);
+      }
+    }
+    for (const id of ['lista', 'aula']) $('#count-' + id).textContent = countLabel(filterMaterials(currentFiles, { type: id }).length);
+    const total = inFiles ? filterMaterials(currentFiles, { type: category }).length : 0;
+    const filtered = inFiles ? filterMaterials(currentFiles, { query: $('#material-search').value, type: category }) : [];
     $('#material-count').textContent = countLabel(filtered.length);
     $('#material-empty').hidden = !inFiles || total > 0;
     $('#filter-empty').hidden = !inFiles || total === 0 || filtered.length > 0;
@@ -61,7 +91,7 @@ try {
       const li = document.createElement('li'); li.className = 'portal-item';
       const type = document.createElement('p'); type.textContent = item.type === 'lista' ? 'Lista' : 'Material de aula';
       const title = document.createElement('h3'); title.textContent = item.title;
-      const date = document.createElement('p'); date.textContent = item.date || '';
+      const date = document.createElement('p'); date.textContent = [item.date, individual ? item.topic : ''].filter(Boolean).join(' · ');
       const description = document.createElement('p'); description.textContent = item.description || '';
       const actions = document.createElement('div'); actions.className = 'actions';
       for (const [label, mode] of [['Abrir PDF', 'open'], ['Baixar PDF', 'download']]) {
@@ -130,14 +160,17 @@ try {
     message(result.status === 'signed-out' ? 'Você saiu da conta.' : 'Não foi possível sair. Tente sair novamente.');
   });
   $('#material-search').addEventListener('input', render);
-  const navigate = (nextSubject, nextCategory = '') => {
-    subject = nextSubject; category = nextCategory; $('#material-search').value = '';
+  const navigate = (nextSubject, nextTopic = null, nextCategory = '') => {
+    subject = nextSubject;
+    const hasTopics = library.items.some(item => item.audience !== 'individual' && item.subject === subject && item.topic);
+    topic = subject && subject !== 'individual' && !hasTopics && nextTopic === null ? '' : nextTopic;
+    category = nextCategory; $('#material-search').value = '';
     render(); $('#library-title').focus();
   };
   for (const id of Object.keys(subjects)) $('#subject-' + id).addEventListener('click', () => navigate(id));
-  for (const id of Object.keys(categories)) $('#category-' + id).addEventListener('click', () => navigate(subject, id));
+  for (const id of Object.keys(categories)) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
-  $('#back-categories').addEventListener('click', () => navigate(subject));
+  $('#back-categories').addEventListener('click', () => navigate(subject, category ? topic : null));
   show('login');
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
