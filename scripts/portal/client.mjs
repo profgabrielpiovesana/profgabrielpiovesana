@@ -10,7 +10,7 @@ export async function loadPortalConfig(fetchFn = fetch) {
   } catch { throw new Error('A área do aluno ainda não foi configurada.'); }
 }
 
-export function createClientGetter({ loadConfig = loadPortalConfig, createClientFn = createClient } = {}) {
+export function createClientGetter({ loadConfig = loadPortalConfig, createClientFn = createClient, tabSession = false } = {}) {
   let client;
   let pending;
   return async () => {
@@ -21,8 +21,12 @@ export function createClientGetter({ loadConfig = loadPortalConfig, createClient
           typeof config?.supabasePublishableKey !== 'string' || !config.supabasePublishableKey) {
         throw new Error('A área do aluno ainda não foi configurada.');
       }
+      let storage;
+      if (tabSession) {
+        try { storage = globalThis.sessionStorage; } catch { /* fall back to memory */ }
+      }
       client = createClientFn(config.supabaseUrl, config.supabasePublishableKey, {
-        auth: { persistSession: false, detectSessionInUrl: true, flowType: 'implicit', autoRefreshToken: true },
+        auth: { persistSession: Boolean(storage), storage, detectSessionInUrl: !tabSession, flowType: 'implicit', autoRefreshToken: true },
       });
       return client;
     })().catch(error => { pending = undefined; throw error; });
@@ -31,3 +35,5 @@ export function createClientGetter({ loadConfig = loadPortalConfig, createClient
 }
 
 export const getClient = createClientGetter();
+
+export const getSessionClient = createClientGetter({ tabSession: true });
