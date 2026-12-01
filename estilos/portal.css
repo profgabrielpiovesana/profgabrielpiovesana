@@ -111,7 +111,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   .teacher-material-fields { grid-template-columns: 1fr; }
 }
 
-#topic-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+#topic-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .topic-unit { padding: 0; }
 .topic-unit h3 {
   margin: 0 0 .65rem;
