@@ -25,13 +25,14 @@ export function validateStudent({ name, email } = {}) {
   return Object.keys(errors).length ? failure(errors) : success(data);
 }
 
-export function validateMaterial({ title, type, subject, date, description, studentIds } = {}) {
+export function validateMaterial({ title, type, subject, date, description, studentIds, audience = 'legado', topic } = {}) {
   const data = {
     title: normalizeText(title),
     type: normalizeText(type),
     subject: normalizeText(subject),
     date: normalizeText(date),
     description: normalizeText(description),
+    audience, topic: normalizeText(topic),
     studentIds: Array.isArray(studentIds) ? studentIds.map(normalizeText) : [],
   };
   const errors = {};
@@ -39,7 +40,9 @@ export function validateMaterial({ title, type, subject, date, description, stud
   if (!['matematica', 'fisica'].includes(data.subject)) errors.subject = 'Escolha Matemática ou Física.';
   if (!['aula', 'lista'].includes(data.type)) errors.type = 'Escolha aula ou lista.';
   if (!validDate(data.date)) errors.date = 'Informe uma data válida no formato AAAA-MM-DD.';
-  if (!Array.isArray(studentIds) || !data.studentIds.length ||
+  if (!['legado', 'geral', 'individual'].includes(audience)) errors.audience = 'Escolha o destino.';
+  if (data.topic.length > 100 || (audience === 'geral' && !data.topic)) errors.topic = 'Informe um tema de até 100 caracteres.';
+  if (!Array.isArray(studentIds) || (audience === 'geral' ? data.studentIds.length !== 0 : !data.studentIds.length) ||
       data.studentIds.some(id => !id) || new Set(data.studentIds).size !== data.studentIds.length) {
     errors.studentIds = 'Escolha destinatários válidos, sem repetições.';
   }
