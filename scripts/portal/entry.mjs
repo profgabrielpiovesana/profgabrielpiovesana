@@ -1,6 +1,6 @@
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs';
 import { filterMaterials } from './rules.mjs';
-import { getClient } from './client.mjs';
+import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
@@ -31,6 +31,18 @@ try {
   let expandedTopic;
   let busy = false;
   let authBusy = false;
+  const logoutKey = 'portal-prof-gabriel:logout';
+  let studentActive = false;
+  const setLogoutPending = pending => {
+    try {
+      if (pending) globalThis.sessionStorage.setItem(logoutKey, '1');
+      else globalThis.sessionStorage.removeItem(logoutKey);
+    } catch { /* session storage is optional */ }
+  };
+  const logoutPending = () => {
+    try { return globalThis.sessionStorage.getItem(logoutKey) === '1'; }
+    catch { return false; }
+  };
   let subject = '';
   let category = '';
   let topic = null;
@@ -38,6 +50,7 @@ try {
   const categories = { lista: 'Listas', aula: 'Materiais de aula', videos: 'Vídeos' };
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
+    studentActive = false;
     stopLessons?.(); stopLessons = undefined;
     catalogTopics = []; expandedTopic = undefined;
     $('#library-lessons').hidden = true;
@@ -158,6 +171,7 @@ try {
           const result = await library.download(item.id, mode);
           if (result.status === 'cancelled') { button.disabled = false; busy = false; return; }
           if (result.status === 'inativo' || result.status === 'sem-acesso') {
+            resetNavigation(); history.replaceState(null, '');
             show('login'); render(); message('Seu acesso à biblioteca não está ativo. Fale com o professor.');
           } else if (result.status === 'popup-blocked') message('O navegador bloqueou a nova aba. Permita pop-ups e tente novamente.');
           else if (result.status !== 'ok') message('Não foi possível obter este PDF. Tente novamente.');
@@ -169,7 +183,7 @@ try {
       li.append(type, title, date, description, actions); list.append(li);
     }
   };
-  const showAccess = async access => {
+  const showAccess = async (access, restore = null) => {
     library.clear(); resetNavigation();
     if (access.status === 'professor') {
       show('teacher');
@@ -189,7 +203,13 @@ try {
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
     $('#student-name').textContent = access.name || 'estudante';
-    show('student'); render();
+    studentActive = true;
+    show('student');
+    if (restore) restoreNavigation(restore);
+    else {
+      history.replaceState({ portal: {} }, '');
+      render();
+    }
     message(catalogResult.failed ? 'Não foi possível carregar as videoaulas. Os PDFs continuam disponíveis.' : '');
     if (!catalogResult.failed) $('#student-title').focus();
   };
@@ -200,7 +220,10 @@ try {
     const result = await auth.login($('#email').value.trim(), $('#password').value);
     $('#password').value = '';
     if (result.status === 'invalid') message('E-mail ou senha inválidos.');
-    else await showAccess(result);
+    else {
+      if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
+      await showAccess(result);
+    }
     button.disabled = false; busy = false; authBusy = false;
   });
   $('#recover-toggle').addEventListener('click', () => {
@@ -217,6 +240,8 @@ try {
   for (const button of document.querySelectorAll('[data-logout]')) button.addEventListener('click', async () => {
     if (authBusy) return;
     authBusy = true; $('#login-form button').disabled = true;
+    setLogoutPending(true);
+    history.replaceState(null, '');
     library.clear(); resetNavigation(); teacher.clear(); catalog.clear(); show('login'); render();
     const result = await auth.logout();
     authBusy = false; $('#login-form button').disabled = false;
@@ -224,7 +249,9 @@ try {
     message(result.status === 'signed-out' ? 'Você saiu da conta.' : 'Não foi possível sair. Tente sair novamente.');
   });
   $('#material-search').addEventListener('input', render);
-  const navigate = (nextSubject, nextTopic = null, nextCategory = '') => {
+  const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true) => {
+    if (!studentActive) return;
+    if (record) history.pushState({ portal: { subject: nextSubject, topic: nextTopic, category: nextCategory } }, '');
     stopLessons?.(); stopLessons = undefined;
     if (subject !== nextSubject) expandedTopic = undefined;
     subject = nextSubject;
@@ -239,6 +266,18 @@ try {
     }
     $('#library-title').focus();
   };
+  const restoreNavigation = state => {
+    const nextSubject = Object.hasOwn(subjects, state?.subject) ? state.subject : '';
+    const nextTopic = typeof state?.topic === 'string' ? state.topic : null;
+    const exists = nextTopic !== null && (
+      catalogTopics.some(item => item.disciplina === nextSubject && item.nome === nextTopic) ||
+      library.items.some(item => item.audience !== 'individual' && (item.subject || 'outros') === nextSubject && (item.topic || '') === nextTopic)
+    );
+    const category = Object.hasOwn(categories, state?.category) ? state.category : '';
+    const hasVideos = catalogTopics.some(item => item.disciplina === nextSubject && item.nome === nextTopic && item.aulas_portal.length);
+    navigate(nextSubject, exists ? nextTopic : null, (exists || nextTopic === '') && (category !== 'videos' || hasVideos) ? category : '', false);
+  };
+  globalThis.addEventListener('popstate', event => restoreNavigation(event.state?.portal));
   for (const id of Object.keys(subjects)) $('#subject-' + id).addEventListener('click', () => navigate(id));
   for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
@@ -246,7 +285,17 @@ try {
   show('login');
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
+    setLogoutPending(true);
     message('Senha salva. Entre com seu e-mail e a nova senha.');
+  } else if (!logoutPending()) {
+    authBusy = true;
+    const savedNavigation = history.state?.portal || null;
+    try {
+      const access = await auth.refresh();
+      if (access.status !== 'expired') await showAccess(access, savedNavigation);
+    } finally {
+      authBusy = false;
+    }
   }
 } catch {
   show('login'); message('A área do aluno ainda não foi configurada. Volte mais tarde.');

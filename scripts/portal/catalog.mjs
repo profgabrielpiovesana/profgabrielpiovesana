@@ -14,6 +14,9 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const subject = $('#catalog-subject');
   const unit = $('#catalog-unit');
   const topic = $('#catalog-lesson-topic');
+  const orderSubject = $('#catalog-order-subject');
+  const orderList = $('#catalog-order-list');
+  let available = [];
   let revision = 0;
   let busy = false;
   const button = form => form.querySelector('button[type="submit"]');
@@ -24,7 +27,60 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   };
   subject.addEventListener('change', () => { unit.value = ''; showUnits(); });
 
+  const addMoveButtons = (row, items, index, label, save) => {
+    for (const [offset, text] of [[-1, 'Subir'], [1, 'Descer']]) {
+      const target = index + offset;
+      const move = document.createElement('button');
+      move.type = 'button';
+      move.textContent = text;
+      move.setAttribute('aria-label', `${text} ${label}`);
+      move.disabled = target < 0 || target >= items.length;
+      move.addEventListener('click', () => run(async () => {
+        const reordered = [...items];
+        [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+        await save(reordered);
+        return 'Ordem atualizada para todos os alunos.';
+      }));
+      row.append(move);
+    }
+  };
+  const renderOrder = () => {
+    const discipline = orderSubject.value;
+    const groups = new Map();
+    for (const item of available.filter(row => row.disciplina === discipline)) {
+      if (!groups.has(item.unidade)) groups.set(item.unidade, []);
+      groups.get(item.unidade).push(item);
+    }
+    const units = [...groups.entries()];
+    const saveUnits = items => api.reorderCatalog(items.flatMap(([, rows]) => rows.map(row => row.id)), { subject: discipline });
+    orderList.replaceChildren();
+    units.forEach(([name, themes], unitIndex) => {
+      const row = document.createElement('li');
+      row.className = 'portal-item';
+      const title = document.createElement('strong');
+      title.textContent = name;
+      row.append(title);
+      addMoveButtons(row, units, unitIndex, name, saveUnits);
+      const topicList = document.createElement('ul');
+      themes.forEach((theme, topicIndex) => {
+        const subrow = document.createElement('li');
+        const title = document.createElement('span');
+        title.textContent = theme.nome;
+        subrow.append(title);
+        addMoveButtons(subrow, themes, topicIndex, theme.nome, reordered =>
+          saveUnits(units.map((entry, index) => index === unitIndex ? [name, reordered] : entry)));
+        topicList.append(subrow);
+      });
+      row.append(topicList);
+      orderList.append(row);
+    });
+    $('#catalog-order-empty').hidden = units.length > 0;
+  };
+  orderSubject.addEventListener('change', renderOrder);
+
   const render = topics => {
+    available = topics;
+    renderOrder();
     const selected = topic.value;
     topic.replaceChildren(new Option('Selecione um tema cadastrado', ''));
     const lessons = $('#catalog-lessons');
@@ -32,7 +88,7 @@ export function mountCatalogEditor({ root, api, onTopics }) {
     for (const row of topics) {
       const path = [subjects[row.disciplina], row.unidade, row.nome].join(' → ');
       topic.append(new Option(path, row.id));
-      for (const lesson of row.aulas_portal) {
+      for (const [index, lesson] of row.aulas_portal.entries()) {
         const li = document.createElement('li');
         li.className = 'portal-item';
         const title = document.createElement('strong');
@@ -47,6 +103,8 @@ export function mountCatalogEditor({ root, api, onTopics }) {
           return lesson.publicado ? 'Aula retirada.' : 'Aula liberada.';
         }));
         li.append(title, info, toggle);
+        addMoveButtons(li, row.aulas_portal, index, lesson.titulo, reordered =>
+          api.reorderCatalog(reordered.map(item => item.id), { topic: row.id }));
         lessons.append(li);
       }
     }

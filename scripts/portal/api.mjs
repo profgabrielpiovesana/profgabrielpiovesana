@@ -35,13 +35,16 @@ export function createPortalApi(client) {
     },
     async listTopics() {
       return unwrap(await client.from('temas_portal')
-        .select('id,disciplina,unidade,nome,aulas_portal(id,titulo,youtube_id,publicado,created_at,progresso_aulas(concluido))')
-        .order('unidade').order('nome')).map(topic => ({
+        .select('id,disciplina,unidade,nome,ordem,aulas_portal(id,titulo,youtube_id,publicado,created_at,ordem,progresso_aulas(concluido))')
+        .order('ordem', { nullsFirst: false }).order('created_at').order('id')).map(topic => ({
         ...topic,
         aulas_portal: topic.aulas_portal.map(lesson => ({
           ...lesson, concluido: lesson.progresso_aulas.some(row => row.concluido),
-        })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
+        })).sort((a, b) => (a.ordem ?? Infinity) - (b.ordem ?? Infinity) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
       }));
+    },
+    async reorderCatalog(ids, { subject = null, topic = null }) {
+      return unwrap(await client.rpc('ordenar_catalogo', { p_ids: ids, p_disciplina: subject, p_tema: topic }));
     },
     async createTopic(fields) {
       return unwrap(await client.from('temas_portal').insert(fields).select('id,nome').single());
