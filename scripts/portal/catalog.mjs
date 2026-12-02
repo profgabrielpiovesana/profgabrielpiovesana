@@ -137,17 +137,38 @@ export function mountCatalogEditor({ root, api, onTopics }) {
     const selected = topic.value;
     topic.replaceChildren(new Option('Selecione um tema cadastrado', ''));
     const lessons = $('#catalog-lessons');
+    const openGroups = new Set(Array.from(lessons.querySelectorAll('details[open][data-group]'), group => group.getAttribute('data-group')));
     lessons.replaceChildren();
+    const groups = new Map();
+    const group = (parent, key, label) => {
+      if (groups.has(key)) return groups.get(key);
+      const details = document.createElement('details');
+      details.setAttribute('data-group', key);
+      details.open = openGroups.has(key);
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      details.append(summary);
+      parent.append(details);
+      groups.set(key, details);
+      return details;
+    };
     for (const row of topics) {
       const path = [subjects[row.disciplina], row.unidade, row.nome].join(' → ');
       topic.append(new Option(path, row.id));
+      if (!row.aulas_portal.length) continue;
+      const discipline = group(lessons, row.disciplina, subjects[row.disciplina]);
+      const unit = group(discipline, JSON.stringify([row.disciplina, row.unidade]), row.unidade);
+      const topicGroup = group(unit, row.id, row.nome);
+      const topicLessons = document.createElement('ul');
+      topicLessons.className = 'portal-list';
+      topicGroup.append(topicLessons);
       for (const [index, lesson] of row.aulas_portal.entries()) {
         const li = document.createElement('li');
         li.className = 'portal-item';
         const title = document.createElement('strong');
         title.textContent = lesson.titulo;
         const info = document.createElement('p');
-        info.textContent = `${path} · ${lesson.publicado ? 'Liberada' : 'Rascunho'}`;
+        info.textContent = lesson.publicado ? 'Liberada' : 'Rascunho';
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.textContent = lesson.publicado ? 'Retirar do portal' : 'Liberar aula';
@@ -181,9 +202,10 @@ export function mountCatalogEditor({ root, api, onTopics }) {
           });
         });
         li.append(remove, lessonEditor(lesson));
-        lessons.append(li);
+        topicLessons.append(li);
       }
     }
+    if (!groups.size) lessons.textContent = 'Nenhuma videoaula cadastrada.';
     topic.value = topics.some(row => row.id === selected) ? selected : '';
     button(lessonForm).disabled = topics.length === 0;
     onTopics(topics);
