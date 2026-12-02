@@ -127,7 +127,22 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 .topic-action span { color: var(--student-muted); font-size: .85rem; }
 .topic-action:disabled { cursor: default; border-style: dashed; transform: none; background: var(--student-panel); }
 #library-lessons progress { width: 100%; accent-color: var(--student-accent); }
-#lesson-choices { display: flex; flex-wrap: wrap; }
+.lesson-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 30%); gap: 1.25rem; align-items: start; }
+.lesson-sidebar { grid-column: 2; grid-row: 1; max-height: min(65vh, 36rem); overflow-y: auto; }
+.lesson-content { grid-column: 1; grid-row: 1; min-width: 0; }
+#lesson-choices { margin-top: 0; gap: .5rem; }
+#lesson-choices button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.portal-layout:has(#teacher-view:not([hidden])) { display: block; padding-top: 2rem; }
+.portal-layout:has(#teacher-view:not([hidden])) .portal-intro { display: none; }
+#teacher-view:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; align-items: start; }
+#teacher-view > .portal-heading { grid-column: 1 / -1; }
+#teacher-view > section { min-width: 0; padding-block: 1rem; }
+#teacher-catalog { grid-column: 2; grid-row: 2 / span 2; }
+@media (max-width: 800px) {
+  .lesson-layout, #teacher-view:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .lesson-content, .lesson-sidebar, #teacher-catalog { grid-column: auto; grid-row: auto; }
+  .lesson-sidebar { order: -1; max-height: 14rem; }
+}
 #lesson-choices button[aria-pressed="true"] { background: var(--student-hover); }
 #lesson-player iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
 #teacher-catalog details { margin: .65rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }

@@ -21,19 +21,31 @@ export function mountLessonComments({ root, api }) {
   const cancelReply = () => { setReply(); input.focus(); };
   cancel.addEventListener('click', cancelReply);
 
-  const card = item => {
+  const card = (item, parent) => {
     const li = document.createElement('li');
     const author = document.createElement('strong');
     author.textContent = item.autor_nome;
     if (item.professor) author.className = 'comment-teacher';
     const body = document.createElement('p');
     body.textContent = item.texto;
-    li.append(author, body);
+    li.append(author);
+    if (parent) {
+      const target = document.createElement('small');
+      target.textContent = ` · em resposta a ${parent.autor_nome}`;
+      li.append(target);
+    }
+    li.append(body);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Responder';
+    button.addEventListener('click', () => { setReply(item); input.focus(); });
+    li.append(button);
     return li;
   };
   const render = () => {
     list.replaceChildren();
     const replies = new Map();
+    const byId = new Map(comments.map(item => [item.id, item]));
     for (const item of comments) {
       if (!item.resposta_a) continue;
       if (!replies.has(item.resposta_a)) replies.set(item.resposta_a, []);
@@ -43,17 +55,29 @@ export function mountLessonComments({ root, api }) {
       if (item.resposta_a) continue;
       const li = card(item);
       li.className = 'portal-item';
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = 'Responder';
-      button.addEventListener('click', () => { setReply(item); input.focus(); });
-      li.append(button);
-      const children = replies.get(item.id);
-      if (children?.length) {
+      const pending = [...(replies.get(item.id) || [])].reverse();
+      const descendants = [];
+      while (pending.length) {
+        const child = pending.pop();
+        descendants.push(card(child, byId.get(child.resposta_a)));
+        pending.push(...[...(replies.get(child.id) || [])].reverse());
+      }
+      if (descendants.length) {
         const thread = document.createElement('ul');
         thread.className = 'comment-replies';
-        thread.append(...children.map(card));
+        thread.append(...descendants.slice(0, 2));
         li.append(thread);
+        if (descendants.length > 2) {
+          const more = document.createElement('details');
+          const summary = document.createElement('summary');
+          const rest = document.createElement('ul');
+          const count = descendants.length - 2;
+          summary.textContent = count === 1 ? 'Mais 1 resposta' : `Mais ${count} respostas`;
+          rest.className = 'comment-replies';
+          rest.append(...descendants.slice(2));
+          more.append(summary, rest);
+          li.append(more);
+        }
       }
       list.append(li);
     }
