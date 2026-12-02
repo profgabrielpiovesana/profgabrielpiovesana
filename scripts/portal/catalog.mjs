@@ -1,3 +1,4 @@
+import { mountLessonComments } from './comments.mjs';
 import { getYouTubeId, playLesson } from './videos.mjs';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
@@ -14,6 +15,8 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const subject = $('#catalog-subject');
   const unit = $('#catalog-unit');
   const topic = $('#catalog-lesson-topic');
+  const comments = mountLessonComments({ root: $('[data-lesson-comments]'), api });
+  let commentingOn;
   const orderSubject = $('#catalog-order-subject');
   const orderList = $('#catalog-order-list');
   let available = [];
@@ -80,6 +83,10 @@ export function mountCatalogEditor({ root, api, onTopics }) {
 
   const render = topics => {
     available = topics;
+    if (commentingOn && !topics.some(row => row.aulas_portal.some(lesson => lesson.id === commentingOn && lesson.publicado))) {
+      commentingOn = undefined;
+      comments.clear();
+    }
     renderOrder();
     const selected = topic.value;
     topic.replaceChildren(new Option('Selecione um tema cadastrado', ''));
@@ -103,6 +110,17 @@ export function mountCatalogEditor({ root, api, onTopics }) {
           return lesson.publicado ? 'Aula retirada.' : 'Aula liberada.';
         }));
         li.append(title, info, toggle);
+        if (lesson.publicado) {
+          const discuss = document.createElement('button');
+          discuss.type = 'button';
+          discuss.textContent = 'Comentários';
+          discuss.setAttribute('aria-label', `Comentários de ${lesson.titulo}`);
+          discuss.addEventListener('click', () => {
+            commentingOn = lesson.id;
+            void comments.open(lesson, true);
+          });
+          li.append(discuss);
+        }
         addMoveButtons(li, row.aulas_portal, index, lesson.titulo, reordered =>
           api.reorderCatalog(reordered.map(item => item.id), { topic: row.id }));
         lessons.append(li);
@@ -191,6 +209,8 @@ export function mountCatalogEditor({ root, api, onTopics }) {
       $('#teacher-catalog').removeAttribute('aria-busy');
       topicForm.reset();
       lessonForm.reset();
+      commentingOn = undefined;
+      comments.clear();
       status.textContent = '';
       render([]);
       showUnits();
@@ -198,8 +218,10 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   };
 }
 
+const lessonDone = lesson => lesson.concluido || lesson.visto;
+
 export function lessonProgressLabel(lessons) {
-  const completed = lessons.filter(lesson => lesson.concluido).length;
+  const completed = lessons.filter(lessonDone).length;
   return `${completed} de ${lessons.length} vídeos concluídos`;
 }
 
@@ -210,20 +232,53 @@ export function renderLessonPanel({ root, lessons, api }) {
   const player = root.querySelector('#lesson-player');
   const status = root.querySelector('#lesson-status');
   const buttons = new Map();
+  const seenButton = root.querySelector('#lesson-seen');
+  const seenStatus = root.querySelector('#lesson-seen-status');
+  const comments = mountLessonComments({ root: root.querySelector('[data-lesson-comments]'), api });
+  const pending = new Set();
+  let active = true;
   let stop;
   let current;
+  const updateSeenButton = () => {
+    const lesson = lessons.find(item => item.id === current);
+    seenButton.hidden = !lesson;
+    if (!lesson) return;
+    seenButton.textContent = lesson.visto ? 'Desfazer marcação' :
+      lesson.concluido ? 'Concluído por reprodução' : 'Marcar como visto';
+    seenButton.disabled = pending.has(lesson.id) || Boolean(lesson.concluido && !lesson.visto);
+  };
+  const toggleSeen = async () => {
+    const lesson = lessons.find(item => item.id === current);
+    if (!lesson || seenButton.disabled) return;
+    const seen = !lesson.visto;
+    pending.add(lesson.id);
+    updateSeenButton();
+    try {
+      await api.setLessonSeen(lesson.id, seen);
+      lesson.visto = seen;
+      if (active && current === lesson.id) seenStatus.textContent = seen ? 'Aula marcada como vista.' : 'Marcação manual desfeita.';
+    } catch {
+      if (active && current === lesson.id) seenStatus.textContent = 'Não foi possível salvar a marcação. Tente novamente.';
+    } finally {
+      pending.delete(lesson.id);
+      if (active) refresh();
+    }
+  };
+  seenButton.addEventListener('click', toggleSeen);
   const refresh = () => {
     bar.max = Math.max(1, lessons.length);
-    bar.value = lessons.filter(lesson => lesson.concluido).length;
+    bar.value = lessons.filter(lessonDone).length;
     summary.textContent = lessonProgressLabel(lessons);
+    updateSeenButton();
     for (const lesson of lessons) {
       const button = buttons.get(lesson.id);
-      button.textContent = lesson.titulo + (lesson.concluido ? ' · Concluído' : '');
+      button.textContent = lesson.titulo + (lessonDone(lesson) ? ' · Concluído' : '');
       button.setAttribute('aria-pressed', String(current === lesson.id));
     }
   };
   playlist.replaceChildren();
   status.textContent = '';
+  seenStatus.textContent = '';
   for (const lesson of lessons) {
     const li = document.createElement('li');
     const button = document.createElement('button');
@@ -234,6 +289,8 @@ export function renderLessonPanel({ root, lessons, api }) {
       stop?.();
       current = lesson.id;
       status.textContent = '';
+      seenStatus.textContent = '';
+      void comments.open(lesson);
       refresh();
       stop = playLesson({
         container: player,
@@ -241,8 +298,8 @@ export function renderLessonPanel({ root, lessons, api }) {
         save: (id, duration, ranges) => api.saveLessonProgress(id, duration, ranges),
         onProgress: done => {
           lesson.concluido = done;
-          if (current === lesson.id) status.textContent = '';
-          refresh();
+          if (active && current === lesson.id) status.textContent = '';
+          if (active) refresh();
         },
         onError: text => { status.textContent = text; },
       });
@@ -252,5 +309,11 @@ export function renderLessonPanel({ root, lessons, api }) {
     playlist.append(li);
   }
   refresh();
-  return () => { current = null; stop?.(); };
+  return () => {
+    active = false;
+    current = null;
+    seenButton.removeEventListener('click', toggleSeen);
+    comments.dispose();
+    stop?.();
+  };
 }

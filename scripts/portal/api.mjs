@@ -35,16 +35,41 @@ export function createPortalApi(client) {
     },
     async listTopics() {
       return unwrap(await client.from('temas_portal')
-        .select('id,disciplina,unidade,nome,ordem,aulas_portal(id,titulo,youtube_id,publicado,created_at,ordem,progresso_aulas(concluido))')
+        .select('id,disciplina,unidade,nome,ordem,aulas_portal(id,titulo,youtube_id,publicado,created_at,ordem,progresso_aulas(concluido),aulas_vistas(aula_id))')
         .order('ordem', { nullsFirst: false }).order('created_at').order('id')).map(topic => ({
         ...topic,
         aulas_portal: topic.aulas_portal.map(lesson => ({
-          ...lesson, concluido: lesson.progresso_aulas.some(row => row.concluido),
+          ...lesson,
+          concluido: lesson.progresso_aulas.some(row => row.concluido),
+          visto: lesson.aulas_vistas.length > 0,
         })).sort((a, b) => (a.ordem ?? Infinity) - (b.ordem ?? Infinity) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)),
       }));
     },
     async reorderCatalog(ids, { subject = null, topic = null }) {
       return unwrap(await client.rpc('ordenar_catalogo', { p_ids: ids, p_disciplina: subject, p_tema: topic }));
+    },
+    async setLessonSeen(id, seen) {
+      const rows = client.from('aulas_vistas');
+      const result = seen
+        ? await rows.insert({ aula_id: id })
+        : await rows.delete().eq('aula_id', id);
+      if (seen && result.error?.code === '23505') return;
+      unwrap(result);
+    },
+    async listLessonComments(id) {
+      const comments = [];
+      for (let start = 0; ; start += 200) {
+        const batch = unwrap(await client.from('comentarios_aulas')
+          .select('id,resposta_a,autor_nome,professor,texto,criado_em')
+          .eq('aula_id', id).order('criado_em').order('id').range(start, start + 199));
+        comments.push(...batch);
+        if (batch.length < 200) return comments;
+      }
+    },
+    async postLessonComment(id, text, replyTo) {
+      return unwrap(await client.from('comentarios_aulas')
+        .insert({ aula_id: id, texto: text, resposta_a: replyTo })
+        .select('id,resposta_a,autor_nome,professor,texto,criado_em').single());
     },
     async createTopic(fields) {
       return unwrap(await client.from('temas_portal').insert(fields).select('id,nome').single());
