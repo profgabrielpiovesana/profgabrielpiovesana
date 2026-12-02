@@ -7,6 +7,7 @@ import { Element } from './dom-fixture.mjs';
 import { createAuthController } from '../../scripts/portal/auth.mjs';
 import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
+const mountNotifications = () => ({ show() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 function browserHistory(initialState = null) {
   let onPopState;
@@ -27,7 +28,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -57,7 +58,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
+    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
@@ -118,7 +119,7 @@ async function navigationFixture(items, topics = [], restored = null) {
     ...browser,
     document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
+    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });

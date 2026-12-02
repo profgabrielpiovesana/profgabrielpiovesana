@@ -1,4 +1,4 @@
-import { mountLessonComments } from './comments.mjs?v=20261201-layout';
+import { mountLessonComments } from './comments.mjs?v=20261202-notificacoes';
 import { getYouTubeId, playLesson } from './videos.mjs';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
@@ -17,6 +17,7 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const topic = $('#catalog-lesson-topic');
   const comments = mountLessonComments({ root: $('[data-lesson-comments]'), api });
   let commentingOn;
+  let currentTopics = [];
   const orderSubject = $('#catalog-order-subject');
   const orderList = $('#catalog-order-list');
   let available = [];
@@ -126,6 +127,7 @@ export function mountCatalogEditor({ root, api, onTopics }) {
     return edit;
   };
   const render = topics => {
+    currentTopics = topics;
     available = topics;
     if (commentingOn && !topics.some(row => row.aulas_portal.some(lesson => lesson.id === commentingOn && lesson.publicado))) {
       commentingOn = undefined;
@@ -259,6 +261,18 @@ export function mountCatalogEditor({ root, api, onTopics }) {
         if (turn === revision) status.textContent = 'Não foi possível carregar os temas e as aulas.';
       }
     },
+    async openComment(lessonId, commentId) {
+      let lesson = currentTopics.flatMap(topic => topic.aulas_portal).find(item => item.id === lessonId && item.publicado);
+      if (!lesson) {
+        const turn = revision;
+        await refresh(turn);
+        if (turn !== revision) throw new Error('Sessão encerrada');
+        lesson = currentTopics.flatMap(topic => topic.aulas_portal).find(item => item.id === lessonId && item.publicado);
+      }
+      if (!lesson) throw new Error('Aula indisponível');
+      commentingOn = lessonId;
+      await comments.open(lesson, true, commentId);
+    },
     clear() {
       revision++;
       busy = false;
@@ -281,7 +295,7 @@ export function lessonProgressLabel(lessons) {
   return `${completed} de ${lessons.length} vídeos concluídos`;
 }
 
-export function renderLessonPanel({ root, lessons, api }) {
+export function renderLessonPanel({ root, lessons, api, initialLesson, commentId }) {
   const bar = root.querySelector('progress');
   const summary = root.querySelector('#lesson-progress-label');
   const playlist = root.querySelector('#lesson-choices');
@@ -346,7 +360,7 @@ export function renderLessonPanel({ root, lessons, api }) {
       current = lesson.id;
       status.textContent = '';
       seenStatus.textContent = '';
-      void comments.open(lesson);
+      void comments.open(lesson, lesson.id === initialLesson, lesson.id === initialLesson ? commentId : undefined);
       refresh();
       stop = playLesson({
         container: player,
@@ -365,6 +379,7 @@ export function renderLessonPanel({ root, lessons, api }) {
     playlist.append(li);
   }
   refresh();
+  if (initialLesson) buttons.get(initialLesson)?.click();
   return () => {
     active = false;
     current = null;

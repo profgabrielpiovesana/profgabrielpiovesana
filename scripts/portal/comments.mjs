@@ -23,6 +23,8 @@ export function mountLessonComments({ root, api }) {
 
   const card = (item, parent) => {
     const li = document.createElement('li');
+    li.setAttribute('data-comment-id', item.id);
+    li.tabIndex = -1;
     const author = document.createElement('strong');
     author.textContent = item.autor_nome;
     if (item.professor) author.className = 'comment-teacher';
@@ -122,7 +124,7 @@ export function mountLessonComments({ root, api }) {
       form.removeEventListener('submit', submitComment);
       cancel.removeEventListener('click', cancelReply);
     },
-    async open(nextLesson, focus = false) {
+    async open(nextLesson, focus = false, commentId) {
       clear();
       lesson = nextLesson;
       const turn = revision;
@@ -138,6 +140,12 @@ export function mountLessonComments({ root, api }) {
         render();
         form.hidden = false;
         status.textContent = items.length ? '' : 'Ainda não há comentários nesta aula.';
+        if (commentId) {
+          const message = list.querySelector(`[data-comment-id="${CSS.escape(commentId)}"]`);
+          const collapsed = message?.closest('details');
+          if (collapsed) collapsed.open = true;
+          (message || title).focus();
+        }
       } catch {
         if (turn === revision) status.textContent = 'Não foi possível carregar os comentários.';
       }
