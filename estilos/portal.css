@@ -141,8 +141,38 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 .notification-menu ul { list-style: none; margin: .5rem 0 0; padding: 0; }
 .notification-menu li { display: flex; flex-wrap: wrap; gap: .4rem; padding: .6rem 0; border-top: 1px solid var(--line); }
 .notification-menu button { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: .4rem; padding: .45rem; text-align: left; cursor: pointer; }
-#lesson-choices { margin-top: 0; gap: .5rem; }
-#lesson-choices button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#lesson-choices { margin-top: 0; gap: 0; counter-reset: lesson-step; }
+#lesson-choices li { counter-increment: lesson-step; }
+#lesson-choices li:not(:last-child)::after {
+  content: "";
+  display: block;
+  width: .55rem;
+  height: 1.25rem;
+  margin-inline-start: 1.65rem;
+  background: var(--student-border);
+  clip-path: polygon(40% 0, 60% 0, 60% 65%, 100% 65%, 50% 100%, 0 65%, 40% 65%);
+}
+#lesson-choices button {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  padding-inline: .9rem;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#lesson-choices button::before {
+  content: counter(lesson-step, decimal-leading-zero);
+  display: grid;
+  place-items: center;
+  min-height: 2rem;
+  border-radius: 50%;
+  background: var(--student-hover);
+  font-size: .85em;
+  font-variant-numeric: tabular-nums;
+}
 .portal-layout:has(#teacher-view:not([hidden])) { display: block; padding-top: 2rem; }
 .portal-layout:has(#teacher-view:not([hidden])) .portal-intro { display: none; }
 #teacher-view:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; align-items: start; }
@@ -155,6 +185,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   .lesson-sidebar { max-height: 14rem; }
 }
 #lesson-choices button[aria-pressed="true"] { background: var(--student-hover); }
+#lesson-choices button[aria-pressed="true"]::before { background: var(--student-accent); color: var(--paper); }
 #lesson-player iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
 #teacher-catalog details { margin: .65rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }
 #teacher-catalog summary { cursor: pointer; font-weight: 700; }
