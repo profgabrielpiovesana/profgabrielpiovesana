@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261201-aulas"></head>
+<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261201-layout"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Modo escuro</button></nav></header>
 <main id="conteudo" class="portal-layout container">
@@ -46,12 +46,18 @@
     <section id="library-lessons" aria-labelledby="library-title" hidden>
       <p id="lesson-progress-label" aria-live="polite"></p>
       <progress aria-labelledby="lesson-progress-label" value="0" max="1"></progress>
-      <ul id="lesson-choices" class="portal-list"></ul>
+      <div class="lesson-layout">
+      <nav class="lesson-sidebar" aria-label="Sequência de videoaulas">
+        <ul id="lesson-choices" class="portal-list"></ul>
+      </nav>
+      <div class="lesson-content">
       <div id="lesson-player"></div>
       <button id="lesson-seen" class="btn outline" type="button" hidden>Marcar como visto</button>
       <p id="lesson-seen-status" role="status"></p>
       <p id="lesson-status" role="status"></p>
       <section class="lesson-comments" data-lesson-comments hidden></section>
+      </div>
+      </div>
     </section>
     <div id="library-files" hidden>
       <div class="student-search"><label for="material-search">Pesquisar arquivos</label><input id="material-search" type="search" autocomplete="off" placeholder="Título ou descrição do material"></div>
@@ -157,4 +163,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261201-edicao-aulas"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261201-layout"></script></body></html>
