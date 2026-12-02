@@ -1,4 +1,4 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261202-notificacoes';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261202-lista-alta';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';

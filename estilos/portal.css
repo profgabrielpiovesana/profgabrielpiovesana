@@ -131,7 +131,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   .portal-layout:has(#student-view:not([hidden]) #library-lessons:not([hidden])) { width: min(96vw, 94rem); }
 }
 .lesson-layout { display: grid; grid-template-columns: clamp(13rem, 22vw, 19rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.lesson-sidebar { max-height: min(65vh, 36rem); overflow-y: auto; }
+.lesson-sidebar { max-height: clamp(32rem, calc(54vw + 2rem), 56rem); overflow-y: auto; }
 .lesson-content { min-width: 0; }
 .portal-layout:has(#portal-notifications:not([hidden])) { position: relative; padding-top: 4.5rem; }
 #portal-notifications { position: absolute; top: .75rem; right: 1rem; z-index: 5; }

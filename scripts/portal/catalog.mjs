@@ -380,6 +380,8 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
   }
   refresh();
   if (initialLesson) buttons.get(initialLesson)?.click();
+  const sidebar = root.querySelector('.lesson-sidebar');
+  if (sidebar) sidebar.scrollTop = 0;
   return () => {
     active = false;
     current = null;
