@@ -81,6 +81,50 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   };
   orderSubject.addEventListener('change', renderOrder);
 
+  const lessonEditor = lesson => {
+    const edit = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Editar título';
+    const form = document.createElement('form');
+    const label = document.createElement('label');
+    label.textContent = 'Nome da aula';
+    const input = document.createElement('input');
+    input.required = true;
+    input.maxLength = 160;
+    input.value = lesson.titulo;
+    label.append(input);
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.textContent = 'Salvar título';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancelar';
+    cancel.addEventListener('click', () => {
+      input.value = lesson.titulo;
+      edit.open = false;
+      summary.focus();
+    });
+    edit.addEventListener('toggle', () => { if (edit.open) input.focus(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const title = input.value.trim();
+      if (!title) {
+        input.focus();
+        status.textContent = 'Informe o nome da aula.';
+        return;
+      }
+      void run(async () => {
+        await api.renameLesson(lesson.id, title);
+        return 'Título atualizado.';
+      });
+    });
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(save, cancel);
+    form.append(label, actions);
+    edit.append(summary, form);
+    return edit;
+  };
   const render = topics => {
     available = topics;
     if (commentingOn && !topics.some(row => row.aulas_portal.some(lesson => lesson.id === commentingOn && lesson.publicado))) {
@@ -123,6 +167,18 @@ export function mountCatalogEditor({ root, api, onTopics }) {
         }
         addMoveButtons(li, row.aulas_portal, index, lesson.titulo, reordered =>
           api.reorderCatalog(reordered.map(item => item.id), { topic: row.id }));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Excluir aula';
+        remove.setAttribute('aria-label', `Excluir aula ${lesson.titulo}`);
+        remove.addEventListener('click', () => {
+          if (busy || !globalThis.confirm(`Excluir “${lesson.titulo}” do portal? Os comentários e o progresso dessa aula serão apagados. O vídeo continuará no YouTube.`)) return;
+          void run(async () => {
+            await api.deleteLesson(lesson.id);
+            return 'Aula excluída do portal.';
+          });
+        });
+        li.append(remove, lessonEditor(lesson));
         lessons.append(li);
       }
     }
