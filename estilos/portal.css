@@ -185,7 +185,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   .lesson-sidebar { max-height: 14rem; }
 }
 #lesson-choices button[aria-pressed="true"] { background: var(--student-hover); }
-#lesson-choices button[aria-pressed="true"]::before { background: var(--student-accent); color: var(--paper); }
+#lesson-choices button[data-completed="true"]::before { background: var(--student-accent); color: var(--paper); }
 #lesson-player iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
 #teacher-catalog details { margin: .65rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }
 #teacher-catalog summary { cursor: pointer; font-weight: 700; }

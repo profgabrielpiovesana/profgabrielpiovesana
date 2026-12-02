@@ -342,7 +342,9 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     updateSeenButton();
     for (const lesson of lessons) {
       const button = buttons.get(lesson.id);
-      button.textContent = lesson.titulo + (lessonDone(lesson) ? ' · Concluído' : '');
+      const done = lessonDone(lesson);
+      button.textContent = lesson.titulo + (done ? ' · Concluído' : '');
+      button.setAttribute('data-completed', String(done));
       button.setAttribute('aria-pressed', String(current === lesson.id));
     }
   };
