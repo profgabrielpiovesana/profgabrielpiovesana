@@ -137,3 +137,11 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   .topic-actions { grid-template-columns: minmax(0, 1fr); }
 }
 .topic-progress { grid-column: 1 / -1; order: -1; width: 100%; accent-color: var(--student-accent); }
+
+.lesson-comments { padding: 1rem 0 0; }
+.lesson-comments textarea { display: block; box-sizing: border-box; width: 100%; min-height: 5rem; margin: .4rem 0; padding: .65rem; color: inherit; background: transparent; border: 1px solid var(--student-border, var(--line)); border-radius: 8px; font: inherit; }
+.lesson-comments p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-replies { display: grid; gap: .7rem; margin-top: .65rem; padding-left: 1rem; border-left: 2px solid var(--student-border, var(--line)); list-style: none; }
+.comment-teacher { color: var(--student-accent, inherit); }
+#lesson-seen { margin-top: .65rem; }
+#lesson-seen-status:empty { display: none; }
