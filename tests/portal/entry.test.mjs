@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { Element } from './dom-fixture.mjs';
 import { createAuthController } from '../../scripts/portal/auth.mjs';
 import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
+const documentElement = { classList: { remove() {} } };
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const mountNotifications = () => ({ show() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
@@ -27,7 +28,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   const logout = get('#logout-retry'); logout.hidden = true; let failure = true, cleared = 0;
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
-    document: { querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
+    document: { documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
     mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
@@ -57,7 +58,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   };
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
-    document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
+    document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
     mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
@@ -117,7 +118,7 @@ async function navigationFixture(items, topics = [], restored = null) {
   const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics };
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browser,
-    document: { ...documentFixture, querySelector: get, querySelectorAll: () => [logout] },
+    document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
     mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
@@ -232,4 +233,57 @@ test('aluno vê unidades e temas na sequência recebida do catálogo', async () 
   const [optics, mechanics] = get('#topic-choices').children;
   assert.equal(optics.children[0].textContent, 'Óptica');
   assert.deepEqual(mechanics.children.slice(1).map(topic => topic.children[0].textContent), ['Newton', 'Cinemática']);
+});
+
+test('startup keeps the login covered until a stored session is restored or expires', async () => {
+  const html = await readFile(new URL('../../entrar.html', import.meta.url), 'utf8');
+  const head = html.split('</head>')[0];
+  const script = head.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, 'session detection must run inline in the head');
+
+  for (const result of ['aluno', 'expired', 'logout-pending', 'password-updated', 'no-session']) {
+    const storage = new Map();
+    if (result !== 'no-session') storage.set('sb-test-auth-token', 'stored session');
+    if (result === 'logout-pending') storage.set('portal-prof-gabriel:logout', '1');
+    const sessionStorage = {
+      get length() { return storage.size; },
+      key: index => [...storage.keys()][index],
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    };
+    const classes = new Set();
+    const nodes = new Map();
+    const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
+    const document = {
+      documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } },
+      querySelector: get, querySelectorAll: () => [],
+    };
+    const location = new URL('https://example.com/entrar.html' + (result === 'password-updated' ? '?senha=atualizada' : ''));
+    runInNewContext(script, { document, location, sessionStorage, URLSearchParams });
+    const restoring = () => classes.has('portal-restoring');
+    const stored = result === 'aluno' || result === 'expired';
+    assert.equal(restoring(), stored, result);
+
+    let refreshCalls = 0;
+    const startup = runInNewContext(`(async () => { ${source} })()`, {
+      ...browserHistory(), document, location, sessionStorage, URL,
+      mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
+      getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
+      createAuthController: () => ({
+        async refresh() {
+          refreshCalls++;
+          assert.equal(restoring(), stored, 'login must stay covered during auth.refresh');
+          return { status: result === 'aluno' ? result : 'expired' };
+        },
+      }),
+      createAlunoController: () => ({ items: [], clear() {}, async refresh() { return { status: 'aluno' }; } }),
+      mountProfessorPanel: () => ({ async open() {} }),
+    });
+    await startup;
+    assert.equal(refreshCalls, ['logout-pending', 'password-updated'].includes(result) ? 0 : 1, result);
+    assert.equal(restoring(), false, result);
+    assert.equal(get('#login-view').hidden, result === 'aluno', result);
+    assert.equal(get('#student-view').hidden, result !== 'aluno', result);
+    assert.equal(get('#login-form button').disabled, false, result);
+  }
 });

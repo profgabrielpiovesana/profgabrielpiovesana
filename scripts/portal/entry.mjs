@@ -14,6 +14,7 @@ const teacherView = $('#teacher-view');
 const status = $('#portal-status');
 let notifications;
 const show = view => {
+  document.documentElement.classList.remove('portal-restoring');
   loginView.hidden = view !== 'login';
   studentView.hidden = view !== 'student';
   teacherView.hidden = view !== 'teacher';
@@ -312,20 +313,23 @@ try {
   for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
   $('#back-categories').addEventListener('click', () => navigate(subject));
-  show('login');
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
     setLogoutPending(true);
+    show('login');
     message('Senha salva. Entre com seu e-mail e a nova senha.');
   } else if (!logoutPending()) {
     authBusy = true;
     const savedNavigation = history.state?.portal || null;
     try {
       const access = await auth.refresh();
-      if (access.status !== 'expired') await showAccess(access, savedNavigation);
+      if (access.status === 'expired') show('login');
+      else await showAccess(access, savedNavigation);
     } finally {
       authBusy = false;
     }
+  } else {
+    show('login');
   }
 } catch {
   show('login'); message('A área do aluno ainda não foi configurada. Volte mais tarde.');
