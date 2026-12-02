@@ -37,7 +37,7 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
       async listLessonComments() { return [{ id: 'q', autor_nome: 'Ana', texto: 'Dúvida' }]; },
       async postLessonComment(...args) {
         requests.push(args);
-        return { id: 'a', resposta_a: 'q', professor: true, autor_nome: 'Professor', texto: args[1] };
+        return { id: `a${requests.length}`, resposta_a: args[2], professor: true, autor_nome: 'Professor', texto: args[1] };
       },
     };
     const panel = mountLessonComments({ root, api });
@@ -48,6 +48,18 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
     await form.fire('submit');
     assert.deepEqual(requests, [['v', 'Resposta', 'q']]);
     assert.equal(list.children[0].children[3].children[0].children[0].textContent, 'Professor');
+    for (const text of ['Complemento', 'Mais uma dúvida']) {
+      const visibleReplies = list.children[0].children[3];
+      await visibleReplies.children.at(-1).children.at(-1).fire('click');
+      input.value = text;
+      await form.fire('submit');
+    }
+    assert.deepEqual(requests.slice(1), [
+      ['v', 'Complemento', 'a1'],
+      ['v', 'Mais uma dúvida', 'a2'],
+    ]);
+    assert.equal(list.children[0].children[3].children.length, 2);
+    assert.equal(list.children[0].children[4].children[0].textContent, 'Mais 1 resposta');
     panel.clear();
     assert.equal(root.hidden, true);
     assert.deepEqual(list.children, []);
