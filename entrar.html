@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261201-unidades"></head>
+<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261201-aulas"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Modo escuro</button></nav></header>
 <main id="conteudo" class="portal-layout container">
@@ -48,7 +48,10 @@
       <progress aria-labelledby="lesson-progress-label" value="0" max="1"></progress>
       <ul id="lesson-choices" class="portal-list"></ul>
       <div id="lesson-player"></div>
+      <button id="lesson-seen" class="btn outline" type="button" hidden>Marcar como visto</button>
+      <p id="lesson-seen-status" role="status"></p>
       <p id="lesson-status" role="status"></p>
+      <section class="lesson-comments" data-lesson-comments hidden></section>
     </section>
     <div id="library-files" hidden>
       <div class="student-search"><label for="material-search">Pesquisar arquivos</label><input id="material-search" type="search" autocomplete="off" placeholder="Título ou descrição do material"></div>
@@ -106,6 +109,7 @@
       </details>
       <p id="catalog-status" role="status"></p>
       <ul id="catalog-lessons" class="portal-list" aria-label="Videoaulas cadastradas"></ul>
+      <section class="lesson-comments" data-lesson-comments hidden></section>
     </section>
     <section aria-labelledby="teacher-materials-title"><h3 id="teacher-materials-title">Publicar arquivos</h3>
       <form id="teacher-material-form">
@@ -140,4 +144,17 @@
     </section>
   </section>
   <p id="portal-status" class="portal-status" role="status" aria-live="polite" tabindex="-1"></p>
-</main><script type="module" src="scripts/portal/entry.mjs"></script></body></html>
+<template id="lesson-comments-template">
+  <h3 data-comment-title tabindex="-1"></h3>
+  <ul class="portal-list" data-comment-list></ul>
+  <form hidden>
+    <label>Mensagem <textarea rows="3" maxlength="2000" required></textarea></label>
+    <p data-comment-reply></p>
+    <div class="actions">
+      <button type="submit" class="btn dark">Comentar</button>
+      <button type="button" class="btn outline" data-comment-cancel hidden>Cancelar resposta</button>
+    </div>
+  </form>
+  <p role="status"></p>
+</template>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261201-aulas"></script></body></html>

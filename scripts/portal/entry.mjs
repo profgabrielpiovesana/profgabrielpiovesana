@@ -1,7 +1,7 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261201-aulas';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs';
+import { createPortalApi } from './api.mjs?v=20261201-aulas';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs';
@@ -141,7 +141,7 @@ try {
         if (item.aulas_portal.length) {
           const bar = document.createElement('progress');
           bar.max = item.aulas_portal.length;
-          bar.value = item.aulas_portal.filter(lesson => lesson.concluido).length;
+          bar.value = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
           bar.setAttribute('aria-label', `Progresso em ${item.nome}`);
           bar.className = 'topic-progress';
           cards.append(bar);
