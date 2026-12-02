@@ -1,7 +1,7 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261201-aulas';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261201-edicao-aulas';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261201-aulas';
+import { createPortalApi } from './api.mjs?v=20261201-edicao-aulas';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs';

@@ -77,6 +77,12 @@ export function createPortalApi(client) {
     async createLesson(fields) {
       return unwrap(await client.from('aulas_portal').insert(fields).select('id').single());
     },
+    async renameLesson(id, title) {
+      return unwrap(await client.from('aulas_portal').update({ titulo: title }).eq('id', id).select('id').single());
+    },
+    async deleteLesson(id) {
+      return unwrap(await client.from('aulas_portal').delete().eq('id', id).select('id').single());
+    },
     async setLessonPublished(id, published) {
       return unwrap(await client.from('aulas_portal').update({ publicado: published }).eq('id', id).select('id').single());
     },
