@@ -1,4 +1,4 @@
-import { mountLessonComments } from './comments.mjs?v=20261204-lote2';
+import { mountLessonComments } from './comments.mjs?v=20261204-comentarios';
 import { getYouTubeId, playLesson } from './videos.mjs?v=20261204-retomar';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
@@ -368,6 +368,10 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
   const bar = root.querySelector('progress');
   const summary = root.querySelector('#lesson-progress-label');
   const playlist = root.querySelector('#lesson-choices');
+  const playlistToggle = root.querySelector('#lesson-playlist-toggle');
+  playlistToggle.setAttribute('aria-expanded', 'false');
+  const togglePlaylist = () => playlistToggle.setAttribute('aria-expanded', String(playlistToggle.getAttribute('aria-expanded') !== 'true'));
+  playlistToggle.addEventListener('click', togglePlaylist);
   const player = root.querySelector('#lesson-player');
   const status = root.querySelector('#lesson-status');
   const buttons = new Map();
@@ -387,8 +391,10 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     if (!target) return;
     const button = buttons.get(target.id);
     button.click();
-    button.scrollIntoView({ block: 'nearest' });
-    button.focus({ preventScroll: true });
+    if (button.getClientRects().length) {
+      button.scrollIntoView({ block: 'nearest' });
+      button.focus({ preventScroll: true });
+    }
   };
   const goPrevious = () => move(-1);
   const goNext = () => move(1);
@@ -489,6 +495,7 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     seenButton.removeEventListener('click', toggleSeen);
     previous.removeEventListener('click', goPrevious);
     next.removeEventListener('click', goNext);
+    playlistToggle.removeEventListener('click', togglePlaylist);
     comments.dispose();
     stop?.();
   };

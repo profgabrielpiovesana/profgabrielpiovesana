@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-menu-mobile">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-comentarios">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -132,9 +132,12 @@
       <p id="lesson-progress-label" aria-live="polite"></p>
       <progress aria-labelledby="lesson-progress-label" value="0" max="1"></progress>
       <div class="lesson-layout">
-      <nav class="lesson-sidebar" aria-label="Sequência de videoaulas">
+      <div class="lesson-playlist">
+      <button id="lesson-playlist-toggle" class="btn outline" type="button" aria-expanded="false" aria-controls="lesson-playlist-items"><span aria-hidden="true">☰</span> Lista de vídeos</button>
+      <nav id="lesson-playlist-items" class="lesson-sidebar" aria-label="Sequência de videoaulas">
         <ol id="lesson-choices" class="portal-list" role="list"></ol>
       </nav>
+      </div>
       <div class="lesson-content">
       <div id="lesson-player"></div>
       <div id="lesson-controls" hidden>
@@ -299,4 +302,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-atalhos-modulos"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-comentarios"></script></body></html>

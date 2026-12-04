@@ -88,7 +88,23 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
   const card = (item, parent) => {
     const li = document.createElement('li');
     li.setAttribute('data-comment-id', item.id);
+    li.className = 'comment-card';
     li.tabIndex = -1;
+    const avatar = document.createElement('span');
+    avatar.className = 'comment-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    const names = item.autor_nome.trim().split(/\s+/);
+    avatar.textContent = ((names[0][0] || '?') + (names.length > 1 ? names.at(-1)[0] : '')).toLocaleUpperCase('pt-BR');
+    if (item.foto) {
+      const photo = document.createElement('img');
+      photo.alt = '';
+      photo.src = item.foto;
+      photo.addEventListener('load', () => avatar.replaceChildren(photo));
+    }
+    li.append(avatar);
+    const content = document.createElement('div');
+    content.className = 'comment-card-content';
+    li.append(content);
     const author = document.createElement('strong');
     author.textContent = item.autor_nome;
     if (item.professor) author.className = 'comment-teacher';
@@ -109,18 +125,18 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
         body.append(failure);
       });
     }
-    li.append(author);
+    content.append(author);
     if (parent) {
       const target = document.createElement('small');
       target.textContent = ` · em resposta a ${parent.autor_nome}`;
-      li.append(target);
+      content.append(target);
     }
-    li.append(body);
+    content.append(body);
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Responder';
     button.addEventListener('click', () => { setReply(item); input.focus(); });
-    li.append(button);
+    content.append(button);
     if (moderate) {
       const hide = document.createElement('button');
       hide.type = 'button';
@@ -142,11 +158,12 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
           hide.disabled = false;
         }
       });
-      li.append(hide);
+      content.append(hide);
     }
     return li;
   };
   const render = () => {
+    const opened = new Set([...list.querySelectorAll('details[open][data-replies]')].map(el => el.getAttribute('data-replies')));
     list.replaceChildren();
     const replies = new Map();
     const byId = new Map(comments.map(item => [item.id, item]));
@@ -158,7 +175,7 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     for (const item of comments) {
       if (item.resposta_a || item.oculto) continue;
       const li = card(item);
-      li.className = 'portal-item';
+      li.className = 'portal-item comment-card';
       const pending = [...(replies.get(item.id) || [])].reverse();
       const descendants = [];
       while (pending.length) {
@@ -168,21 +185,17 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
         pending.push(...[...(replies.get(child.id) || [])].reverse());
       }
       if (descendants.length) {
+        const more = document.createElement('details');
+        more.className = 'comment-thread';
+        more.setAttribute('data-replies', item.id);
+        more.open = opened.has(item.id);
+        const summary = document.createElement('summary');
+        summary.textContent = descendants.length === 1 ? '1 resposta' : `${descendants.length} respostas`;
         const thread = document.createElement('ul');
         thread.className = 'comment-replies';
-        thread.append(...descendants.slice(0, 2));
-        li.append(thread);
-        if (descendants.length > 2) {
-          const more = document.createElement('details');
-          const summary = document.createElement('summary');
-          const rest = document.createElement('ul');
-          const count = descendants.length - 2;
-          summary.textContent = count === 1 ? 'Mais 1 resposta' : `Mais ${count} respostas`;
-          rest.className = 'comment-replies';
-          rest.append(...descendants.slice(2));
-          more.append(summary, rest);
-          li.append(more);
-        }
+        thread.append(...descendants);
+        more.append(summary, thread);
+        li.children[1].append(more);
       }
       list.append(li);
     }
