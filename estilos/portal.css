@@ -298,3 +298,17 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 .comment-table { max-width: 100%; overflow: auto; }
 .comment-table table { border-collapse: collapse; }
 .comment-table :is(td, th) { border: 1px solid var(--line); min-width: 3rem; padding: .35rem .55rem; }
+.portal-teacher h3 { font-family: var(--sans); }
+#teacher-view > section { border-top: 0; }
+.teacher-nav { justify-content: flex-start; min-height: auto; }
+.teacher-nav button[aria-pressed="true"] { background: color-mix(in srgb, var(--blue) 18%, var(--paper)); }
+.teacher-material-filters :is(input, select) { min-height: 48px; font: inherit; }
+#library-lessons { padding-block: .5rem 0; }
+#lesson-progress-label { margin: 0 0 .35rem; }
+#library-lessons progress { display: block; margin-bottom: .75rem; height: .5rem; }
+#lesson-controls #lesson-seen { background: transparent; border-color: var(--student-border); }
+.lesson-comments .portal-item button { text-decoration: none; font-weight: 600; }
+.lesson-comments .portal-item button:hover { background: var(--paper); text-decoration: underline; }
+.comment-image-picker { display: inline-flex; border: 1px solid var(--line); border-radius: .4rem; padding: .35rem .55rem; cursor: pointer; }
+.comment-image-picker:focus-within { outline: 2px solid var(--blue); }
+[data-comment-image-name] { overflow-wrap: anywhere; font-size: .875rem; }

@@ -14,6 +14,16 @@ export function mountLessonComments({ root, api }) {
   let reply;
   let revision = 0;
   const imageInput = root.querySelector('[data-comment-image]');
+  const imageName = root.querySelector('[data-comment-image-name]');
+  const label = root.querySelector('[data-comment-label]');
+  if (label) {
+    input.id = root.closest('#teacher-view') ? 'teacher-comment-message' : 'student-comment-message';
+    label.htmlFor = input.id;
+  }
+  const showImageName = () => {
+    if (imageName) imageName.textContent = imageInput?.files[0]?.name || '';
+  };
+  imageInput?.addEventListener('change', showImageName);
   const grid = root.querySelector('[data-table-grid]');
   const preview = root.querySelector('[data-comment-preview]');
   const renderPreview = () => {
@@ -159,6 +169,7 @@ export function mountLessonComments({ root, api }) {
     setReply();
     input.value = '';
     if (imageInput) imageInput.value = '';
+    showImageName();
     uploaded = undefined;
     submit.disabled = false;
     form.hidden = true;
@@ -190,6 +201,7 @@ export function mountLessonComments({ root, api }) {
       comments.push(saved);
       input.value = '';
       if (imageInput) imageInput.value = '';
+      showImageName();
       uploaded = undefined;
       renderPreview();
       setReply();

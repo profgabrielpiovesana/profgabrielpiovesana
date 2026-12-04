@@ -1,4 +1,4 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261203-editor';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-polimento';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
@@ -129,7 +129,11 @@ try {
     $('#back-categories').textContent = subjects[subject] || '';
     $('#back-categories').disabled = inTopics || (!category && !topics.some(item => item.nome));
     const breadcrumb = $('#breadcrumb-category');
-    breadcrumb.textContent = category ? ` / ${topicLabel} / ${categories[category]}` : topic ? ` / ${topicLabel}` : '';
+    $('#back-topic').textContent = topicLabel;
+    $('#back-topic').hidden = !category;
+    $('#breadcrumb-topic-divider').hidden = !category;
+    breadcrumb.textContent = category ? categories[category] : individual ? subjects.individual : topic !== null ? topicLabel : '';
+    $('#breadcrumb-current-divider').hidden = !breadcrumb.textContent;
     breadcrumb.setAttribute('aria-current', breadcrumb.textContent ? 'page' : 'false');
     $('#back-categories').setAttribute('aria-current', $('#back-categories').disabled ? 'page' : 'false');
     $('#library-step').textContent = subject && !individual ? subjects[subject] : 'Sua biblioteca';
@@ -363,6 +367,7 @@ try {
   for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
   $('#back-categories').addEventListener('click', () => navigate(subject));
+  $('#back-topic').addEventListener('click', () => navigate(subject, topic));
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
     setLogoutPending(true);
