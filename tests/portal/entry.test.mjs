@@ -146,6 +146,18 @@ test('abre a unidade e o tema da última reprodução da conta naquela disciplin
   assert.equal(unit.children[1].open, true);
   assert.equal(get('#library-lessons').hidden, true);
 });
+
+test('mantém módulo e tema separados quando têm o mesmo nome', async () => {
+  const { get } = await navigationFixture([], [
+    { disciplina: 'fisica', unidade: 'Vetores', nome: 'Vetores', aulas_portal: [] },
+  ]);
+  await get('#subject-fisica').fire('click');
+  const [unit] = get('#topic-choices').children;
+  assert.equal(unit.className, 'topic-unit');
+  assert.equal(unit.children[0].children[0].textContent, 'Vetores');
+  assert.equal(unit.children[1].className, 'topic-row');
+  assert.equal(unit.children[1].children[0].children[0].textContent, 'Vetores');
+});
 test('aluno navega disciplina → categoria → arquivos e limpa filtros ao voltar', async () => {
   const { get, logout } = await navigationFixture(navigationItems);
   assert.equal(get('#subject-choices').hidden, false);

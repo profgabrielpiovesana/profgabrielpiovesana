@@ -177,11 +177,8 @@ try {
     topicChoices.replaceChildren();
     if (inTopics) {
       const sections = new Map();
-      const unitSizes = new Map();
-      for (const { unidade } of topics) unitSizes.set(unidade, (unitSizes.get(unidade) || 0) + 1);
       for (const item of topics) {
-        const singleNamedTopic = item.nome === item.unidade && unitSizes.get(item.unidade) === 1;
-        if (!singleNamedTopic && !sections.has(item.unidade)) {
+        if (!sections.has(item.unidade)) {
           const section = document.createElement('details');
           section.className = 'topic-unit';
           const unitKey = JSON.stringify([subject, item.unidade]);
@@ -252,7 +249,7 @@ try {
           cards.append(bar);
         }
         details.append(name, cards);
-        (singleNamedTopic ? topicChoices : sections.get(item.unidade)).append(details);
+        sections.get(item.unidade).append(details);
       }
     }
     for (const id of ['lista', 'aula']) $('#count-' + id).textContent = countLabel(filterMaterials(currentFiles, { type: id }).length);
