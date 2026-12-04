@@ -188,7 +188,7 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 #teacher-materials .portal-item p { font-size: .875rem; }
 .portal-header-actions { display: flex; gap: .5rem; align-items: center; }
 #portal-logout { min-height: 44px; }
-.portal-privacy { grid-column: 1 / -1; margin-top: 1.25rem; padding: .75rem 1rem; background: var(--paper); color: var(--dark); border: 1px solid var(--line); border-radius: .65rem; font-size: .9rem; }
+.portal-privacy { grid-column: 1 / -1; margin-top: 1.25rem; padding: .75rem 1rem; background: var(--paper); color: var(--muted); border: 1px solid var(--line); border-radius: .65rem; font-size: .9rem; }
 .portal-privacy summary { cursor: pointer; width: fit-content; }
 .portal-privacy details p { margin: .65rem 0 0; }
 .portal-account { position: relative; }
