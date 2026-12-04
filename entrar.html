@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-avatares">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-topo">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -26,7 +26,7 @@
 </script>
 </head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
-<header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a>
+<header><nav class="container portal-header" aria-label="Navegação principal"><a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a class="portal-free-link" href="index.html#materiais">Materiais gratuitos</a>
   <div class="portal-header-actions">
   <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> <span data-theme-action>Modo escuro</span></button>
   <details id="portal-notifications" hidden>
@@ -37,6 +37,7 @@
       <ul></ul>
     </div>
   </details>
+  <button id="portal-logout" class="theme-toggle" type="button" data-logout aria-label="Sair da conta" hidden>Sair</button>
   </div>
 </nav></header>
 <main id="conteudo" class="portal-layout container">
@@ -86,7 +87,6 @@
           <p role="status"></p>
         </dialog>
       </div>
-      <button class="student-logout" type="button" data-logout>Sair da conta</button>
       </div>
     </div>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
@@ -163,7 +163,7 @@
     <p class="student-footer">Aprender é construir, uma ideia de cada vez.</p>
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
-    <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div><button class="btn outline" type="button" data-logout>Sair</button></div>
+    <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div></div>
     <nav class="teacher-nav" aria-label="Painel do professor">
       <button type="button" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="true">Alunos</button>
       <button type="button" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
@@ -273,6 +273,13 @@
     </section>
   </section>
   <p id="portal-status" class="portal-status" role="status" aria-live="polite" tabindex="-1"></p>
+  <footer class="portal-privacy">
+    <details>
+      <summary>Privacidade no portal</summary>
+      <p>O portal usa seu nome e e-mail para identificar sua conta e guarda seu progresso nas aulas. A foto de perfil é opcional. O nome de exibição, a foto e os comentários com anexos podem aparecer para quem tem acesso à aula. Os arquivos enviados especificamente a você ficam disponíveis na sua biblioteca.</p>
+      <p>Os dados do portal ficam no Supabase. Os vídeos são exibidos pelo YouTube. Para pedir acesso, correção ou remoção de dados, fale com o professor pelo canal de contato usado na matrícula.</p>
+    </details>
+  </footer>
 <template id="lesson-comments-template">
   <h3 data-comment-title tabindex="-1"></h3>
   <ul class="portal-list" data-comment-list></ul>
@@ -303,4 +310,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-avatares"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-topo"></script></body></html>

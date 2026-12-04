@@ -187,6 +187,15 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 }
 #teacher-materials .portal-item p { font-size: .875rem; }
 .portal-header-actions { display: flex; gap: .5rem; align-items: center; }
+#portal-logout { min-height: 44px; }
+.portal-privacy { grid-column: 1 / -1; margin-top: 1.25rem; padding-top: .85rem; border-top: 1px solid var(--line); font-size: .9rem; }
+.portal-privacy summary { cursor: pointer; width: fit-content; }
+.student-welcome:has(#student-greeting[hidden]) .student-account-actions { margin-inline-start: auto; }
+@media (max-width: 440px) {
+  .portal-header { gap: .375rem; }
+  .portal-header-actions { flex: none; gap: .3rem; }
+  .portal-free-link { font-size: .8rem; line-height: 1.2; }
+}
 #portal-notifications { position: relative; }
 #portal-notifications summary { display: grid; position: relative; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; list-style: none; border: 1px solid var(--line); border-radius: .5rem; }
 #portal-notifications summary::-webkit-details-marker { display: none; }

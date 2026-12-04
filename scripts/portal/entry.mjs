@@ -30,6 +30,7 @@ const show = view => {
   loginView.hidden = view !== 'login';
   studentView.hidden = view !== 'student';
   teacherView.hidden = view !== 'teacher';
+  $('#portal-logout').hidden = view === 'login';
   notifications?.show(view === 'student' || view === 'teacher');
 };
 const message = text => { status.textContent = text; if (text) status.focus(); };
