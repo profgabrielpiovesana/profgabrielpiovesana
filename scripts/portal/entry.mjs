@@ -112,6 +112,7 @@ try {
     list.replaceChildren();
     const individual = subject === 'individual';
     $('#library-shortcut-card').hidden = !subject || individual;
+    $('#shortcut-toggle').hidden = !subject || individual;
     const personal = library.items.filter(item => item.audience === 'individual');
     const general = library.items.filter(item => item.audience !== 'individual');
     const disciplineFiles = filterMaterials(general, { subject });
@@ -366,7 +367,14 @@ try {
   });
   $('#material-search').addEventListener('input', render);
   let shortcutMode = '';
+  const shortcutToggle = $('#shortcut-toggle');
+  const shortcutCard = $('#library-shortcut-card');
+  const setShortcutMenu = open => {
+    shortcutToggle.setAttribute('aria-expanded', String(open));
+    shortcutCard.setAttribute('data-menu-open', String(open));
+  };
   const closeShortcuts = () => {
+    setShortcutMenu(false);
     shortcutMode = '';
     $('#shortcut-panel').hidden = true;
     for (const name of ['search', 'lessons']) $('#shortcut-' + name).setAttribute('aria-expanded', 'false');
@@ -423,6 +431,16 @@ try {
   $('#shortcut-search').addEventListener('click', () => openShortcut('search'));
   $('#shortcut-lessons').addEventListener('click', () => openShortcut('lessons'));
   $('#shortcut-input').addEventListener('input', renderShortcuts);
+  shortcutToggle.addEventListener('click', () => {
+    if (shortcutToggle.getAttribute('aria-expanded') === 'true') closeShortcuts();
+    else setShortcutMenu(true);
+  });
+  shortcutCard.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && shortcutToggle.getAttribute('aria-expanded') === 'true') {
+      closeShortcuts();
+      shortcutToggle.focus();
+    }
+  });
   const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
     closeShortcuts();

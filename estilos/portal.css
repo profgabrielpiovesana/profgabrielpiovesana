@@ -355,6 +355,12 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 #library-shortcut-card #shortcut-panel { padding: .5rem 0 0; margin: .5rem 0 0; border: 0; border-top: 1px solid var(--student-border); border-radius: 0; }
 #library-shortcut-card #shortcut-title { font-size: 1rem; }
 .library-workspace:has(#library-shortcut-card:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+#shortcut-toggle { display: none; }
+@media (max-width: 800px) {
+  #shortcut-toggle:not([hidden]) { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--student-border); border-radius: .55rem; background: var(--student-panel); color: var(--student-text); font-size: 1.25rem; cursor: pointer; }
+  #library-shortcut-card:not([data-menu-open="true"]) { display: none; }
+  .student-welcome:has(#shortcut-toggle:not([hidden])) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}
 @media (min-width: 801px) {
   .library-workspace:has(#library-shortcut-card:not([hidden])) { grid-template-columns: clamp(10rem, 20vw, 13rem) minmax(0, 1fr); }
 }

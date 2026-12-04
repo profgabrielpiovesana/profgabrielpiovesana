@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-recorte">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-menu-mobile">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -57,6 +57,7 @@
   </section>
   <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
     <div class="student-welcome">
+      <button id="shortcut-toggle" type="button" aria-label="Atalhos da biblioteca" aria-expanded="false" aria-controls="library-shortcut-card" hidden><span aria-hidden="true">☰</span></button>
       <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p>Um passo de cada vez, uma ideia de cada vez. Vamos estudar?</p></div>
       <div class="student-account-actions"><div id="student-profile">
         <button class="student-logout" type="button" data-open-profile disabled><img alt="" width="28" height="28" hidden>Meu perfil</button>
@@ -298,4 +299,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-recorte"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-menu-mobile"></script></body></html>
