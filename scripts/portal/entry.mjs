@@ -133,7 +133,12 @@ try {
     $('#library-step').textContent = subject && !individual ? subjects[subject] : 'Sua biblioteca';
     $('#library-title').textContent = categories[category] || (topic ? topicLabel : subjects[subject]) || 'Seus materiais';
     $('#library-description').textContent = inTopics ? (topics.length ? 'Escolha um tema.' : 'Ainda não há materiais nesta disciplina.') : '';
-    for (const id of ['matematica', 'fisica']) $('#count-' + id).textContent = countLabel(filterMaterials(general, { subject: id }).length);
+    for (const id of ['matematica', 'fisica']) {
+      const pdfs = filterMaterials(general, { subject: id }).length;
+      const videos = catalogTopics.filter(row => row.disciplina === id).reduce((count, row) => count + row.aulas_portal.length, 0);
+      $('#count-' + id).textContent = `${pdfs} ${pdfs === 1 ? 'PDF' : 'PDFs'} · ${videos} ${videos === 1 ? 'videoaula' : 'videoaulas'}`;
+      $('#subject-' + id).setAttribute('data-empty', String(!pdfs && !videos));
+    }
     $('#count-individual').textContent = countLabel(personal.length);
     $('#subject-outros').hidden = !general.some(item => !item.subject);
     const topicChoices = $('#topic-choices');
@@ -217,7 +222,7 @@ try {
             show('login'); render(); message('Seu acesso à biblioteca não está ativo. Fale com o professor.');
           } else if (result.status === 'popup-blocked') message('O navegador bloqueou a nova aba. Permita pop-ups e tente novamente.');
           else if (result.status !== 'ok') message('Não foi possível obter este PDF. Tente novamente.');
-          else message('PDF preparado.');
+          else message('');
           button.disabled = false; busy = false;
         });
         actions.append(button);

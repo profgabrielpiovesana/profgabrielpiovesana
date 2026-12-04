@@ -186,10 +186,15 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
   font-size: .95rem;
 }
 #teacher-materials .portal-item p { font-size: .875rem; }
-.portal-layout:has(#portal-notifications:not([hidden])) { position: relative; padding-top: 4.5rem; }
-#portal-notifications { position: absolute; top: .75rem; right: 1rem; z-index: 5; }
-#portal-notifications summary { cursor: pointer; padding: .5rem .75rem; }
-#portal-notifications [data-unread]:not(:empty) { font-weight: 700; }
+.portal-header-actions { display: flex; gap: .5rem; align-items: center; }
+#portal-notifications { position: relative; }
+#portal-notifications summary { display: grid; position: relative; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; list-style: none; border: 1px solid var(--line); border-radius: .5rem; }
+#portal-notifications summary::-webkit-details-marker { display: none; }
+#portal-notifications [data-unread]:not(:empty) { position: absolute; top: 0; right: 0; min-width: 1rem; padding-inline: .15rem; border-radius: 1rem; background: var(--blue); color: #08232d; text-align: center; font-size: .7rem; font-weight: 700; }
+.portal-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#subject-individual { border-inline-start: .25rem solid var(--student-accent); }
+.student-card[data-empty="true"] .card-count { color: var(--student-muted); }
+#teacher-title { font-family: var(--sans); }
 .notification-menu { position: absolute; right: 0; width: min(23rem, calc(100vw - 2rem)); max-height: 65vh; overflow: auto; padding: .85rem; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; }
 .notification-menu ul { list-style: none; margin: .5rem 0 0; padding: 0; }
 .notification-menu li { display: flex; flex-wrap: wrap; gap: .4rem; padding: .6rem 0; border-top: 1px solid var(--line); }

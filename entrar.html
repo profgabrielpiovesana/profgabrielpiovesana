@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-abas">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-aluno">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -26,16 +26,20 @@
 </script>
 </head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
-<header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Modo escuro</button></nav></header>
-<main id="conteudo" class="portal-layout container">
+<header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a>
+  <div class="portal-header-actions">
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> <span data-theme-action>Modo escuro</span></button>
   <details id="portal-notifications" hidden>
-    <summary aria-label="Notificações">🔔 <span data-unread aria-live="polite"></span></summary>
+    <summary title="Notificações"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="portal-sr-only">Notificações</span><span data-unread aria-live="polite"></span></summary>
     <div class="notification-menu">
       <button type="button" disabled>Marcar todas como lidas</button>
       <p role="status"></p>
       <ul></ul>
     </div>
   </details>
+  </div>
+</nav></header>
+<main id="conteudo" class="portal-layout container">
   <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
   <section class="portal-panel" id="portal-loading" aria-live="polite">
     <p>Carregando seu espaço de estudo...</p>
@@ -54,7 +58,7 @@
   <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
     <div class="student-welcome">
       <div><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p>Um passo de cada vez, uma ideia de cada vez. Vamos estudar?</p></div>
-      <button class="student-logout" type="button" data-logout>Sair da conta <span aria-hidden="true">↗</span></button>
+      <button class="student-logout" type="button" data-logout>Sair da conta</button>
     </div>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
@@ -65,19 +69,19 @@
     <div class="student-cards" id="subject-choices">
       <button class="student-card subject-card" id="subject-matematica" type="button">
         <span class="card-illustration"><img src="imagem/portal/matematica.svg" alt="" width="128" height="128"></span>
-        <span class="card-content"><span class="card-kicker">Raciocinar · Resolver · Descobrir</span><strong>Matemática</strong><span class="card-count" id="count-matematica"></span></span><span class="card-arrow" aria-hidden="true">↗</span>
+        <span class="card-content"><span class="card-kicker">Raciocinar · Resolver · Descobrir</span><strong>Matemática</strong><span class="card-count" id="count-matematica"></span></span><span class="card-arrow" aria-hidden="true">→</span>
       </button>
       <button class="student-card subject-card" id="subject-fisica" type="button">
         <span class="card-illustration"><img src="imagem/portal/fisica.svg" alt="" width="128" height="128"></span>
-        <span class="card-content"><span class="card-kicker">Observar · Investigar · Entender</span><strong>Física</strong><span class="card-count" id="count-fisica"></span></span><span class="card-arrow" aria-hidden="true">↗</span>
+        <span class="card-content"><span class="card-kicker">Observar · Investigar · Entender</span><strong>Física</strong><span class="card-count" id="count-fisica"></span></span><span class="card-arrow" aria-hidden="true">→</span>
       </button>
       <button class="student-card legacy-card" id="subject-individual" type="button"><strong>Enviados para mim</strong><span id="count-individual"></span><span aria-hidden="true">→</span></button>
       <button class="student-card legacy-card" id="subject-outros" type="button" hidden><strong>Outros materiais</strong><span>Arquivos ainda sem disciplina</span><span aria-hidden="true">→</span></button>
     </div>
     <div class="student-cards" id="topic-choices" hidden></div>
     <div class="student-cards" id="category-choices" hidden>
-      <button class="student-card category-card" id="category-lista" type="button"><img src="imagem/portal/listas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Listas</strong><span>Hora de colocar as ideias em prática.</span><span class="card-count" id="count-lista"></span></span><span class="card-arrow" aria-hidden="true">↗</span></button>
-      <button class="student-card category-card" id="category-aula" type="button"><img src="imagem/portal/aulas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Materiais de aula</strong><span>Conceitos e anotações para acompanhar e revisar.</span><span class="card-count" id="count-aula"></span></span><span class="card-arrow" aria-hidden="true">↗</span></button>
+      <button class="student-card category-card" id="category-lista" type="button"><img src="imagem/portal/listas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Listas</strong><span>Hora de colocar as ideias em prática.</span><span class="card-count" id="count-lista"></span></span><span class="card-arrow" aria-hidden="true">→</span></button>
+      <button class="student-card category-card" id="category-aula" type="button"><img src="imagem/portal/aulas.svg" alt="" width="96" height="96"><span class="card-content"><strong>Materiais de aula</strong><span>Conceitos e anotações para acompanhar e revisar.</span><span class="card-count" id="count-aula"></span></span><span class="card-arrow" aria-hidden="true">→</span></button>
     </div>
     <section id="library-lessons" aria-labelledby="library-title" hidden>
       <p id="lesson-progress-label" aria-live="polite"></p>
@@ -222,4 +226,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-abas"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-aluno"></script></body></html>

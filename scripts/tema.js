@@ -16,7 +16,14 @@
       if (iframe && iframe.src !== url) iframe.src = url;
     };
     const update = () => {
-      if (button) button.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+      if (button) {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const action = button.querySelector?.('[data-theme-action]');
+        if (action) {
+          button.removeAttribute('aria-pressed');
+          action.textContent = dark ? 'Modo claro' : 'Modo escuro';
+        } else button.setAttribute('aria-pressed', String(dark));
+      }
       syncEmbed();
     };
     update();
