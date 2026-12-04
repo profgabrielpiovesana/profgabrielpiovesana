@@ -44,7 +44,9 @@
 <h2 id="login-title">Entrar</h2>
     <form id="login-form"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
       <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="btn dark" type="submit">Entrar na minha biblioteca</button></form>
+      <button class="btn dark" type="submit">Entrar na minha biblioteca</button>
+      <span id="login-feedback" role="status"></span>
+    </form>
     <button class="text-button" id="recover-toggle" type="button">Esqueci minha senha</button>
     <form id="recover-form" hidden><label for="recover-email">E-mail da conta</label><input id="recover-email" name="email" type="email" autocomplete="email" required>
       <button class="btn" type="submit">Enviar link de recuperação</button></form>
@@ -200,4 +202,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261202-restauracao"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-login"></script></body></html>

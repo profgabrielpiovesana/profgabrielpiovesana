@@ -244,15 +244,32 @@ try {
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault(); if (busy || authBusy) return;
     authBusy = true;
-    busy = true; const button = $('#login-form button'); button.disabled = true; message('Verificando acesso...');
-    const result = await auth.login($('#email').value.trim(), $('#password').value);
-    $('#password').value = '';
-    if (result.status === 'invalid') message('E-mail ou senha inválidos.');
-    else {
-      if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
-      await showAccess(result);
+    busy = true;
+    const button = $('#login-form button');
+    const feedback = $('#login-feedback');
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Entrando…';
+    feedback.textContent = 'Verificando acesso…';
+    message('');
+    try {
+      const result = await auth.login($('#email').value.trim(), $('#password').value);
+      if (result.status === 'invalid') feedback.textContent = 'E-mail ou senha inválidos.';
+      else {
+        if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
+        await showAccess(result);
+        feedback.textContent = loginView.hidden ? '' : status.textContent;
+        if (!loginView.hidden) message('');
+      }
+    } catch {
+      feedback.textContent = 'Não foi possível entrar agora. Tente novamente.';
+    } finally {
+      $('#password').value = '';
+      button.textContent = label;
+      button.disabled = false;
+      busy = false;
+      authBusy = false;
     }
-    button.disabled = false; busy = false; authBusy = false;
   });
   $('#recover-toggle').addEventListener('click', () => {
     $('#recover-form').hidden = !$('#recover-form').hidden;
