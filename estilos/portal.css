@@ -347,6 +347,22 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 #shortcut-results { max-height: 20rem; overflow: auto; gap: .45rem; }
 #shortcut-results button { width: 100%; white-space: normal; text-align: start; overflow-wrap: anywhere; }
 #shortcut-input { width: 100%; min-height: 44px; padding: .4rem .65rem; color: var(--student-text); background: var(--student-panel); border: 1px solid var(--student-border); border-radius: .5rem; }
+.library-content { min-width: 0; }
+#library-shortcut-card { background: var(--student-panel); border: 1px solid var(--student-border); border-radius: .75rem; padding: .75rem; }
+#library-shortcut-card > h2 { font-size: .95rem; margin: 0; }
+#library-shortcut-card .library-shortcuts { display: grid; gap: .4rem; margin: .6rem 0 0; }
+#library-shortcut-card button { text-align: start; }
+#library-shortcut-card #shortcut-panel { padding: .5rem 0 0; margin: .5rem 0 0; border: 0; border-top: 1px solid var(--student-border); border-radius: 0; }
+#library-shortcut-card #shortcut-title { font-size: 1rem; }
+.library-workspace:has(#library-shortcut-card:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 801px) {
+  .library-workspace:has(#library-shortcut-card:not([hidden])) { grid-template-columns: clamp(10rem, 20vw, 13rem) minmax(0, 1fr); }
+}
+.avatar-preview { display: grid; place-items: center; width: 9rem; height: 9rem; margin: .45rem auto; border: 1px solid var(--student-border); border-radius: 50%; overflow: hidden; background: var(--student-bg); color: var(--student-muted); }
+.avatar-preview :is(img, canvas) { width: 100%; height: 100%; object-fit: cover; }
+#student-profile [data-avatar-adjust] { border: 1px solid var(--student-border); border-radius: .5rem; padding: .5rem .7rem; margin: 0; }
+#student-profile [data-avatar-adjust] label { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: .5rem; }
+#student-profile input[type=range] { border: 0; padding: 0; accent-color: var(--student-accent); }
 [data-comment-image-name] { overflow-wrap: anywhere; font-size: .875rem; }
 
 /* Unidades recolhíveis da biblioteca */
