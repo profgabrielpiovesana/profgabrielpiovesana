@@ -1,5 +1,5 @@
 import { mountLessonComments } from './comments.mjs?v=20261204-lote2';
-import { getYouTubeId, playLesson } from './videos.mjs';
+import { getYouTubeId, playLesson } from './videos.mjs?v=20261204-retomar';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
 const units = {
@@ -364,7 +364,7 @@ export function lessonProgressLabel(lessons) {
   return `${completed} de ${lessons.length} vídeos concluídos`;
 }
 
-export function renderLessonPanel({ root, lessons, api, initialLesson, commentId }) {
+export function renderLessonPanel({ root, lessons, api, initialLesson, commentId, onPlay }) {
   const bar = root.querySelector('progress');
   const summary = root.querySelector('#lesson-progress-label');
   const playlist = root.querySelector('#lesson-choices');
@@ -465,6 +465,7 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
       stop = playLesson({
         container: player,
         lesson,
+        onPlay,
         save: (id, duration, ranges) => api.saveLessonProgress(id, duration, ranges),
         onProgress: done => {
           lesson.concluido = done;

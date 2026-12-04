@@ -109,7 +109,7 @@ test('logout clears and cancels a pending download even while library is busy', 
 });
 
 
-async function navigationFixture(items, topics = [], restored = null) {
+async function navigationFixture(items, topics = [], restored = null, localStorage) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const { createAlunoController } = await import('../../scripts/portal/aluno.mjs');
   const nodes = new Map();
@@ -119,10 +119,11 @@ async function navigationFixture(items, topics = [], restored = null) {
   const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics };
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browser,
+    localStorage,
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
     mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
-    createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
+    createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
   if (!restored) await get('#login-form').fire('submit');
@@ -133,6 +134,18 @@ const navigationItems = [
   { id: 'f', subject: 'fisica', type: 'aula', title: 'Revisão', date: '2026-10-26', createdAt: '2026-10-26' },
   { id: 'old', subject: null, type: 'lista', title: 'Antigo', date: '2026-10-25', createdAt: '2026-10-25' },
 ];
+
+test('abre a unidade e o tema da última reprodução da conta naquela disciplina', async () => {
+  const store = new Map([['portal:last-lesson:ana:fisica', 'v']]);
+  const { get } = await navigationFixture([], [
+    { disciplina: 'fisica', unidade: 'Mecânica', nome: 'Movimento', aulas_portal: [{ id: 'v' }] },
+  ], null, { getItem: key => store.get(key) });
+  await get('#subject-fisica').fire('click');
+  const [unit] = get('#topic-choices').children;
+  assert.equal(unit.open, true);
+  assert.equal(unit.children[1].open, true);
+  assert.equal(get('#library-lessons').hidden, true);
+});
 test('aluno navega disciplina → categoria → arquivos e limpa filtros ao voltar', async () => {
   const { get, logout } = await navigationFixture(navigationItems);
   assert.equal(get('#subject-choices').hidden, false);

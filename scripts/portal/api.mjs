@@ -212,7 +212,7 @@ export function createPortalApi(client) {
       if (professor) return { status: 'professor' };
       const aluno = unwrap(await client.from('alunos').select('nome,ativo').eq('user_id', data.user.id).maybeSingle());
       if (!aluno) return { status: 'sem-acesso' };
-      return { status: aluno.ativo ? 'aluno' : 'inativo', name: aluno.nome };
+      return { status: aluno.ativo ? 'aluno' : 'inativo', name: aluno.nome, studentId: data.user.id };
     },
     async listMaterials() {
       const access = await this.getAccess();

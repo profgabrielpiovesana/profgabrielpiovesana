@@ -1,9 +1,9 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-lote2';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-retomar';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-recorte';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261204-lote2';
+import { createPortalApi } from './api.mjs?v=20261204-retomar';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
@@ -72,6 +72,8 @@ try {
   let catalogTopics = [];
   let stopLessons;
   let expandedTopic;
+  let studentId;
+  const lastLessonKey = discipline => `portal:last-lesson:${studentId}:${discipline}`;
   const unitStorageKey = 'portal-prof-gabriel:expanded-units';
   let expandedUnits = new Set();
   try {
@@ -100,6 +102,7 @@ try {
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
     profile?.clear();
+    studentId = undefined;
     closeShortcuts();
     studentActive = false;
     stopLessons?.(); stopLessons = undefined;
@@ -301,6 +304,7 @@ try {
     if (result.status === 'cancelled') return;
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
+    studentId = access.studentId;
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
     studentActive = true;
@@ -451,13 +455,28 @@ try {
     const hasTopics = catalogTopics.some(item => item.disciplina === subject) || library.items.some(item => item.audience !== 'individual' && item.subject === subject && item.topic);
     topic = subject && subject !== 'individual' && !hasTopics && nextTopic === null ? '' : nextTopic;
     if (nextTopic !== null && hasTopics) expandedTopic = nextTopic;
+    if (nextTopic === null && hasTopics && !expandedTopic && studentId) {
+      try {
+        const lastLesson = localStorage.getItem(lastLessonKey(subject));
+        const lastTopic = catalogTopics.find(row => row.disciplina === subject && row.aulas_portal.some(lesson => lesson.id === lastLesson));
+        if (lastTopic) {
+          expandedTopic = lastTopic.nome;
+          expandedUnits.add(JSON.stringify([subject, lastTopic.unidade]));
+        }
+      } catch { /* The topic can still be opened manually. */ }
+    }
     category = nextCategory; $('#material-search').value = '';
     render();
     if (category === 'videos') {
       const item = catalogTopics.find(item => item.disciplina === subject && item.nome === topic);
+      const playbackKey = studentId && lastLessonKey(subject);
       stopLessons = renderLessonPanel({
         root: $('#library-lessons'), lessons: item?.aulas_portal || [], api,
         initialLesson: notification?.aula_id, commentId: notification?.comentario_id,
+        onPlay: lessonId => {
+          if (!playbackKey) return;
+          try { localStorage.setItem(playbackKey, lessonId); } catch { /* Remembering playback is optional. */ }
+        },
       });
     }
     if (!notification?.comentario_id) $('#library-title').focus();

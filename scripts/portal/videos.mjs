@@ -77,7 +77,7 @@ function loadPlayer() {
   return playerReady;
 }
 
-export function playLesson({ container, lesson, save, onProgress, onError }) {
+export function playLesson({ container, lesson, save, onProgress, onError, onPlay }) {
   const tracker = createPlaybackTracker();
   const placeholder = document.createElement('div');
   container.replaceChildren(placeholder);
@@ -133,6 +133,7 @@ export function playLesson({ container, lesson, save, onProgress, onError }) {
         },
         onStateChange: event => {
           if (disposed) return;
+          if (event.data === 1) onPlay?.(lesson.id);
           sample();
           if ([0, 2].includes(event.data)) void flush();
         },
