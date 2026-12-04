@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-privacidade">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-lista-dialogo">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -103,11 +103,10 @@
     <nav class="library-shortcuts" aria-label="Atalhos da biblioteca">
       <button id="shortcut-home" type="button">Início da biblioteca</button>
       <button id="shortcut-search" type="button" aria-expanded="false" aria-controls="shortcut-panel">Buscar conteúdo</button>
-      <button id="shortcut-lessons" type="button" aria-expanded="false" aria-controls="shortcut-panel">Lista de aulas</button>
+      <button id="shortcut-lessons" type="button" aria-haspopup="dialog" aria-controls="lesson-directory">Lista de aulas</button>
     </nav>
     <div id="shortcut-panel" hidden>
       <div id="shortcut-query"><label for="shortcut-input">Buscar aulas e materiais</label><input id="shortcut-input" type="search" placeholder="Digite um título ou tema"></div>
-      <h2 id="shortcut-title" tabindex="-1">Lista de aulas</h2>
       <ul class="portal-list" id="shortcut-results"></ul>
       <p role="status" id="shortcut-status"></p>
     </div>
@@ -162,6 +161,18 @@
     </div>
     </div>
     </div>
+    <dialog id="lesson-directory" aria-labelledby="lesson-directory-title">
+      <header class="lesson-directory-header">
+        <div><p class="eyebrow" id="lesson-directory-subject"></p><h2 id="lesson-directory-title">Lista de aulas</h2></div>
+        <form method="dialog"><button class="btn outline" type="submit">Fechar</button></form>
+      </header>
+      <div class="lesson-directory-body">
+        <label for="lesson-directory-search">Buscar na lista</label>
+        <input id="lesson-directory-search" type="search" placeholder="Título da aula ou tema">
+        <p id="lesson-directory-status" role="status"></p>
+        <div id="lesson-directory-topics"></div>
+      </div>
+    </dialog>
     <p class="student-footer">Aprender é construir, uma ideia de cada vez.</p>
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
@@ -312,4 +323,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-hierarquia"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-lista-dialogo"></script></body></html>

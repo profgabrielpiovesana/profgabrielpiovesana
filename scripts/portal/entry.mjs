@@ -374,7 +374,7 @@ try {
     message(result.status === 'signed-out' ? 'Você saiu da conta.' : 'Não foi possível sair. Tente sair novamente.');
   });
   $('#material-search').addEventListener('input', render);
-  let shortcutMode = '';
+  const lessonDirectory = $('#lesson-directory');
   const shortcutToggle = $('#shortcut-toggle');
   const shortcutCard = $('#library-shortcut-card');
   const setShortcutMenu = open => {
@@ -383,9 +383,9 @@ try {
   };
   const closeShortcuts = () => {
     setShortcutMenu(false);
-    shortcutMode = '';
     $('#shortcut-panel').hidden = true;
-    for (const name of ['search', 'lessons']) $('#shortcut-' + name).setAttribute('aria-expanded', 'false');
+    $('#shortcut-search').setAttribute('aria-expanded', 'false');
+    if (lessonDirectory.open) lessonDirectory.close();
   };
   const renderShortcuts = () => {
     const query = $('#shortcut-input').value.trim();
@@ -395,13 +395,13 @@ try {
     for (const row of catalogTopics) {
       for (const lesson of row.aulas_portal) {
         const details = [subjects[row.disciplina], row.nome].join(' · ');
-        if (shortcutMode === 'lessons' || (query && filterMaterials([{ title: lesson.titulo, description: details }], { query }).length)) {
+        if (query && filterMaterials([{ title: lesson.titulo, description: details }], { query }).length) {
           results.push({ title: lesson.titulo, details,
             open: () => navigate(row.disciplina, row.nome, 'videos', true, { aula_id: lesson.id }) });
         }
       }
     }
-    if (shortcutMode === 'search' && query) {
+    if (query) {
       for (const item of filterMaterials(library.items, { query })) {
         const personal = item.audience === 'individual';
         results.push({ title: item.title, details: personal ? subjects.individual : subjects[item.subject] || 'Outros materiais',
@@ -421,23 +421,106 @@ try {
       row.append(button);
       list.append(row);
     }
-    $('#shortcut-status').textContent = results.length ? '' : shortcutMode === 'search' && !query
+    $('#shortcut-status').textContent = results.length ? '' : !query
       ? 'Digite para buscar aulas e materiais.' : 'Nenhum conteúdo encontrado.';
   };
-  const openShortcut = mode => {
-    if (!studentActive) return;
-    if (shortcutMode === mode) { closeShortcuts(); return; }
-    shortcutMode = mode;
-    $('#shortcut-panel').hidden = false;
-    $('#shortcut-query').hidden = mode !== 'search';
-    $('#shortcut-title').hidden = mode === 'search';
-    for (const name of ['search', 'lessons']) $('#shortcut-' + name).setAttribute('aria-expanded', String(name === mode));
-    renderShortcuts();
-    $(mode === 'search' ? '#shortcut-input' : '#shortcut-title').focus();
+  const directoryPending = new Set();
+  const renderLessonDirectory = () => {
+    const query = $('#lesson-directory-search').value.trim();
+    const list = $('#lesson-directory-topics');
+    list.replaceChildren();
+    for (const topic of catalogTopics.filter(row => row.disciplina === subject)) {
+      const matches = topic.aulas_portal.map((lesson, index) => ({ lesson, index })).filter(({ lesson }) =>
+        !query || filterMaterials([{ title: lesson.titulo, description: [topic.nome, topic.unidade].join(' ') }], { query }).length);
+      if (!matches.length) continue;
+      const group = document.createElement('details');
+      group.open = true;
+      const heading = document.createElement('summary');
+      const title = document.createElement('strong');
+      title.textContent = topic.nome;
+      const count = document.createElement('span');
+      const updateCount = () => {
+        const seen = topic.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
+        count.textContent = `${seen}/${topic.aulas_portal.length} concluídas`;
+      };
+      updateCount();
+      heading.append(title, count);
+      const rows = document.createElement('ol');
+      for (const { lesson, index } of matches) {
+        const row = document.createElement('li');
+        const number = document.createElement('span');
+        number.textContent = String(index + 1).padStart(2, '0');
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.textContent = lesson.titulo;
+        open.addEventListener('click', () => navigate(topic.disciplina, topic.nome, 'videos', true, { aula_id: lesson.id }));
+        const status = document.createElement('button');
+        status.type = 'button';
+        status.className = 'lesson-directory-status';
+        const updateStatus = () => {
+          const seen = Boolean(lesson.concluido || lesson.visto);
+          status.textContent = seen ? '✓' : '○';
+          const automatic = Boolean(lesson.concluido && !lesson.visto);
+          status.disabled = automatic || directoryPending.has(lesson);
+          status.setAttribute('aria-pressed', String(seen));
+          status.setAttribute('aria-label', `${automatic ? 'Concluído por reprodução' : 'Aula vista'}: ${lesson.titulo}`);
+          status.title = automatic ? 'Concluído por reprodução' : seen ? 'Desmarcar como visto' : 'Marcar como visto';
+        };
+        updateStatus();
+        status.addEventListener('click', async () => {
+          if (status.disabled || directoryPending.has(lesson)) return;
+          const forStudent = studentId;
+          const seen = !lesson.visto;
+          directoryPending.add(lesson);
+          updateStatus();
+          $('#lesson-directory-status').textContent = '';
+          try {
+            await api.setLessonSeen(lesson.id, seen);
+            if (!studentActive || studentId !== forStudent) return;
+            lesson.visto = seen;
+            updateCount();
+            render();
+          } catch {
+            if (studentActive && studentId === forStudent) $('#lesson-directory-status').textContent = 'Não foi possível atualizar o status. Tente novamente.';
+          } finally {
+            directoryPending.delete(lesson);
+            updateStatus();
+            if (!list.contains(row) && lessonDirectory.open) renderLessonDirectory();
+          }
+        });
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.textContent = '▷';
+        play.setAttribute('aria-label', `Abrir vídeo: ${lesson.titulo}`);
+        play.addEventListener('click', () => open.click());
+        row.append(number, open, status, play);
+        rows.append(row);
+      }
+      group.append(heading, rows);
+      list.append(group);
+    }
+    $('#lesson-directory-status').textContent = list.children.length ? '' : 'Nenhuma aula encontrada.';
   };
   $('#shortcut-home').addEventListener('click', () => navigate(''));
-  $('#shortcut-search').addEventListener('click', () => openShortcut('search'));
-  $('#shortcut-lessons').addEventListener('click', () => openShortcut('lessons'));
+  $('#shortcut-search').addEventListener('click', () => {
+    if (!studentActive) return;
+    const panel = $('#shortcut-panel');
+    panel.hidden = !panel.hidden;
+    $('#shortcut-search').setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) {
+      renderShortcuts();
+      $('#shortcut-input').focus();
+    }
+  });
+  $('#shortcut-lessons').addEventListener('click', () => {
+    if (!studentActive || !subject || topic !== null || category || lessonDirectory.open) return;
+    $('#lesson-directory-subject').textContent = subjects[subject];
+    $('#lesson-directory-search').value = '';
+    renderLessonDirectory();
+    lessonDirectory.showModal();
+    $('#lesson-directory-search').focus();
+  });
+  $('#lesson-directory-search').addEventListener('input', renderLessonDirectory);
   $('#shortcut-input').addEventListener('input', renderShortcuts);
   shortcutToggle.addEventListener('click', () => {
     if (shortcutToggle.getAttribute('aria-expanded') === 'true') closeShortcuts();

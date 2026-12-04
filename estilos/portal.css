@@ -431,3 +431,79 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 .topic-unit > .topic-row { margin: .55rem .75rem; }
 .topic-unit > .topic-row:last-child { margin-bottom: .75rem; }
 @media (prefers-reduced-motion: reduce) { .topic-unit > .topic-unit-heading, .topic-unit > .topic-unit-heading::after { transition: none; } }
+
+#lesson-directory {
+  width: min(46rem, calc(100% - 1.5rem));
+  max-height: min(88dvh, 58rem);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--student-border);
+  border-radius: 1rem;
+  background: var(--student-bg);
+  color: var(--student-text);
+}
+#lesson-directory[open] { display: flex; flex-direction: column; }
+#lesson-directory::backdrop { background: #081321aa; }
+.lesson-directory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem clamp(.75rem, 3vw, 1.5rem);
+  border-bottom: 1px solid var(--student-border);
+  background: var(--student-panel);
+}
+.lesson-directory-header h2, .lesson-directory-header p { margin: 0; }
+.lesson-directory-body { overflow-y: auto; overscroll-behavior: contain; padding: 1rem clamp(.75rem, 3vw, 1.5rem); }
+.lesson-directory-body input {
+  width: 100%;
+  margin: .25rem 0 .85rem;
+  padding: .65rem;
+  border: 1px solid var(--student-border);
+  border-radius: .5rem;
+  background: var(--student-bg);
+  color: var(--student-text);
+  font: inherit;
+}
+#lesson-directory-status { margin: 0; color: var(--student-muted); }
+#lesson-directory-status:not(:empty) { margin-bottom: .75rem; }
+#lesson-directory-topics details + details { margin-top: .75rem; }
+#lesson-directory-topics summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--student-border);
+  border-radius: .6rem;
+  background: var(--student-panel);
+  cursor: pointer;
+}
+#lesson-directory-topics summary::-webkit-details-marker { display: none; }
+#lesson-directory-topics summary::after { content: '▸'; }
+#lesson-directory-topics details[open] > summary::after { content: '▾'; }
+#lesson-directory-topics summary span { color: var(--student-muted); font-size: .8rem; }
+#lesson-directory-topics ol { margin: 0; padding: 0; list-style: none; }
+#lesson-directory-topics li {
+  display: grid;
+  grid-template-columns: 1.7rem minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  gap: .25rem;
+  border-bottom: 1px solid var(--student-border);
+}
+#lesson-directory-topics li > span { text-align: center; color: var(--student-muted); font-size: .8rem; }
+#lesson-directory-topics li button {
+  min-height: 44px;
+  padding: .25rem;
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#lesson-directory-topics li button:nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+#lesson-directory-topics li button:hover:not(:disabled) { background: var(--student-hover); }
+#lesson-directory-topics li button:disabled { cursor: default; }
+#lesson-directory-topics .lesson-directory-status[aria-pressed="true"] { color: var(--student-accent); font-weight: 800; }

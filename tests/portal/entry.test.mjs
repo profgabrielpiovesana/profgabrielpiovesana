@@ -116,7 +116,7 @@ async function navigationFixture(items, topics = [], restored = null, localStora
   const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry');
   const browser = browserHistory(restored);
-  const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics };
+  const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics, setLessonSeen: async () => {} };
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browser,
     localStorage,
@@ -267,8 +267,26 @@ test('atalhos mostram as aulas e encontram material pelo título', async () => {
   ], [
     { disciplina: 'fisica', unidade: 'Mecânica', nome: 'Movimento', aulas_portal: [{ id: 'v', titulo: 'Velocidade média' }] },
   ]);
+  await get('#subject-fisica').fire('click');
+  const dialog = get('#lesson-directory');
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; };
+  const topics = get('#lesson-directory-topics');
+  topics.contains = row => topics.querySelectorAll('*').includes(row);
   await get('#shortcut-lessons').fire('click');
-  assert.match(get('#shortcut-results').children[0].children[0].textContent, /Velocidade média/);
+  assert.equal(dialog.open, true);
+  const [summary, rows] = topics.children[0].children;
+  const count = summary.children[1];
+  const [, title, status] = rows.children[0].children;
+  assert.equal(title.textContent, 'Velocidade média');
+  assert.equal(count.textContent, '0/1 concluídas');
+  await status.fire('click');
+  assert.equal(status.textContent, '✓');
+  assert.equal(count.textContent, '1/1 concluídas');
+  await status.fire('click');
+  assert.equal(status.textContent, '○');
+  assert.equal(count.textContent, '0/1 concluídas');
+  dialog.close();
   await get('#shortcut-search').fire('click');
   get('#shortcut-input').value = 'Tabela';
   await get('#shortcut-input').fire('input');
