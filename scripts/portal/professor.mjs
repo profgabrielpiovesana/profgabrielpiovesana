@@ -94,12 +94,19 @@ export function mountProfessorPanel({ root, api, message }) {
       row.append(name, remove); list.append(row);
     }
   };
-  fileInput.addEventListener('change', () => {
-    if (busy) return;
-    for (const file of fileInput.files) {
+  const addFiles = files => {
+    if (busy || fileInput.disabled) return;
+    for (const file of files) {
       if (!selectedFiles.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) selectedFiles.push(file);
     }
     fileInput.value = ''; renderFiles();
+  };
+  fileInput.addEventListener('change', () => addFiles(fileInput.files));
+  const dropTarget = $('#teacher-file-drop');
+  dropTarget.addEventListener('dragover', event => event.preventDefault());
+  dropTarget.addEventListener('drop', event => {
+    event.preventDefault();
+    addFiles(event.dataTransfer.files);
   });
   const clearEdit = () => {
     selectedFiles = [];
@@ -113,12 +120,14 @@ export function mountProfessorPanel({ root, api, message }) {
     audienceInput.value = ''; topicInput.value = '';
     renderFiles(); renderTopicOptions(); renderDestination();
   };
-  const render = () => {
-    const selected = new Set([...root.querySelectorAll('input[name="recipient"]:checked')].map(box => box.value));
-    const removed = [...selected].some(id => !controller.students.some(student => student.user_id === id && student.ativo));
+  const renderStudents = () => {
     const studentList = $('#teacher-students'); studentList.replaceChildren();
-    $('#teacher-students-empty').hidden = controller.students.length > 0;
-    for (const student of controller.students) {
+    const search = $('#teacher-student-search').value.trim().toLocaleLowerCase('pt-BR');
+    const students = controller.students.filter(student => `${student.nome} ${student.email}`.toLocaleLowerCase('pt-BR').includes(search));
+    const empty = $('#teacher-students-empty');
+    empty.hidden = students.length > 0;
+    empty.textContent = search ? 'Nenhum aluno encontrado.' : 'Nenhum aluno matriculado.';
+    for (const student of students) {
       const li = document.createElement('li'); li.className = 'portal-item';
       const name = document.createElement('strong'); name.textContent = student.nome;
       const details = document.createElement('p'); details.textContent = `${student.email} · ${student.ativo ? 'Ativo' : 'Inativo'} · ${student.invitationStatus === 'pending' ? 'Convite pendente' : 'Conta confirmada'}`;
@@ -129,6 +138,7 @@ export function mountProfessorPanel({ root, api, message }) {
       li.append(name, details, toggle);
       if (student.invitationStatus === 'pending') li.append(resend);
       const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Excluir aluno';
+      remove.className = 'teacher-danger';
       remove.addEventListener('click', () => {
         if (busy || !globalThis.confirm(`Excluir definitivamente ${student.nome} (${student.email})? A conta de login, a matrícula e os acessos serão removidos. Os PDFs serão preservados. Esta ação não pode ser desfeita.`)) return;
         run(async () => { await api.deleteStudent(student.user_id); return 'Aluno e conta de login excluídos.'; });
@@ -136,6 +146,12 @@ export function mountProfessorPanel({ root, api, message }) {
       li.append(remove);
       studentList.append(li);
     }
+  };
+  $('#teacher-student-search').addEventListener('input', renderStudents);
+  const render = () => {
+    renderStudents();
+    const selected = new Set([...root.querySelectorAll('input[name="recipient"]:checked')].map(box => box.value));
+    const removed = [...selected].some(id => !controller.students.some(student => student.user_id === id && student.ativo));
     const recipients = $('#teacher-recipient-list'); recipients.replaceChildren();
     for (const student of controller.students.filter(item => item.ativo)) {
       const label = document.createElement('label');
@@ -145,7 +161,31 @@ export function mountProfessorPanel({ root, api, message }) {
     }
     renderTopicOptions();
     renderDestination();
+    const studentFilter = $('#teacher-filter-student');
+    const previousFilter = studentFilter.value;
+    studentFilter.replaceChildren();
+    for (const [value, label] of [['', 'Todos os destinos'], ['geral', 'Todos os alunos'], ...controller.students.map(student => [student.user_id, student.nome])]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      studentFilter.append(option);
+    }
+    studentFilter.value = previousFilter;
+    renderMaterials();
+    return removed;
+  };
+  const renderMaterials = () => {
     const materials = $('#teacher-materials');
+    const search = $('#teacher-material-search').value.trim().toLocaleLowerCase('pt-BR');
+    const recipient = $('#teacher-filter-student').value;
+    const subject = $('#teacher-filter-subject').value;
+    const type = $('#teacher-filter-type').value;
+    const filtering = Boolean(search || recipient || subject || type);
+    const matching = controller.materials.filter(material =>
+      material.title.toLocaleLowerCase('pt-BR').includes(search) &&
+      (!subject || material.subject === subject) &&
+      (!type || material.type === type) &&
+      (!recipient || (recipient === 'geral' ? material.audience === 'geral' : material.studentIds.includes(recipient))));
     const expanded = new Set(Array.from(materials.querySelectorAll('details[open][data-group]'), group => group.getAttribute('data-group')));
     materials.replaceChildren();
     const groups = new Map();
@@ -154,7 +194,7 @@ export function mountProfessorPanel({ root, api, message }) {
       if (groups.has(key)) return groups.get(key);
       const details = document.createElement('details');
       details.setAttribute('data-group', key);
-      details.open = expanded.has(key);
+      details.open = filtering || expanded.has(key);
       const title = document.createElement('summary');
       title.textContent = label;
       details.append(title);
@@ -176,7 +216,9 @@ export function mountProfessorPanel({ root, api, message }) {
       }
       return lists.get(key);
     };
-    $('#teacher-materials-empty').hidden = controller.materials.length > 0;
+    const empty = $('#teacher-materials-empty');
+    empty.hidden = matching.length > 0;
+    empty.textContent = filtering ? 'Nenhum material corresponde aos filtros.' : 'Nenhum material cadastrado.';
     const materialCard = material => {
       const li = document.createElement('li'); li.className = 'portal-item';
       const title = document.createElement('strong'); title.textContent = material.title;
@@ -201,8 +243,9 @@ export function mountProfessorPanel({ root, api, message }) {
         $('#teacher-material-file').disabled = true;
         $('#cancel-material-edit').hidden = false;
         materialForm.querySelector('[type="submit"]').textContent = 'Salvar alterações';
-        for (const box of recipients.querySelectorAll('input[name="recipient"]')) box.checked = material.studentIds.includes(box.value);
+        for (const box of $('#teacher-recipient-list').querySelectorAll('input[name="recipient"]')) box.checked = material.studentIds.includes(box.value);
         renderDestination();
+        $('#teacher-upload-panel').open = true;
         $('#teacher-material-title').focus();
       });
       const toggle = document.createElement('button'); toggle.type = 'button'; toggle.textContent = material.published ? 'Retirar publicação' : 'Republicar';
@@ -210,8 +253,8 @@ export function mountProfessorPanel({ root, api, message }) {
       li.append(title, info, edit, toggle);
       return li;
     };
-    const general = controller.materials.filter(material => material.audience === 'geral');
-    const personal = controller.materials.filter(material => material.audience !== 'geral');
+    const general = matching.filter(material => material.audience === 'geral');
+    const personal = matching.filter(material => material.audience !== 'geral');
     if (general.length) {
       const parent = group(materials, ['geral'], 'Todos os alunos');
       for (const material of general) listFor(parent, ['geral'], material).append(materialCard(material));
@@ -223,14 +266,17 @@ export function mountProfessorPanel({ root, api, message }) {
         const recipients = new Set(material.studentIds.map(id => students.has(id) ? id : null));
         if (!recipients.size) recipients.add(null);
         for (const id of recipients) {
+          if (recipient && id !== recipient) continue;
           const path = ['individual', id];
           const student = group(parent, path, students.get(id) || 'Sem destinatário identificado');
           listFor(student, path, material).append(materialCard(material));
         }
       }
     }
-    return removed;
   };
+  for (const id of ['#teacher-material-search', '#teacher-filter-student', '#teacher-filter-subject', '#teacher-filter-type']) {
+    $(id).addEventListener('input', renderMaterials);
+  }
   const run = async (action, resetMaterial = false) => {
     if (busy) return;
     busy = true; const turn = generation;

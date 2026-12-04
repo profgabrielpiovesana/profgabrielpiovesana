@@ -5,13 +5,24 @@ import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261201-edicao-aulas';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
-import { mountProfessorPanel } from './professor.mjs?v=20261203-materiais';
+import { mountProfessorPanel } from './professor.mjs?v=20261203-abas';
 
 const $ = selector => document.querySelector(selector);
 const loginView = $('#login-view');
 const studentView = $('#student-view');
 const teacherView = $('#teacher-view');
 const status = $('#portal-status');
+const showTeacherPage = id => {
+  for (const button of document.querySelectorAll('[data-teacher-page]')) {
+    const page = button.getAttribute('data-teacher-page');
+    button.setAttribute('aria-pressed', String(page === id));
+    $('#' + page).hidden = page !== id;
+  }
+};
+for (const button of document.querySelectorAll('[data-teacher-page]')) {
+  if (!button.getAttribute) continue;
+  button.addEventListener('click', () => showTeacherPage(button.getAttribute('data-teacher-page')));
+}
 let notifications;
 const show = view => {
   document.documentElement.classList.remove('portal-restoring');
@@ -33,7 +44,10 @@ try {
   notifications = mountNotifications({
     root: $('#portal-notifications'), client,
     async openTarget(item) {
-      if (!teacherView.hidden) return catalog.openComment(item.aula_id, item.comentario_id);
+      if (!teacherView.hidden) {
+        showTeacherPage('teacher-catalog');
+        return catalog.openComment(item.aula_id, item.comentario_id);
+      }
       if (item.material_id) {
         if (!library.items.some(material => material.id === item.material_id)) await library.refresh();
         if (!studentActive || !library.items.some(material => material.id === item.material_id)) throw new Error('Material indisponível');

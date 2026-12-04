@@ -31,6 +31,13 @@ test('agrupa material individual por aluno e disciplina', async () => {
   assert.deepEqual([audienceTitle.textContent, studentTitle.textContent, subject.children[0].textContent], ['Por aluno', 'Ana', 'Física']);
   assert.equal(firstMaterial($).children[0].textContent, 'Saved');
   assert.equal(audience.open, false);
+  $('#teacher-material-search').value = 'save';
+  await $('#teacher-material-search').fire('input');
+  assert.equal($('#teacher-materials').children[0].open, true);
+  $('#teacher-filter-subject').value = 'matematica';
+  await $('#teacher-filter-subject').fire('input');
+  assert.equal(firstMaterial($), undefined);
+  assert.equal($('#teacher-materials-empty').hidden, false);
 });
 for (const action of ['invite', 'complete', 'resend', 'publication']) test(`${action} preserves unsaved material and file and selected recipients`, async () => {
   const { $, panel } = fixture(); await panel.open();

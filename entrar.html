@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-acervo-cards">
+<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-abas">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -105,12 +105,21 @@
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
     <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div><button class="btn outline" type="button" data-logout>Sair</button></div>
-    <section aria-labelledby="students-title"><h3 id="students-title">Alunos</h3>
+    <nav class="teacher-nav" aria-label="Painel do professor">
+      <button type="button" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="true">Alunos</button>
+      <button type="button" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
+      <button type="button" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
+    </nav>
+    <section id="teacher-alunos" aria-labelledby="students-title"><h3 id="students-title">Alunos</h3>
+      <details class="teacher-form-panel"><summary>Convidar aluno</summary>
       <p>Convide um aluno por e-mail. Se o convite foi enviado mas a matrícula não foi salva, use “Completar matrícula” após a confirmação da conta.</p>
       <form id="student-form"><label for="teacher-student-name">Nome</label><input id="teacher-student-name" name="name" required maxlength="160"><label for="teacher-student-email">E-mail</label><input id="teacher-student-email" maxlength="254" name="email" type="email" required><div class="actions"><button class="btn dark" type="submit" data-student-action="invite">Convidar aluno</button><button class="btn outline" type="button" data-student-action="complete">Completar matrícula</button></div></form>
+      </details>
+      <label for="teacher-student-search">Buscar aluno</label>
+      <input id="teacher-student-search" type="search" placeholder="Nome ou e-mail">
       <ul id="teacher-students" class="portal-list"></ul><p id="teacher-students-empty" class="portal-empty" hidden>Nenhum aluno matriculado.</p>
     </section>
-    <section id="teacher-catalog" aria-labelledby="teacher-catalog-title">
+    <section id="teacher-catalog" aria-labelledby="teacher-catalog-title" hidden>
       <h3 id="teacher-catalog-title">Temas e videoaulas</h3>
       <details>
         <summary>Cadastrar tema</summary>
@@ -156,7 +165,9 @@
       </details>
       <section class="lesson-comments" data-lesson-comments hidden></section>
     </section>
-    <section aria-labelledby="teacher-materials-title"><h3 id="teacher-materials-title">Publicar arquivos</h3>
+    <section id="teacher-pdfs" aria-labelledby="teacher-materials-title" hidden>
+      <h3 id="teacher-materials-title">Materiais cadastrados</h3>
+      <details id="teacher-upload-panel" class="teacher-form-panel"><summary>Publicar PDF</summary>
       <form id="teacher-material-form">
         <input id="editing-material-id" type="hidden">
         <label for="teacher-material-audience">Quem vai receber?</label>
@@ -170,6 +181,7 @@
           <legend>Destinatários</legend>
           <div id="teacher-recipient-list"></div>
         </fieldset>
+        <p id="teacher-material-destination" class="portal-item" aria-live="polite"></p>
         <div class="teacher-material-fields">
           <div><label for="teacher-material-subject">Disciplina</label><select id="teacher-material-subject" required><option value="">Selecione a disciplina</option><option value="matematica">Matemática</option><option value="fisica">Física</option></select></div>
           <div><label for="teacher-material-topic">Tema <span id="teacher-topic-optional">(opcional)</span></label><select id="teacher-material-topic"><option value="">Selecione um tema</option></select></div>
@@ -179,13 +191,20 @@
         <label for="teacher-material-title">Título</label><input id="teacher-material-title" required maxlength="200">
         <label for="teacher-material-description">Descrição (opcional)</label><textarea id="teacher-material-description" maxlength="2000" rows="2"></textarea>
         <label for="teacher-material-file">PDFs (até 20 MB cada)</label>
-        <input id="teacher-material-file" type="file" accept="application/pdf,.pdf" multiple required aria-describedby="teacher-file-help">
-        <p id="teacher-file-help">Você pode selecionar vários PDFs. Cada arquivo será publicado separadamente.</p>
+        <div id="teacher-file-drop">
+          <p id="teacher-file-help">Arraste os PDFs aqui ou selecione os arquivos abaixo.</p>
+          <input id="teacher-material-file" type="file" accept="application/pdf,.pdf" multiple required aria-describedby="teacher-file-help">
+        </div>
         <ul id="teacher-selected-files" class="portal-list" aria-label="PDFs selecionados"></ul>
-        <p id="teacher-material-destination" class="portal-item" aria-live="polite"></p>
         <div class="actions"><button class="btn dark" type="submit">Publicar material</button><button class="btn outline" type="button" id="cancel-material-edit" hidden>Cancelar edição</button></div>
       </form>
-      <h3 class="material-library-title">Materiais cadastrados</h3>
+      </details>
+      <div class="teacher-material-fields teacher-material-filters">
+        <div><label for="teacher-material-search">Buscar por título</label><input id="teacher-material-search" type="search"></div>
+        <div><label for="teacher-filter-student">Destinatário</label><select id="teacher-filter-student"></select></div>
+        <div><label for="teacher-filter-subject">Disciplina</label><select id="teacher-filter-subject"><option value="">Todas</option><option value="fisica">Física</option><option value="matematica">Matemática</option></select></div>
+        <div><label for="teacher-filter-type">Tipo</label><select id="teacher-filter-type"><option value="">Todos</option><option value="aula">Material de aula</option><option value="lista">Lista</option></select></div>
+      </div>
       <div id="teacher-materials"></div><p id="teacher-materials-empty" class="portal-empty" hidden>Nenhum material publicado ou em edição.</p>
     </section>
   </section>
@@ -203,4 +222,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-materiais"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-abas"></script></body></html>

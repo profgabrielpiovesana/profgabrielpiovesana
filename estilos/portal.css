@@ -228,13 +228,23 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 }
 .portal-layout:has(#teacher-view:not([hidden])) { display: block; padding-top: 2rem; }
 .portal-layout:has(#teacher-view:not([hidden])) .portal-intro { display: none; }
-#teacher-view:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; align-items: start; }
-#teacher-view > .portal-heading { grid-column: 1 / -1; }
+#teacher-view:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 #teacher-view > section { min-width: 0; padding-block: 1rem; }
-#teacher-catalog { grid-column: 2; grid-row: 2 / span 2; }
+.teacher-nav { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--line); padding: 0 0 .75rem; }
+.teacher-nav button, .teacher-form-panel > summary { min-height: 44px; padding: .55rem .9rem; color: inherit; font-weight: 650; background: var(--paper); border: 1px solid var(--line); border-radius: .6rem; cursor: pointer; }
+.teacher-nav button[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 -3px var(--blue); }
+.teacher-form-panel[open] > form { margin-top: .85rem; }
+.teacher-material-filters { margin: 1rem 0; }
+#teacher-file-drop { border: 2px dashed var(--line); border-radius: .65rem; padding: .75rem; }
+#teacher-file-drop p { margin: 0 0 .5rem; }
+#teacher-file-drop ::file-selector-button { padding: .4rem; border: 1px solid var(--line); background: var(--paper); color: inherit; border-radius: .4rem; cursor: pointer; }
+#teacher-students button.teacher-danger { border-color: #d16a6a; }
+#teacher-student-search { margin-top: .3rem; }
+#teacher-alunos > .teacher-form-panel { margin-bottom: 1rem; }
+#teacher-students { gap: 0; }
+#teacher-students .portal-item { padding-block: .65rem; }
 @media (max-width: 800px) {
-  .lesson-layout, #teacher-view:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
-  #teacher-catalog { grid-column: auto; grid-row: auto; }
+  .lesson-layout { grid-template-columns: minmax(0, 1fr); }
   .lesson-sidebar { max-height: 14rem; }
 }
 #lesson-choices button[aria-pressed="true"] { background: var(--student-hover); }
