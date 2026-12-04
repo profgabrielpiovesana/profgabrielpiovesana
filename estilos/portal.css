@@ -133,6 +133,59 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 .lesson-layout { display: grid; grid-template-columns: clamp(13rem, 22vw, 19rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .lesson-sidebar { display: block; max-height: clamp(32rem, calc(54vw + 2rem), 56rem); overflow-y: auto; }
 .lesson-content { min-width: 0; }
+
+.portal-teacher .material-library-title {
+  margin: 2rem 0 .8rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+}
+#teacher-materials { display: grid; gap: .7rem; }
+#teacher-materials > details {
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--paper);
+}
+#teacher-materials summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: .45rem .75rem;
+  gap: .75rem;
+  list-style: none;
+  border-radius: .55rem;
+  cursor: pointer;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+#teacher-materials summary::-webkit-details-marker { display: none; }
+#teacher-materials summary::after {
+  content: "";
+  flex: 0 0 .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: .2rem;
+}
+#teacher-materials details[open] > summary::after { transform: rotate(225deg); }
+#teacher-materials > details > summary { padding: .75rem 1rem; font-size: 1.05rem; }
+#teacher-materials details[open] > summary,
+#teacher-materials summary:hover { background: color-mix(in srgb, var(--blue) 13%, transparent); }
+#teacher-materials details > details {
+  margin: .5rem .65rem;
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: .4rem;
+}
+#teacher-materials .portal-list { margin: .35rem 0 .6rem; gap: .45rem; }
+#teacher-materials .portal-item {
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  font-size: .95rem;
+}
+#teacher-materials .portal-item p { font-size: .875rem; }
 .portal-layout:has(#portal-notifications:not([hidden])) { position: relative; padding-top: 4.5rem; }
 #portal-notifications { position: absolute; top: .75rem; right: 1rem; z-index: 5; }
 #portal-notifications summary { cursor: pointer; padding: .5rem .75rem; }
