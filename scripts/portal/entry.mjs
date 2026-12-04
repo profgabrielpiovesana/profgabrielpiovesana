@@ -114,8 +114,6 @@ try {
     const list = $('#material-list');
     list.replaceChildren();
     const individual = subject === 'individual';
-    $('#library-shortcut-card').hidden = !subject || individual;
-    $('#shortcut-toggle').hidden = !subject || individual;
     const personal = library.items.filter(item => item.audience === 'individual');
     const general = library.items.filter(item => item.audience !== 'individual');
     const disciplineFiles = filterMaterials(general, { subject });
@@ -128,6 +126,8 @@ try {
       nome, unidade: 'Outros temas', aulas_portal: [],
     }))];
     const inTopics = Boolean(subject && !individual && topic === null);
+    $('#library-shortcut-card').hidden = !inTopics;
+    $('#shortcut-toggle').hidden = !inTopics;
     const inLessons = category === 'videos';
     const inFiles = individual || (Boolean(category) && !inLessons);
     const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
