@@ -58,13 +58,24 @@ export function createPortalApi(client) {
     },
     async listLessonComments(id) {
       const comments = [];
+      const avatars = this.getCommentAvatars(id);
       for (let start = 0; ; start += 200) {
         const batch = unwrap(await client.from('comentarios_aulas')
           .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto')
           .eq('aula_id', id).order('criado_em').order('id').range(start, start + 199));
         comments.push(...batch);
-        if (batch.length < 200) return comments;
+        if (batch.length < 200) break;
       }
+      const photos = await avatars;
+      for (const item of comments) item.foto = photos.get(item.id);
+      return comments;
+    },
+    async getCommentAvatars(id) {
+      try {
+        const { data, error } = await client.rpc('fotos_comentarios', { p_aula: id });
+        if (!error) return new Map(data.map(item => [item.comentario_id, item.foto]));
+      } catch { /* Comments remain readable if photos are unavailable. */ }
+      return new Map();
     },
     async uploadCommentImage(id, file) {
       const { user } = unwrap(await client.auth.getUser());
@@ -76,9 +87,11 @@ export function createPortalApi(client) {
       return unwrap(await client.storage.from('imagens-comentarios').createSignedUrl(path, 300)).signedUrl;
     },
     async postLessonComment(id, text, replyTo, image) {
-      return unwrap(await client.from('comentarios_aulas')
+      const comment = unwrap(await client.from('comentarios_aulas')
         .insert({ aula_id: id, texto: text, resposta_a: replyTo, ...(image ? { imagem: image } : {}) })
         .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto').single());
+      comment.foto = (await this.getCommentAvatars(id)).get(comment.id);
+      return comment;
     },
     async setCommentHidden(id, hidden) {
       return unwrap(await client.from('comentarios_aulas').update({ oculto: hidden }).eq('id', id).select('id').single());
