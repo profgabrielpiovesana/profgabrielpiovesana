@@ -68,3 +68,6 @@ html[data-theme="dark"] .portal-status{color:#c0cfdf}
 @media(max-width:680px){.theme-toggle{font-size:.75rem;padding:.4rem .5rem}nav{gap:.5rem}}
 @media (min-width:681px) and (max-width:900px){.navlinks>a:not(.student-nav){display:none}}
 html[data-theme="dark"] .btn:not(.dark):not(.outline){color:#0f172a}
+
+/* Ajuste apenas do símbolo do seletor de tema */
+.theme-toggle > span[aria-hidden="true"] { font-size: 1.25rem; line-height: 1; vertical-align: -.04em; }

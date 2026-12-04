@@ -69,6 +69,12 @@ try {
   let catalogTopics = [];
   let stopLessons;
   let expandedTopic;
+  const unitStorageKey = 'portal-prof-gabriel:expanded-units';
+  let expandedUnits = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(unitStorageKey) || '[]');
+    if (Array.isArray(saved)) expandedUnits = new Set(saved.filter(value => typeof value === 'string'));
+  } catch { /* preference is optional */ }
   let busy = false;
   let authBusy = false;
   const logoutKey = 'portal-prof-gabriel:logout';
@@ -159,11 +165,23 @@ try {
       const sections = new Map();
       for (const item of topics) {
         if (!sections.has(item.unidade)) {
-          const section = document.createElement('section');
+          const section = document.createElement('details');
           section.className = 'topic-unit';
-          const heading = document.createElement('h3');
-          heading.textContent = item.unidade;
+          const unitKey = JSON.stringify([subject, item.unidade]);
+          section.open = expandedUnits.has(unitKey);
+          const heading = document.createElement('summary');
+          heading.className = 'topic-unit-heading';
+          const title = document.createElement('h3');
+          title.textContent = item.unidade;
+          heading.append(title);
           section.append(heading);
+          section.addEventListener('toggle', () => {
+            if (!section.isConnected) return;
+            if (section.open) expandedUnits.add(unitKey);
+            else expandedUnits.delete(unitKey);
+            try { localStorage.setItem(unitStorageKey, JSON.stringify([...expandedUnits])); }
+            catch { /* preference is optional */ }
+          });
           sections.set(item.unidade, section);
           topicChoices.append(section);
         }
