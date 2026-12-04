@@ -1,4 +1,4 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261202-acervo';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261203-estudo';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
@@ -116,6 +116,8 @@ try {
     const inFiles = individual || (Boolean(category) && !inLessons);
     const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
     const topicLabel = topic || 'Sem tema';
+    $('#student-greeting').hidden = Boolean(subject);
+    $('#library-step').hidden = Boolean(subject);
     $('#subject-choices').hidden = Boolean(subject);
     $('#topic-choices').hidden = !inTopics;
     $('#category-choices').hidden = !subject || individual || inTopics || Boolean(category);
@@ -127,7 +129,7 @@ try {
     $('#back-categories').textContent = subjects[subject] || '';
     $('#back-categories').disabled = inTopics || (!category && !topics.some(item => item.nome));
     const breadcrumb = $('#breadcrumb-category');
-    breadcrumb.textContent = category ? ` / ${categories[category]}` : topic ? ` / ${topicLabel}` : '';
+    breadcrumb.textContent = category ? ` / ${topicLabel} / ${categories[category]}` : topic ? ` / ${topicLabel}` : '';
     breadcrumb.setAttribute('aria-current', breadcrumb.textContent ? 'page' : 'false');
     $('#back-categories').setAttribute('aria-current', $('#back-categories').disabled ? 'page' : 'false');
     $('#library-step').textContent = subject && !individual ? subjects[subject] : 'Sua biblioteca';
@@ -164,6 +166,14 @@ try {
         });
         const name = document.createElement('summary');
         name.textContent = item.nome || 'Sem tema';
+        const totalVideos = item.aulas_portal.length;
+        const completed = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
+        if (totalVideos) {
+          const progress = document.createElement('span');
+          progress.className = 'topic-progress-label';
+          progress.textContent = `${completed}/${totalVideos} concluídos`;
+          name.append(progress);
+        }
         const cards = document.createElement('div');
         cards.className = 'topic-actions';
         for (const id of ['videos', 'aula', 'lista']) {
@@ -177,7 +187,9 @@ try {
             button.disabled = item.aulas_portal.length === 0;
             count.textContent = button.disabled ? 'Em gravação' : lessonProgressLabel(item.aulas_portal);
           } else {
-            count.textContent = countLabel(disciplineFiles.filter(file => (file.topic || '') === item.nome && file.type === id).length);
+            const files = disciplineFiles.filter(file => (file.topic || '') === item.nome && file.type === id).length;
+            button.disabled = files === 0;
+            count.textContent = countLabel(files);
           }
           button.append(label, count);
           button.addEventListener('click', () => navigate(subject, item.nome, id));
@@ -186,7 +198,7 @@ try {
         if (item.aulas_portal.length) {
           const bar = document.createElement('progress');
           bar.max = item.aulas_portal.length;
-          bar.value = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
+          bar.value = completed;
           bar.setAttribute('aria-label', `Progresso em ${item.nome}`);
           bar.className = 'topic-progress';
           cards.append(bar);
@@ -207,7 +219,9 @@ try {
       li.tabIndex = -1;
       const type = document.createElement('p'); type.textContent = item.type === 'lista' ? 'Lista' : 'Material de aula';
       const title = document.createElement('h3'); title.textContent = item.title;
-      const date = document.createElement('p'); date.textContent = [item.date, individual ? item.topic : ''].filter(Boolean).join(' · ');
+      const date = document.createElement('p');
+      const formattedDate = (item.date || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
+      date.textContent = [formattedDate, individual ? item.topic : ''].filter(Boolean).join(' · ');
       const description = document.createElement('p'); description.textContent = item.description || '';
       const actions = document.createElement('div'); actions.className = 'actions';
       for (const [label, mode] of [['Abrir PDF', 'open'], ['Baixar PDF', 'download']]) {

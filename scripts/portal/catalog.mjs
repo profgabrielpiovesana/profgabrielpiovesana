@@ -325,16 +325,37 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
   const status = root.querySelector('#lesson-status');
   const buttons = new Map();
   const seenButton = root.querySelector('#lesson-seen');
+  const controls = root.querySelector('#lesson-controls');
+  const previous = root.querySelector('#lesson-prev');
+  const next = root.querySelector('#lesson-next');
   const seenStatus = root.querySelector('#lesson-seen-status');
   const comments = mountLessonComments({ root: root.querySelector('[data-lesson-comments]'), api });
   const pending = new Set();
   let active = true;
   let stop;
   let current;
+  const currentIndex = () => lessons.findIndex(item => item.id === current);
+  const move = offset => {
+    const target = lessons[currentIndex() + offset];
+    if (!target) return;
+    const button = buttons.get(target.id);
+    button.click();
+    button.scrollIntoView({ block: 'nearest' });
+    button.focus({ preventScroll: true });
+  };
+  const goPrevious = () => move(-1);
+  const goNext = () => move(1);
+  previous.addEventListener('click', goPrevious);
+  next.addEventListener('click', goNext);
   const updateSeenButton = () => {
-    const lesson = lessons.find(item => item.id === current);
+    const index = currentIndex();
+    const lesson = lessons[index];
+    controls.hidden = !lesson;
     seenButton.hidden = !lesson;
     if (!lesson) return;
+    previous.disabled = index === 0;
+    next.disabled = index === lessons.length - 1;
+    seenButton.setAttribute('data-completed', String(lessonDone(lesson)));
     seenButton.textContent = lesson.visto ? 'Desfazer marcação' :
       lesson.concluido ? 'Concluído por reprodução' : 'Marcar como visto';
     seenButton.disabled = pending.has(lesson.id) || Boolean(lesson.concluido && !lesson.visto);
@@ -365,8 +386,9 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     for (const lesson of lessons) {
       const button = buttons.get(lesson.id);
       const done = lessonDone(lesson);
-      button.textContent = lesson.titulo + (done ? ' · Concluído' : '');
+      button.setAttribute('aria-label', lesson.titulo + (done ? ' · Concluído' : ''));
       button.setAttribute('data-completed', String(done));
+      button.lastElementChild.hidden = !done;
       button.setAttribute('aria-pressed', String(current === lesson.id));
     }
   };
@@ -378,6 +400,13 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn outline';
+    const title = document.createElement('span');
+    title.textContent = lesson.titulo;
+    const check = document.createElement('span');
+    check.className = 'lesson-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+    button.append(title, check);
     button.addEventListener('click', () => {
       if (current === lesson.id) return;
       stop?.();
@@ -410,6 +439,8 @@ export function renderLessonPanel({ root, lessons, api, initialLesson, commentId
     active = false;
     current = null;
     seenButton.removeEventListener('click', toggleSeen);
+    previous.removeEventListener('click', goPrevious);
+    next.removeEventListener('click', goNext);
     comments.dispose();
     stop?.();
   };
