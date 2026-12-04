@@ -9,6 +9,7 @@ import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
 const documentElement = { classList: { remove() {} } };
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const mountNotifications = () => ({ show() {} });
+const mountStudentProfile = () => undefined;
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 function browserHistory(initialState = null) {
   let onPopState;
@@ -29,7 +30,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -59,7 +60,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
+    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
@@ -120,7 +121,7 @@ async function navigationFixture(items, topics = [], restored = null) {
     ...browser,
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
+    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
@@ -198,7 +199,7 @@ test('temas cadastrados aparecem na unidade mesmo sem arquivos e vídeos em grav
   ]);
   await get('#subject-fisica').fire('click');
   const [unit] = get('#topic-choices').children;
-  assert.equal(unit.children[0].textContent, 'Mecânica');
+  assert.equal(unit.children[0].children[0].textContent, 'Mecânica');
   const [emptyVideo, material, list] = unit.children[1].children[1].children;
   assert.equal(emptyVideo.disabled, true);
   assert.equal(emptyVideo.children[1].textContent, 'Em gravação');
@@ -231,8 +232,23 @@ test('aluno vê unidades e temas na sequência recebida do catálogo', async () 
   ]);
   await get('#subject-fisica').fire('click');
   const [optics, mechanics] = get('#topic-choices').children;
-  assert.equal(optics.children[0].textContent, 'Óptica');
+  assert.equal(optics.children[0].children[0].textContent, 'Óptica');
   assert.deepEqual(mechanics.children.slice(1).map(topic => topic.children[0].children[0].textContent), ['Newton', 'Cinemática']);
+});
+
+test('atalhos mostram as aulas e encontram material pelo título', async () => {
+  const { get } = await navigationFixture([
+    { id: 'pdf', title: 'Tabela de movimento', type: 'aula', subject: 'fisica', date: '2026-12-04', createdAt: '2026-12-04' },
+  ], [
+    { disciplina: 'fisica', unidade: 'Mecânica', nome: 'Movimento', aulas_portal: [{ id: 'v', titulo: 'Velocidade média' }] },
+  ]);
+  await get('#shortcut-lessons').fire('click');
+  assert.match(get('#shortcut-results').children[0].children[0].textContent, /Velocidade média/);
+  await get('#shortcut-search').fire('click');
+  get('#shortcut-input').value = 'Tabela';
+  await get('#shortcut-input').fire('input');
+  assert.equal(get('#shortcut-results').children.length, 1);
+  assert.match(get('#shortcut-results').children[0].children[0].textContent, /Tabela de movimento/);
 });
 
 test('startup keeps the login covered until a stored session is restored or expires', async () => {
@@ -267,7 +283,7 @@ test('startup keeps the login covered until a stored session is restored or expi
     let refreshCalls = 0;
     const startup = runInNewContext(`(async () => { ${source} })()`, {
       ...browserHistory(), document, location, sessionStorage, URL,
-      mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
+      mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
       getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
       createAuthController: () => ({
         async refresh() {

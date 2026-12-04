@@ -1,5 +1,6 @@
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-lote2';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
+import { mountStudentProfile } from './profile.mjs';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261204-lote2';
@@ -38,6 +39,8 @@ try {
   const api = createPortalApi(client);
   const auth = createAuthController({ client, getAccess: () => api.getAccess(),
     callbackUrl: new URL('conta.html', location.href).href });
+  const profile = mountStudentProfile({ root: $('#student-profile'), client, auth,
+    onName: name => { $('#student-name').textContent = name; } });
   const library = createAlunoController({ api });
   const teacher = mountProfessorPanel({ root: teacherView, api, message });
   const catalog = mountCatalogEditor({ root: teacherView, api, onTopics: topics => teacher.setTopics(topics) });
@@ -96,6 +99,8 @@ try {
   const categories = { lista: 'Listas', aula: 'Materiais de aula', videos: 'Vídeos' };
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
+    profile?.clear();
+    closeShortcuts();
     studentActive = false;
     stopLessons?.(); stopLessons = undefined;
     catalogTopics = []; expandedTopic = undefined;
@@ -295,6 +300,7 @@ try {
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
     $('#student-name').textContent = access.name || 'estudante';
+    void profile?.open(access.name || 'estudante');
     studentActive = true;
     show('student');
     if (restore) restoreNavigation(restore);
@@ -358,8 +364,67 @@ try {
     message(result.status === 'signed-out' ? 'Você saiu da conta.' : 'Não foi possível sair. Tente sair novamente.');
   });
   $('#material-search').addEventListener('input', render);
+  let shortcutMode = '';
+  const closeShortcuts = () => {
+    shortcutMode = '';
+    $('#shortcut-panel').hidden = true;
+    for (const name of ['search', 'lessons']) $('#shortcut-' + name).setAttribute('aria-expanded', 'false');
+  };
+  const renderShortcuts = () => {
+    const query = $('#shortcut-input').value.trim();
+    const list = $('#shortcut-results');
+    list.replaceChildren();
+    const results = [];
+    for (const row of catalogTopics) {
+      for (const lesson of row.aulas_portal) {
+        const details = [subjects[row.disciplina], row.nome].join(' · ');
+        if (shortcutMode === 'lessons' || (query && filterMaterials([{ title: lesson.titulo, description: details }], { query }).length)) {
+          results.push({ title: lesson.titulo, details,
+            open: () => navigate(row.disciplina, row.nome, 'videos', true, { aula_id: lesson.id }) });
+        }
+      }
+    }
+    if (shortcutMode === 'search' && query) {
+      for (const item of filterMaterials(library.items, { query })) {
+        const personal = item.audience === 'individual';
+        results.push({ title: item.title, details: personal ? subjects.individual : subjects[item.subject] || 'Outros materiais',
+          open: () => {
+            navigate(personal ? 'individual' : item.subject || 'outros', personal ? null : item.topic || '', personal ? '' : item.type);
+            document.getElementById('material-' + item.id)?.focus();
+          } });
+      }
+    }
+    for (const result of results) {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn outline';
+      button.textContent = `${result.title} — ${result.details}`;
+      button.addEventListener('click', result.open);
+      row.append(button);
+      list.append(row);
+    }
+    $('#shortcut-status').textContent = results.length ? '' : shortcutMode === 'search' && !query
+      ? 'Digite para buscar aulas e materiais.' : 'Nenhum conteúdo encontrado.';
+  };
+  const openShortcut = mode => {
+    if (!studentActive) return;
+    if (shortcutMode === mode) { closeShortcuts(); return; }
+    shortcutMode = mode;
+    $('#shortcut-panel').hidden = false;
+    $('#shortcut-query').hidden = mode !== 'search';
+    $('#shortcut-title').hidden = mode === 'search';
+    for (const name of ['search', 'lessons']) $('#shortcut-' + name).setAttribute('aria-expanded', String(name === mode));
+    renderShortcuts();
+    $(mode === 'search' ? '#shortcut-input' : '#shortcut-title').focus();
+  };
+  $('#shortcut-home').addEventListener('click', () => navigate(''));
+  $('#shortcut-search').addEventListener('click', () => openShortcut('search'));
+  $('#shortcut-lessons').addEventListener('click', () => openShortcut('lessons'));
+  $('#shortcut-input').addEventListener('input', renderShortcuts);
   const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
+    closeShortcuts();
     if (record) history.pushState({ portal: { subject: nextSubject, topic: nextTopic, category: nextCategory } }, '');
     stopLessons?.(); stopLessons = undefined;
     if (subject !== nextSubject) expandedTopic = undefined;
@@ -376,7 +441,7 @@ try {
         initialLesson: notification?.aula_id, commentId: notification?.comentario_id,
       });
     }
-    if (!notification) $('#library-title').focus();
+    if (!notification?.comentario_id) $('#library-title').focus();
   };
   const restoreNavigation = state => {
     const nextSubject = Object.hasOwn(subjects, state?.subject) ? state.subject : '';
