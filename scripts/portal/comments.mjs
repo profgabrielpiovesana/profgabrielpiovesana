@@ -1,3 +1,5 @@
+import { commentTable, renderCommentText } from './comment-format.mjs?v=20261203-editor';
+
 export function mountLessonComments({ root, api }) {
   root.replaceChildren(document.querySelector('#lesson-comments-template').content.cloneNode(true));
   const list = root.querySelector('[data-comment-list]');
@@ -11,6 +13,57 @@ export function mountLessonComments({ root, api }) {
   let lesson;
   let reply;
   let revision = 0;
+  const imageInput = root.querySelector('[data-comment-image]');
+  const grid = root.querySelector('[data-table-grid]');
+  const preview = root.querySelector('[data-comment-preview]');
+  const renderPreview = () => {
+    if (!preview || !preview.closest('details').open) return;
+    preview.replaceChildren();
+    renderCommentText(preview, input.value);
+  };
+  preview?.closest('details').addEventListener('toggle', renderPreview);
+  input.addEventListener('input', renderPreview);
+  let uploaded;
+  const insert = (value, start = input.selectionStart, end = input.selectionEnd) => {
+    if (input.value.length - (end - start) + value.length > input.maxLength) {
+      status.textContent = 'O comentário pode ter até 2.000 caracteres.';
+      return;
+    }
+    input.setRangeText(value, start, end, 'end');
+    renderPreview();
+    input.focus();
+  };
+  if (grid) {
+    for (const button of root.querySelectorAll('[data-format]')) {
+      button.addEventListener('click', () => {
+        const mark = button.getAttribute('data-format');
+        const selection = input.value.slice(input.selectionStart, input.selectionEnd);
+        if (mark === 'lista') insert('\n' + (selection || 'Item').split('\n').map(line => '- ' + line).join('\n') + '\n');
+        else insert(mark + (selection || 'texto') + mark);
+      });
+    }
+    const size = root.querySelector('[data-table-size]');
+    const cells = [];
+    const highlight = (rows, columns) => {
+      size.textContent = `${rows} × ${columns}`;
+      for (const cell of cells) cell.button.classList.toggle('selected', cell.row <= rows && cell.column <= columns);
+    };
+    for (let row = 1; row <= 8; row++) {
+      for (let column = 1; column <= 8; column++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', `Tabela com ${row} linhas e ${column} colunas`);
+        button.addEventListener('pointerenter', () => highlight(row, column));
+        button.addEventListener('focus', () => highlight(row, column));
+        button.addEventListener('click', () => {
+          grid.closest('details').open = false;
+          insert('\n' + commentTable(row, column) + '\n');
+        });
+        cells.push({ row, column, button });
+        grid.append(button);
+      }
+    }
+  }
 
   const setReply = comment => {
     reply = comment;
@@ -28,8 +81,23 @@ export function mountLessonComments({ root, api }) {
     const author = document.createElement('strong');
     author.textContent = item.autor_nome;
     if (item.professor) author.className = 'comment-teacher';
-    const body = document.createElement('p');
-    body.textContent = item.texto;
+    const body = document.createElement('div');
+    body.className = 'comment-text';
+    renderCommentText(body, item.texto);
+    if (item.imagem) {
+      const image = document.createElement('img');
+      image.alt = 'Imagem anexada ao comentário';
+      image.hidden = true;
+      body.append(image);
+      void api.getCommentImage(item.imagem).then(url => {
+        image.src = url;
+        image.hidden = false;
+      }).catch(() => {
+        const failure = document.createElement('p');
+        failure.textContent = 'Imagem indisponível. Reabra os comentários para tentar novamente.';
+        body.append(failure);
+      });
+    }
     li.append(author);
     if (parent) {
       const target = document.createElement('small');
@@ -90,6 +158,8 @@ export function mountLessonComments({ root, api }) {
     comments = [];
     setReply();
     input.value = '';
+    if (imageInput) imageInput.value = '';
+    uploaded = undefined;
     submit.disabled = false;
     form.hidden = true;
     status.textContent = '';
@@ -101,12 +171,27 @@ export function mountLessonComments({ root, api }) {
     const text = input.value.trim();
     if (!lesson || !text || submit.disabled) return;
     const turn = revision;
+    const file = imageInput?.files[0];
+    if (file && (file.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
+      status.textContent = 'Use uma imagem PNG, JPEG ou WebP de até 5 MB.';
+      return;
+    }
     submit.disabled = true;
     try {
-      const saved = await api.postLessonComment(lesson.id, text, reply?.id || null);
+      const lessonId = lesson.id;
+      const parentId = reply?.id || null;
+      const image = file && (uploaded?.file === file ? uploaded.path : await api.uploadCommentImage(lessonId, file));
+      if (turn !== revision) return;
+      if (file) uploaded = { file, path: image };
+      const args = [lessonId, text, parentId];
+      if (image) args.push(image);
+      const saved = await api.postLessonComment(...args);
       if (turn !== revision) return;
       comments.push(saved);
       input.value = '';
+      if (imageInput) imageInput.value = '';
+      uploaded = undefined;
+      renderPreview();
       setReply();
       render();
       status.textContent = 'Mensagem publicada.';

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-estudo">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261203-editor">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -221,7 +221,19 @@
   <h3 data-comment-title tabindex="-1"></h3>
   <ul class="portal-list" data-comment-list></ul>
   <form hidden>
+    <div class="comment-tools" aria-label="Formatação">
+      <button type="button" data-format="**"><strong>Negrito</strong></button>
+      <button type="button" data-format="*"><em>Itálico</em></button>
+      <button type="button" data-format="lista">Lista</button>
+      <details class="comment-table-picker">
+        <summary>Inserir tabela</summary>
+        <div data-table-grid></div>
+        <span data-table-size aria-live="polite">Linhas × colunas</span>
+      </details>
+      <label class="comment-image-picker">Anexar imagem <input data-comment-image type="file" accept="image/png,image/jpeg,image/webp"></label>
+    </div>
     <label>Mensagem <textarea rows="3" maxlength="2000" required></textarea></label>
+    <details class="comment-preview"><summary>Prévia da mensagem</summary><div data-comment-preview></div></details>
     <p data-comment-reply></p>
     <div class="actions">
       <button type="submit" class="btn dark">Comentar</button>
@@ -230,4 +242,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-estudo"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-editor"></script></body></html>

@@ -60,16 +60,25 @@ export function createPortalApi(client) {
       const comments = [];
       for (let start = 0; ; start += 200) {
         const batch = unwrap(await client.from('comentarios_aulas')
-          .select('id,resposta_a,autor_nome,professor,texto,criado_em')
+          .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem')
           .eq('aula_id', id).order('criado_em').order('id').range(start, start + 199));
         comments.push(...batch);
         if (batch.length < 200) return comments;
       }
     },
-    async postLessonComment(id, text, replyTo) {
+    async uploadCommentImage(id, file) {
+      const { user } = unwrap(await client.auth.getUser());
+      const path = `${id}/${user.id}/${crypto.randomUUID()}`;
+      unwrap(await client.storage.from('imagens-comentarios').upload(path, file, { contentType: file.type }));
+      return path;
+    },
+    async getCommentImage(path) {
+      return unwrap(await client.storage.from('imagens-comentarios').createSignedUrl(path, 300)).signedUrl;
+    },
+    async postLessonComment(id, text, replyTo, image) {
       return unwrap(await client.from('comentarios_aulas')
-        .insert({ aula_id: id, texto: text, resposta_a: replyTo })
-        .select('id,resposta_a,autor_nome,professor,texto,criado_em').single());
+        .insert({ aula_id: id, texto: text, resposta_a: replyTo, ...(image ? { imagem: image } : {}) })
+        .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem').single());
     },
     async createTopic(fields) {
       return unwrap(await client.from('temas_portal').insert(fields).select('id,nome').single());

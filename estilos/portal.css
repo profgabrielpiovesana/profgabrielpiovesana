@@ -285,3 +285,16 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
   #material-list > li > .actions { grid-column: 2; grid-row: 1 / span 4; align-self: center; margin: 0; }
 }
 #lesson-seen-status:empty { display: none; }
+.comment-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.comment-tools button, .comment-table-picker > summary, .comment-preview > summary {
+  border: 1px solid var(--line); border-radius: .4rem; padding: .35rem .55rem;
+  background: var(--paper); color: inherit; cursor: pointer;
+}
+.comment-table-picker [data-table-grid] { display: grid; grid-template-columns: repeat(8, 1.65rem); gap: .2rem; padding-top: .45rem; }
+.comment-table-picker [data-table-grid] button { aspect-ratio: 1; padding: 0; }
+.comment-table-picker button.selected { background: var(--blue); border-color: currentColor; }
+.comment-image-picker input { max-width: 100%; }
+.comment-text img { max-width: 100%; max-height: 32rem; object-fit: contain; border-radius: .5rem; }
+.comment-table { max-width: 100%; overflow: auto; }
+.comment-table table { border-collapse: collapse; }
+.comment-table :is(td, th) { border: 1px solid var(--line); min-width: 3rem; padding: .35rem .55rem; }
