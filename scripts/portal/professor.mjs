@@ -145,9 +145,39 @@ export function mountProfessorPanel({ root, api, message }) {
     }
     renderTopicOptions();
     renderDestination();
-    const materials = $('#teacher-materials'); materials.replaceChildren();
+    const materials = $('#teacher-materials');
+    const expanded = new Set(Array.from(materials.querySelectorAll('details[open][data-group]'), group => group.getAttribute('data-group')));
+    materials.replaceChildren();
+    const groups = new Map();
+    const group = (parent, path, label) => {
+      const key = JSON.stringify(path);
+      if (groups.has(key)) return groups.get(key);
+      const details = document.createElement('details');
+      details.setAttribute('data-group', key);
+      details.open = expanded.has(key);
+      const title = document.createElement('summary');
+      title.textContent = label;
+      details.append(title);
+      parent.append(details);
+      groups.set(key, details);
+      return details;
+    };
+    const lists = new Map();
+    const listFor = (parent, path, material) => {
+      const subject = material.subject || '';
+      const key = JSON.stringify([...path, subject]);
+      if (!lists.has(key)) {
+        const label = ({ matematica: 'Matemática', fisica: 'Física' })[subject] || 'Sem disciplina';
+        const details = group(parent, [...path, subject], label);
+        const list = document.createElement('ul');
+        list.className = 'portal-list';
+        details.append(list);
+        lists.set(key, list);
+      }
+      return lists.get(key);
+    };
     $('#teacher-materials-empty').hidden = controller.materials.length > 0;
-    for (const material of controller.materials) {
+    const materialCard = material => {
       const li = document.createElement('li'); li.className = 'portal-item';
       const title = document.createElement('strong'); title.textContent = material.title;
       const info = document.createElement('p'); info.textContent = `${({ matematica: 'Matemática', fisica: 'Física' })[material.subject] || 'Sem disciplina'} · ${material.type === 'lista' ? 'Lista' : 'Material de aula'} · ${material.date} · ${material.published ? 'Publicado' : 'Retirado'} · ${material.audience === 'geral' ? 'Todos os alunos ativos' : `${material.studentIds.length} destinatário(s)`}${material.topic ? ` · ${material.topic}` : ''}`;
@@ -177,7 +207,27 @@ export function mountProfessorPanel({ root, api, message }) {
       });
       const toggle = document.createElement('button'); toggle.type = 'button'; toggle.textContent = material.published ? 'Retirar publicação' : 'Republicar';
       toggle.addEventListener('click', () => run(async () => { await api.setMaterialPublished(material.id, !material.published); return material.published ? 'Material retirado.' : 'Material republicado.'; }));
-      li.append(title, info, edit, toggle); materials.append(li);
+      li.append(title, info, edit, toggle);
+      return li;
+    };
+    const general = controller.materials.filter(material => material.audience === 'geral');
+    const personal = controller.materials.filter(material => material.audience !== 'geral');
+    if (general.length) {
+      const parent = group(materials, ['geral'], 'Todos os alunos');
+      for (const material of general) listFor(parent, ['geral'], material).append(materialCard(material));
+    }
+    if (personal.length) {
+      const parent = group(materials, ['individual'], 'Por aluno');
+      const students = new Map(controller.students.map(student => [student.user_id, student.nome]));
+      for (const material of personal) {
+        const recipients = new Set(material.studentIds.map(id => students.has(id) ? id : null));
+        if (!recipients.size) recipients.add(null);
+        for (const id of recipients) {
+          const path = ['individual', id];
+          const student = group(parent, path, students.get(id) || 'Sem destinatário identificado');
+          listFor(student, path, material).append(materialCard(material));
+        }
+      }
     }
     return removed;
   };

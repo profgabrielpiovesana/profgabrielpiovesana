@@ -21,6 +21,17 @@ function fixture() {
   return { $, panel, api, messages, failRefresh: () => { failure = true; }, defer: () => { api.resendInvite = () => new Promise(resolve => { finish = resolve; }); return () => finish(); } };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
+const firstMaterial = $ => $('#teacher-materials').querySelectorAll('*').find(node => node.tag === 'li');
+test('agrupa material individual por aluno e disciplina', async () => {
+  const { $, panel } = fixture();
+  await panel.open();
+  const [audience] = $('#teacher-materials').children;
+  const [audienceTitle, student] = audience.children;
+  const [studentTitle, subject] = student.children;
+  assert.deepEqual([audienceTitle.textContent, studentTitle.textContent, subject.children[0].textContent], ['Por aluno', 'Ana', 'Física']);
+  assert.equal(firstMaterial($).children[0].textContent, 'Saved');
+  assert.equal(audience.open, false);
+});
 for (const action of ['invite', 'complete', 'resend', 'publication']) test(`${action} preserves unsaved material and file and selected recipients`, async () => {
   const { $, panel } = fixture(); await panel.open();
   $('#teacher-material-title').value = 'Draft'; const file = { name: 'draft.pdf' }; $('#teacher-material-file').files = [file];
@@ -28,14 +39,14 @@ for (const action of ['invite', 'complete', 'resend', 'publication']) test(`${ac
   if (action === 'invite') await $('#student-form').fire('submit');
   if (action === 'complete') await $('[data-student-action="complete"]').fire('click');
   if (action === 'resend') await $('#teacher-students').children[0].children[3].fire('click');
-  if (action === 'publication') await $('#teacher-materials').children[0].children[3].fire('click');
+  if (action === 'publication') await firstMaterial($).children[3].fire('click');
   await settle(); assert.equal($('#teacher-material-title').value, 'Draft');
   assert.equal($('#teacher-material-file').files[0], file);
   assert.equal($('#teacher-recipient-list').querySelectorAll('input[name="recipient"]')[0].checked, true);
 });
 test('deactivation preserves editing draft, removes inactive selection and announces reconciliation', async () => {
   const { $, panel, messages } = fixture(); await panel.open();
-  await $('#teacher-materials').children[0].children[2].fire('click'); $('#teacher-material-title').value = 'Edited draft';
+  await firstMaterial($).children[2].fire('click'); $('#teacher-material-title').value = 'Edited draft';
   await $('#teacher-students').children[0].children[2].fire('click'); await settle();
   assert.equal($('#editing-material-id').value, 'm'); assert.equal($('#teacher-material-title').value, 'Edited draft');
   assert.equal($('#teacher-material-file').disabled, true);
@@ -53,7 +64,7 @@ test('refresh error preserves draft and late independent action cannot restore c
 
 test('independent action preserves edited recipient choices instead of restoring saved recipients', async () => {
   const { $, panel } = fixture(); await panel.open();
-  await $('#teacher-materials').children[0].children[2].fire('click');
+  await firstMaterial($).children[2].fire('click');
   $('#teacher-material-title').value = 'Draft edit';
   $('#teacher-recipient-list').querySelectorAll('input[name="recipient"]')[0].checked = false;
   await $('#teacher-students').children[0].children[3].fire('click'); await settle();
@@ -78,7 +89,7 @@ test('edição carrega e envia disciplina escolhida pelo professor', async () =>
   let saved;
   api.updateMaterial = async (_id, payload) => { saved = payload; };
   await panel.open();
-  await $('#teacher-materials').children[0].children[2].fire('click');
+  await firstMaterial($).children[2].fire('click');
   assert.equal($('#teacher-material-subject').value, 'fisica');
   $('#teacher-material-subject').value = 'matematica';
   await $('#teacher-material-form').fire('submit'); await settle();

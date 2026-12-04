@@ -5,7 +5,7 @@ import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261201-edicao-aulas';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
-import { mountProfessorPanel } from './professor.mjs';
+import { mountProfessorPanel } from './professor.mjs?v=20261203-materiais';
 
 const $ = selector => document.querySelector(selector);
 const loginView = $('#login-view');
