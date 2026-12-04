@@ -232,7 +232,7 @@ test('aluno vê unidades e temas na sequência recebida do catálogo', async () 
   await get('#subject-fisica').fire('click');
   const [optics, mechanics] = get('#topic-choices').children;
   assert.equal(optics.children[0].textContent, 'Óptica');
-  assert.deepEqual(mechanics.children.slice(1).map(topic => topic.children[0].textContent), ['Newton', 'Cinemática']);
+  assert.deepEqual(mechanics.children.slice(1).map(topic => topic.children[0].children[0].textContent), ['Newton', 'Cinemática']);
 });
 
 test('startup keeps the login covered until a stored session is restored or expires', async () => {

@@ -169,7 +169,10 @@ try {
           else if (expandedTopic === item.nome) expandedTopic = undefined;
         });
         const name = document.createElement('summary');
-        name.textContent = item.nome || 'Sem tema';
+        const topicName = document.createElement('span');
+        topicName.className = 'topic-name';
+        topicName.textContent = item.nome || 'Sem tema';
+        name.append(topicName);
         const totalVideos = item.aulas_portal.length;
         const completed = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
         if (totalVideos) {
