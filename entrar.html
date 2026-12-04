@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-topo">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-polir">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -37,31 +37,10 @@
       <ul></ul>
     </div>
   </details>
-  <button id="portal-logout" class="theme-toggle" type="button" data-logout aria-label="Sair da conta" hidden>Sair</button>
-  </div>
-</nav></header>
-<main id="conteudo" class="portal-layout container">
-  <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
-  <section class="portal-panel" id="portal-loading" aria-live="polite">
-    <p>Carregando seu espaço de estudo...</p>
-  </section>
-  <section class="portal-panel" id="login-view" aria-labelledby="login-title"><button id="logout-retry" type="button" data-logout hidden>Tentar sair novamente</button>
-<h2 id="login-title">Entrar</h2>
-    <form id="login-form"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
-      <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="btn dark" type="submit">Entrar na minha biblioteca</button>
-      <span id="login-feedback" role="status"></span>
-    </form>
-    <button class="text-button" id="recover-toggle" type="button">Esqueci minha senha</button>
-    <form id="recover-form" hidden><label for="recover-email">E-mail da conta</label><input id="recover-email" name="email" type="email" autocomplete="email" required>
-      <button class="btn" type="submit">Enviar link de recuperação</button></form>
-  </section>
-  <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
-    <div class="student-welcome">
-      <button id="shortcut-toggle" type="button" aria-label="Atalhos da biblioteca" aria-expanded="false" aria-controls="library-shortcut-card" hidden><span aria-hidden="true">☰</span></button>
-      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p>Um passo de cada vez, uma ideia de cada vez. Vamos estudar?</p></div>
-      <div class="student-account-actions"><div id="student-profile">
-        <button class="student-logout" type="button" data-open-profile disabled><img alt="" width="28" height="28" hidden>Meu perfil</button>
+  <details id="student-profile" class="portal-account" hidden>
+    <summary aria-label="Menu da conta" title="Menu da conta"><img alt="" width="26" height="26" hidden><span data-account-fallback aria-hidden="true">Conta</span></summary>
+    <div class="portal-account-menu">
+        <button type="button" data-open-profile disabled>Meu perfil</button>
         <dialog aria-labelledby="profile-title">
           <div class="profile-heading"><h2 id="profile-title">Meu perfil</h2><button type="button" data-close-profile>Fechar</button></div>
           <form>
@@ -86,8 +65,31 @@
           <button class="text-button" type="button" data-profile-password>Enviar link para trocar a senha</button>
           <p role="status"></p>
         </dialog>
-      </div>
-      </div>
+      <button id="portal-logout" type="button" data-logout>Sair da conta</button>
+    </div>
+  </details>
+  </div>
+</nav></header>
+<main id="conteudo" class="portal-layout container">
+  <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
+  <section class="portal-panel" id="portal-loading" aria-live="polite">
+    <p>Carregando seu espaço de estudo...</p>
+  </section>
+  <section class="portal-panel" id="login-view" aria-labelledby="login-title"><button id="logout-retry" type="button" data-logout hidden>Tentar sair novamente</button>
+<h2 id="login-title">Entrar</h2>
+    <form id="login-form"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn dark" type="submit">Entrar na minha biblioteca</button>
+      <span id="login-feedback" role="status"></span>
+    </form>
+    <button class="text-button" id="recover-toggle" type="button">Esqueci minha senha</button>
+    <form id="recover-form" hidden><label for="recover-email">E-mail da conta</label><input id="recover-email" name="email" type="email" autocomplete="email" required>
+      <button class="btn" type="submit">Enviar link de recuperação</button></form>
+  </section>
+  <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
+    <div class="student-welcome">
+      <button id="shortcut-toggle" type="button" aria-label="Atalhos da biblioteca" aria-expanded="false" aria-controls="library-shortcut-card" hidden><span aria-hidden="true">☰</span></button>
+      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p>Um passo de cada vez, uma ideia de cada vez. Vamos estudar?</p></div>
     </div>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
@@ -298,9 +300,9 @@
       <label class="comment-image-picker" title="Anexar imagem"><span aria-hidden="true">▧</span><span class="portal-sr-only">Anexar imagem</span><input data-comment-image class="portal-sr-only" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <span data-comment-image-name aria-live="polite"></span>
     </div>
-    <textarea rows="3" maxlength="2000" required></textarea>
+    <textarea rows="3" maxlength="2000" placeholder="Escreva sua dúvida…" required></textarea>
     </div>
-    <small>A imagem fica visível para quem tem acesso a esta aula.</small>
+    <small data-comment-image-notice hidden>A imagem fica visível para quem tem acesso a esta aula.</small>
     <details class="comment-preview"><summary>Prévia da mensagem</summary><div data-comment-preview></div></details>
     <p data-comment-reply></p>
     <div class="actions">
@@ -310,4 +312,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-topo"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-polir"></script></body></html>

@@ -21,6 +21,7 @@ export function mountStudentProfile({ root, client, auth, onName }) {
   const submit = form.querySelector('[type=submit]');
   const status = dialog.querySelector('[role=status]');
   const avatar = root.querySelector('img');
+  const fallback = root.querySelector('[data-account-fallback]');
   const opener = root.querySelector('[data-open-profile]');
   const canvas = dialog.querySelector('[data-avatar-crop]');
   const previousPhoto = dialog.querySelector('[data-avatar-current]');
@@ -81,6 +82,7 @@ export function mountStudentProfile({ root, client, auth, onName }) {
     onName(name.value);
     const image = profile?.foto;
     avatar.hidden = !image;
+    fallback.hidden = Boolean(image);
     if (image) avatar.src = image;
     else avatar.removeAttribute('src');
   };
@@ -166,6 +168,7 @@ export function mountStudentProfile({ root, client, auth, onName }) {
       if (dialog.open) dialog.close();
       form.reset();
       avatar.hidden = true;
+      fallback.hidden = false;
       avatar.removeAttribute('src');
       status.textContent = '';
     },

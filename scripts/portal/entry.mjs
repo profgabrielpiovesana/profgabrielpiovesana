@@ -1,6 +1,6 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-avatares';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-polir';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
-import { mountStudentProfile } from './profile.mjs?v=20261204-recorte';
+import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261204-avatares';
@@ -30,7 +30,10 @@ const show = view => {
   loginView.hidden = view !== 'login';
   studentView.hidden = view !== 'student';
   teacherView.hidden = view !== 'teacher';
-  $('#portal-logout').hidden = view === 'login';
+  const account = $('#student-profile');
+  account.hidden = view === 'login';
+  account.open = false;
+  $('[data-open-profile]').hidden = view !== 'student';
   notifications?.show(view === 'student' || view === 'teacher');
 };
 const message = text => { status.textContent = text; if (text) status.focus(); };
@@ -174,8 +177,11 @@ try {
     topicChoices.replaceChildren();
     if (inTopics) {
       const sections = new Map();
+      const unitSizes = new Map();
+      for (const { unidade } of topics) unitSizes.set(unidade, (unitSizes.get(unidade) || 0) + 1);
       for (const item of topics) {
-        if (!sections.has(item.unidade)) {
+        const singleNamedTopic = item.nome === item.unidade && unitSizes.get(item.unidade) === 1;
+        if (!singleNamedTopic && !sections.has(item.unidade)) {
           const section = document.createElement('details');
           section.className = 'topic-unit';
           const unitKey = JSON.stringify([subject, item.unidade]);
@@ -227,11 +233,11 @@ try {
           const count = document.createElement('span');
           if (id === 'videos') {
             button.disabled = item.aulas_portal.length === 0;
-            count.textContent = button.disabled ? 'Em gravação' : lessonProgressLabel(item.aulas_portal);
+            count.textContent = button.disabled ? '' : lessonProgressLabel(item.aulas_portal);
           } else {
             const files = disciplineFiles.filter(file => (file.topic || '') === item.nome && file.type === id).length;
             button.disabled = files === 0;
-            count.textContent = countLabel(files);
+            count.textContent = files ? countLabel(files) : '';
           }
           button.append(label, count);
           button.addEventListener('click', () => navigate(subject, item.nome, id));
@@ -246,7 +252,7 @@ try {
           cards.append(bar);
         }
         details.append(name, cards);
-        sections.get(item.unidade).append(details);
+        (singleNamedTopic ? topicChoices : sections.get(item.unidade)).append(details);
       }
     }
     for (const id of ['lista', 'aula']) $('#count-' + id).textContent = countLabel(filterMaterials(currentFiles, { type: id }).length);

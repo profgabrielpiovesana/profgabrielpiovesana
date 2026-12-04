@@ -18,13 +18,16 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
   let revision = 0;
   const imageInput = root.querySelector('[data-comment-image]');
   const imageName = root.querySelector('[data-comment-image-name]');
+  const imageNotice = root.querySelector('[data-comment-image-notice]');
   const label = root.querySelector('[data-comment-label]');
   if (label) {
     input.id = root.closest('#teacher-view') ? 'teacher-comment-message' : 'student-comment-message';
     label.htmlFor = input.id;
   }
   const showImageName = () => {
-    if (imageName) imageName.textContent = imageInput?.files[0]?.name || '';
+    const file = imageInput?.files[0];
+    if (imageName) imageName.textContent = file?.name || '';
+    if (imageNotice) imageNotice.hidden = !file;
   };
   imageInput?.addEventListener('change', showImageName);
   const grid = root.querySelector('[data-table-grid]');

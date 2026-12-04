@@ -215,7 +215,7 @@ test('temas cadastrados aparecem na unidade mesmo sem arquivos e vídeos em grav
   assert.equal(unit.children[0].children[0].textContent, 'Mecânica');
   const [emptyVideo, material, list] = unit.children[1].children[1].children;
   assert.equal(emptyVideo.disabled, true);
-  assert.equal(emptyVideo.children[1].textContent, 'Em gravação');
+  assert.equal(emptyVideo.children[1].textContent, '');
   assert.equal(material.children[0].textContent, 'Materiais de aula');
   assert.equal(list.children[0].textContent, 'Listas');
   const video = unit.children[2].children[1].children[0];

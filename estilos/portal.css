@@ -188,8 +188,26 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 #teacher-materials .portal-item p { font-size: .875rem; }
 .portal-header-actions { display: flex; gap: .5rem; align-items: center; }
 #portal-logout { min-height: 44px; }
-.portal-privacy { grid-column: 1 / -1; margin-top: 1.25rem; padding-top: .85rem; border-top: 1px solid var(--line); font-size: .9rem; }
+.portal-privacy { grid-column: 1 / -1; margin-top: 1.25rem; padding: .75rem 1rem; background: var(--paper); color: var(--dark); border: 1px solid var(--line); border-radius: .65rem; font-size: .9rem; }
 .portal-privacy summary { cursor: pointer; width: fit-content; }
+.portal-privacy details p { margin: .65rem 0 0; }
+.portal-account { position: relative; }
+.portal-account > summary { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding-inline: .4rem; border: 1px solid var(--line); border-radius: .5rem; cursor: pointer; list-style: none; font: inherit; }
+.portal-account > summary::-webkit-details-marker { display: none; }
+.portal-account > summary img { border-radius: 50%; object-fit: cover; }
+.portal-account-menu { position: absolute; top: calc(100% + .35rem); right: 0; min-width: 10rem; display: grid; gap: .4rem; background: var(--paper); padding: .45rem; border: 1px solid var(--line); border-radius: .6rem; }
+.portal-account-menu > button { width: 100%; text-align: start; font: inherit; }
+.portal-account #portal-logout { background: var(--paper); color: var(--dark); }
+.library-workspace:has(#library-shortcut-card:not([hidden])) .student-section-heading { margin-top: 0; }
+.student-welcome:has(#student-greeting[hidden]):has(#shortcut-toggle[hidden]) { display: none; }
+html[data-theme="dark"] #student-view progress { appearance: none; border: 0; border-radius: 999px; background: #35465c; color: var(--student-accent); }
+html[data-theme="dark"] #student-view progress::-webkit-progress-bar { background: #35465c; border-radius: 999px; }
+html[data-theme="dark"] #student-view progress::-webkit-progress-value { background: var(--student-accent); border-radius: 999px; }
+html[data-theme="dark"] #student-view progress::-moz-progress-bar { background: var(--student-accent); border-radius: 999px; }
+@media (min-width: 801px) {
+  body:has(#student-view:not([hidden]) #library-lessons:not([hidden])) .portal-header { width: min(96vw, 94rem); }
+  .student-welcome:has(#student-greeting[hidden]) { display: none; }
+}
 .student-welcome:has(#student-greeting[hidden]) .student-account-actions { margin-inline-start: auto; }
 @media (max-width: 440px) {
   .portal-header { gap: .375rem; }
