@@ -1,6 +1,8 @@
 import { commentTable, renderCommentText } from './comment-format.mjs?v=20261203-editor';
 import { prepareCommentImage } from './comment-image.mjs';
 
+const authorName = item => item.professor ? 'Gabriel Piovesana' : item.autor_nome;
+
 export function mountLessonComments({ root, api, moderate = false, onModerate = () => {} }) {
   root.replaceChildren(document.querySelector('#lesson-comments-template').content.cloneNode(true));
   const list = root.querySelector('[data-comment-list]');
@@ -78,7 +80,7 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
 
   const setReply = comment => {
     reply = comment;
-    replyLabel.textContent = comment ? `Respondendo a ${comment.autor_nome}` : '';
+    replyLabel.textContent = comment ? `Respondendo a ${authorName(comment)}` : '';
     cancel.hidden = !comment;
     submit.textContent = comment ? 'Enviar resposta' : 'Comentar';
   };
@@ -88,12 +90,12 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
   const card = (item, parent) => {
     const li = document.createElement('li');
     li.setAttribute('data-comment-id', item.id);
-    li.className = 'comment-card';
+    li.className = 'comment-row';
     li.tabIndex = -1;
     const avatar = document.createElement('span');
     avatar.className = 'comment-avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    const names = item.autor_nome.trim().split(/\s+/);
+    const names = authorName(item).trim().split(/\s+/);
     avatar.textContent = ((names[0][0] || '?') + (names.length > 1 ? names.at(-1)[0] : '')).toLocaleUpperCase('pt-BR');
     if (item.foto) {
       const photo = document.createElement('img');
@@ -103,11 +105,10 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     }
     li.append(avatar);
     const content = document.createElement('div');
-    content.className = 'comment-card-content';
+    content.className = 'comment-content';
     li.append(content);
     const author = document.createElement('strong');
-    author.textContent = item.autor_nome;
-    if (item.professor) author.className = 'comment-teacher';
+    author.textContent = authorName(item);
     const body = document.createElement('div');
     body.className = 'comment-text';
     renderCommentText(body, item.texto);
@@ -125,18 +126,15 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
         body.append(failure);
       });
     }
-    content.append(author);
-    if (parent) {
-      const target = document.createElement('small');
-      target.textContent = ` · em resposta a ${parent.autor_nome}`;
-      content.append(target);
-    }
     content.append(body);
+    const footer = document.createElement('div');
+    footer.className = 'comment-footer';
+    content.append(footer);
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Responder';
     button.addEventListener('click', () => { setReply(item); input.focus(); });
-    content.append(button);
+    footer.append(button);
     if (moderate) {
       const hide = document.createElement('button');
       hide.type = 'button';
@@ -158,8 +156,23 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
           hide.disabled = false;
         }
       });
-      content.append(hide);
+      footer.append(hide);
     }
+    const byline = document.createElement('span');
+    byline.className = 'comment-byline';
+    byline.append(author);
+    if (item.professor) {
+      const role = document.createElement('span');
+      role.className = 'comment-teacher';
+      role.textContent = 'Professor';
+      byline.append(role);
+    }
+    if (parent) {
+      const target = document.createElement('small');
+      target.textContent = `Em resposta a ${authorName(parent)}`;
+      byline.append(target);
+    }
+    footer.append(byline);
     return li;
   };
   const render = () => {
@@ -175,7 +188,6 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     for (const item of comments) {
       if (item.resposta_a || item.oculto) continue;
       const li = card(item);
-      li.className = 'portal-item comment-card';
       const pending = [...(replies.get(item.id) || [])].reverse();
       const descendants = [];
       while (pending.length) {

@@ -43,19 +43,19 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
     const panel = mountLessonComments({ root, api });
     await panel.open({ id: 'v', titulo: 'Aula 1' });
     const content = () => list.children[0].children[1];
-    const thread = () => content().children[3];
+    const thread = () => content().children[2];
     const replies = () => thread().children[1].children;
     assert.equal(list.children[0].children[0].textContent, 'A');
-    await content().children[2].fire('click');
+    await content().children[1].children[0].fire('click');
     assert.equal(nodes['[data-comment-reply]'].textContent, 'Respondendo a Ana');
     input.value = ' Resposta ';
     await form.fire('submit');
     assert.deepEqual(requests, [['v', 'Resposta', 'q']]);
     assert.equal(thread().open, false);
-    assert.equal(replies()[0].children[1].children[0].textContent, 'Professor');
+    assert.deepEqual(replies()[0].children[1].children[1].children[1].children.slice(0, 2).map(node => node.textContent), ['Gabriel Piovesana', 'Professor']);
     for (const text of ['Complemento', 'Mais uma dúvida']) {
       thread().open = true;
-      await replies().at(-1).children[1].children.at(-1).fire('click');
+      await replies().at(-1).children[1].children[1].children[0].fire('click');
       input.value = text;
       await form.fire('submit');
     }
