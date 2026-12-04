@@ -367,7 +367,10 @@ try {
   for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));
   $('#back-categories').addEventListener('click', () => navigate(subject));
-  $('#back-topic').addEventListener('click', () => navigate(subject, topic));
+  $('#back-topic').addEventListener('click', () => {
+    expandedTopic = topic;
+    navigate(subject);
+  });
   if (new URL(location.href).searchParams.get('senha') === 'atualizada') {
     history.replaceState(null, '', location.pathname);
     setLogoutPending(true);
