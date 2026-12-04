@@ -1,6 +1,7 @@
 import { commentTable, renderCommentText } from './comment-format.mjs?v=20261203-editor';
+import { prepareCommentImage } from './comment-image.mjs';
 
-export function mountLessonComments({ root, api }) {
+export function mountLessonComments({ root, api, moderate = false, onModerate = () => {} }) {
   root.replaceChildren(document.querySelector('#lesson-comments-template').content.cloneNode(true));
   const list = root.querySelector('[data-comment-list]');
   const form = root.querySelector('form');
@@ -120,6 +121,29 @@ export function mountLessonComments({ root, api }) {
     button.textContent = 'Responder';
     button.addEventListener('click', () => { setReply(item); input.focus(); });
     li.append(button);
+    if (moderate) {
+      const hide = document.createElement('button');
+      hide.type = 'button';
+      hide.textContent = 'Ocultar';
+      hide.addEventListener('click', async () => {
+        const turn = revision;
+        hide.disabled = true;
+        try {
+          await api.setCommentHidden(item.id, true);
+          if (turn !== revision) return;
+          item.oculto = true;
+          if (reply) setReply();
+          render();
+          status.textContent = 'Comentário e respostas ocultados.';
+          onModerate();
+        } catch {
+          if (turn === revision) status.textContent = 'Não foi possível ocultar o comentário.';
+        } finally {
+          hide.disabled = false;
+        }
+      });
+      li.append(hide);
+    }
     return li;
   };
   const render = () => {
@@ -132,13 +156,14 @@ export function mountLessonComments({ root, api }) {
       replies.get(item.resposta_a).push(item);
     }
     for (const item of comments) {
-      if (item.resposta_a) continue;
+      if (item.resposta_a || item.oculto) continue;
       const li = card(item);
       li.className = 'portal-item';
       const pending = [...(replies.get(item.id) || [])].reverse();
       const descendants = [];
       while (pending.length) {
         const child = pending.pop();
+        if (child.oculto) continue;
         descendants.push(card(child, byId.get(child.resposta_a)));
         pending.push(...[...(replies.get(child.id) || [])].reverse());
       }
@@ -183,15 +208,22 @@ export function mountLessonComments({ root, api }) {
     if (!lesson || !text || submit.disabled) return;
     const turn = revision;
     const file = imageInput?.files[0];
-    if (file && (file.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
-      status.textContent = 'Use uma imagem PNG, JPEG ou WebP de até 5 MB.';
-      return;
-    }
     submit.disabled = true;
     try {
       const lessonId = lesson.id;
       const parentId = reply?.id || null;
-      const image = file && (uploaded?.file === file ? uploaded.path : await api.uploadCommentImage(lessonId, file));
+      let image = uploaded?.file === file ? uploaded?.path : undefined;
+      if (file && !image) {
+        status.textContent = 'Preparando imagem…';
+        let prepared;
+        try { prepared = await prepareCommentImage(file); }
+        catch (error) {
+          if (turn === revision) status.textContent = error.message;
+          return;
+        }
+        if (turn !== revision) return;
+        image = await api.uploadCommentImage(lessonId, prepared);
+      }
       if (turn !== revision) return;
       if (file) uploaded = { file, path: image };
       const args = [lessonId, text, parentId];

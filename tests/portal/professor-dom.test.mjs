@@ -123,7 +123,9 @@ test('cancelar exclusão preserva aluno; confirmar chama exclusão completa', as
   const { $, panel, api } = fixture(); await panel.open(); const deleted = [];
   api.deleteStudent = async id => deleted.push(id);
   globalThis.confirm = () => false;
-  const button = $('#teacher-students').children[0].children.find(n => n.textContent === 'Excluir aluno');
+  const menu = $('#teacher-students').querySelectorAll('*').find(n => n.tag === 'details');
+  assert.ok(!menu.open);
+  const button = menu.children.find(n => n.textContent === 'Excluir aluno');
   assert.ok(button); await button.fire('click'); await settle(); assert.deepEqual(deleted, []);
   globalThis.confirm = () => true;
   await button.fire('click'); await settle(); assert.deepEqual(deleted, ['a']);
@@ -180,7 +182,7 @@ test('exclusão com falha mantém aluno e rascunho', async () => {
   const { $, panel, api, messages } = fixture(); await panel.open(); globalThis.confirm = () => true;
   api.deleteStudent = async () => {throw Error('Não foi possível excluir');};
   $('#teacher-material-title').value = 'Rascunho';
-  await $('#teacher-students').children[0].children.find(n => n.textContent === 'Excluir aluno').fire('click'); await settle();
+  await $('#teacher-students').querySelectorAll('*').find(n => n.textContent === 'Excluir aluno').fire('click'); await settle();
   assert.equal($('#teacher-students').children.length, 1); assert.equal($('#teacher-material-title').value, 'Rascunho');
   assert.match(messages.at(-1), /Não foi possível excluir/);
 });

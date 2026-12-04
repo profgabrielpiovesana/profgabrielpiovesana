@@ -248,6 +248,11 @@ body:has(#student-view:not([hidden])) .skip:focus { color: var(--dark); }
 #teacher-alunos > .teacher-form-panel { margin-bottom: 1rem; }
 #teacher-students { gap: 0; }
 #teacher-students .portal-item { padding-block: .65rem; }
+.student-options { display: inline-block; vertical-align: middle; margin-inline-start: .5rem; }
+.student-options summary { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: .5rem; list-style: none; cursor: pointer; }
+.student-options summary::-webkit-details-marker { display: none; }
+.student-options[open] { display: block; margin: .5rem 0 0; }
+.student-options[open] summary { width: fit-content; }
 @media (max-width: 800px) {
   .lesson-layout { grid-template-columns: minmax(0, 1fr); }
   .lesson-sidebar { max-height: 14rem; }

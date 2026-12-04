@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261204-progresso">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261204-lote2">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -172,6 +172,11 @@
         <summary>Videoaulas cadastradas</summary>
         <div id="catalog-lessons"></div>
       </details>
+      <details id="teacher-hidden-comments">
+        <summary>Comentários ocultos</summary>
+        <p id="teacher-hidden-status" role="status"></p>
+        <ul class="portal-list" id="teacher-hidden-list"></ul>
+      </details>
       <section class="lesson-comments" data-lesson-comments hidden></section>
     </section>
     <section id="teacher-pdfs" aria-labelledby="teacher-materials-title" hidden>
@@ -234,6 +239,7 @@
       </details>
       <label class="comment-image-picker"><span>Anexar imagem</span><input data-comment-image class="portal-sr-only" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <span data-comment-image-name aria-live="polite"></span>
+      <small>A imagem fica visível para quem tem acesso a esta aula.</small>
     </div>
     <textarea rows="3" maxlength="2000" required></textarea>
     <details class="comment-preview"><summary>Prévia da mensagem</summary><div data-comment-preview></div></details>
@@ -245,4 +251,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-progresso"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-lote2"></script></body></html>

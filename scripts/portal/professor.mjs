@@ -143,7 +143,19 @@ export function mountProfessorPanel({ root, api, message }) {
         if (busy || !globalThis.confirm(`Excluir definitivamente ${student.nome} (${student.email})? A conta de login, a matrícula e os acessos serão removidos. Os PDFs serão preservados. Esta ação não pode ser desfeita.`)) return;
         run(async () => { await api.deleteStudent(student.user_id); return 'Aluno e conta de login excluídos.'; });
       });
-      li.append(remove);
+      const options = document.createElement('details');
+      options.className = 'student-options';
+      const summary = document.createElement('summary');
+      summary.textContent = '⋯';
+      summary.setAttribute('aria-label', `Mais opções de ${student.nome}`);
+      options.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !options.open) return;
+        event.preventDefault();
+        options.open = false;
+        summary.focus();
+      });
+      options.append(summary, remove);
+      li.append(options);
       studentList.append(li);
     }
   };

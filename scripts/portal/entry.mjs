@@ -1,11 +1,11 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-polimento';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-lote2';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261203-editor';
+import { createPortalApi } from './api.mjs?v=20261204-lote2';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
-import { mountProfessorPanel } from './professor.mjs?v=20261203-abas';
+import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
 const $ = selector => document.querySelector(selector);
 const loginView = $('#login-view');
@@ -140,10 +140,16 @@ try {
     $('#library-title').textContent = categories[category] || (topic ? topicLabel : subjects[subject]) || 'Seus materiais';
     $('#library-description').textContent = inTopics ? (topics.length ? 'Escolha um tema.' : 'Ainda não há materiais nesta disciplina.') : '';
     for (const id of ['matematica', 'fisica']) {
-      const pdfs = filterMaterials(general, { subject: id }).length;
       const videos = catalogTopics.filter(row => row.disciplina === id).reduce((count, row) => count + row.aulas_portal.length, 0);
-      $('#count-' + id).textContent = `${pdfs} ${pdfs === 1 ? 'PDF' : 'PDFs'} · ${videos} ${videos === 1 ? 'videoaula' : 'videoaulas'}`;
-      $('#subject-' + id).setAttribute('data-empty', String(!pdfs && !videos));
+      const files = filterMaterials(general, { subject: id });
+      const lists = files.filter(file => file.type === 'lista').length;
+      const pdfs = files.length - lists;
+      $('#count-' + id).textContent = [
+        pdfs > 0 && `${pdfs} ${pdfs === 1 ? 'PDF' : 'PDFs'}`,
+        lists > 0 && `${lists} ${lists === 1 ? 'lista' : 'listas'}`,
+        videos > 0 && `${videos} ${videos === 1 ? 'videoaula' : 'videoaulas'}`,
+      ].filter(Boolean).join(' · ') || 'Sem conteúdo ainda';
+      $('#subject-' + id).setAttribute('data-empty', String(!files.length && !videos));
     }
     $('#count-individual').textContent = countLabel(personal.length);
     $('#subject-outros').hidden = !general.some(item => !item.subject);
@@ -175,10 +181,10 @@ try {
         name.append(topicName);
         const totalVideos = item.aulas_portal.length;
         const completed = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
-        if (totalVideos) {
+        if (totalVideos || !disciplineFiles.some(file => (file.topic || '') === item.nome)) {
           const progress = document.createElement('span');
           progress.className = 'topic-progress-label';
-          progress.textContent = `${completed}/${totalVideos} concluídos`;
+          progress.textContent = totalVideos ? `${completed}/${totalVideos} concluídos` : 'Sem conteúdo ainda';
           name.append(progress);
         }
         const cards = document.createElement('div');

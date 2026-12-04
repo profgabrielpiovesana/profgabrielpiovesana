@@ -1,4 +1,4 @@
-import { mountLessonComments } from './comments.mjs?v=20261204-polimento';
+import { mountLessonComments } from './comments.mjs?v=20261204-lote2';
 import { getYouTubeId, playLesson } from './videos.mjs';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
@@ -15,7 +15,50 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const subject = $('#catalog-subject');
   const unit = $('#catalog-unit');
   const topic = $('#catalog-lesson-topic');
-  const comments = mountLessonComments({ root: $('[data-lesson-comments]'), api });
+  const moderation = $('#teacher-hidden-comments');
+  const hiddenList = $('#teacher-hidden-list');
+  const hiddenStatus = $('#teacher-hidden-status');
+  let moderationRevision = 0;
+  const refreshModeration = async () => {
+    if (!moderation.open) return;
+    const turn = ++moderationRevision;
+    hiddenStatus.textContent = 'Carregando…';
+    try {
+      const hidden = await api.listHiddenComments();
+      if (turn !== moderationRevision) return;
+      hiddenStatus.textContent = hidden.length ? '' : 'Nenhum comentário oculto nas aulas publicadas.';
+      hiddenList.replaceChildren();
+      for (const item of hidden) {
+        const row = document.createElement('li');
+        row.className = 'portal-item';
+        const title = document.createElement('strong');
+        const lesson = currentTopics.flatMap(topic => topic.aulas_portal).find(lesson => lesson.id === item.aula_id);
+        title.textContent = `${item.autor_nome} · ${lesson?.titulo || 'Videoaula'}`;
+        const text = document.createElement('p');
+        text.textContent = item.texto;
+        const restore = document.createElement('button');
+        restore.type = 'button';
+        restore.textContent = 'Restaurar';
+        restore.addEventListener('click', async () => {
+          restore.disabled = true;
+          try {
+            await api.setCommentHidden(item.id, false);
+            if (turn !== moderationRevision) return;
+            if (commentingOn === item.aula_id && lesson) await comments.open(lesson);
+            await refreshModeration();
+          } catch {
+            if (turn === moderationRevision) hiddenStatus.textContent = 'Não foi possível restaurar o comentário.';
+          } finally { restore.disabled = false; }
+        });
+        row.append(title, text, restore);
+        hiddenList.append(row);
+      }
+    } catch {
+      if (turn === moderationRevision) hiddenStatus.textContent = 'Não foi possível carregar os comentários ocultos.';
+    }
+  };
+  moderation.addEventListener('toggle', refreshModeration);
+  const comments = mountLessonComments({ root: $('[data-lesson-comments]'), api, moderate: true, onModerate: refreshModeration });
   let commentingOn;
   let currentTopics = [];
   const orderSubject = $('#catalog-order-subject');
@@ -296,6 +339,10 @@ export function mountCatalogEditor({ root, api, onTopics }) {
       await comments.open(lesson, true, commentId);
     },
     clear() {
+      moderationRevision++;
+      moderation.open = false;
+      hiddenList.replaceChildren();
+      hiddenStatus.textContent = '';
       revision++;
       busy = false;
       $('#teacher-catalog').removeAttribute('aria-busy');
