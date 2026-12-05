@@ -307,6 +307,11 @@ export function mountCatalogEditor({ root, api, onTopics }) {
       status.textContent = 'Selecione um tema, informe o nome da aula e cole o link de um vídeo do YouTube.';
       return;
     }
+    const existing = currentTopics.find(row => row.id === tema_id)?.aulas_portal.find(lesson => lesson.youtube_id === youtube_id);
+    if (existing) {
+      status.textContent = `Este vídeo já está no tema como “${existing.titulo}” (${existing.publicado ? 'publicado' : 'rascunho'}). Confira o link ou edite a aula existente.`;
+      return;
+    }
     const turn = revision;
     void run(async () => {
       await api.createLesson({ titulo, youtube_id, tema_id });

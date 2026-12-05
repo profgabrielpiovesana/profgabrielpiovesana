@@ -109,7 +109,11 @@ export function createPortalApi(client) {
       return unwrap(await client.from('temas_portal').insert(fields).select('id,nome').single());
     },
     async createLesson(fields) {
-      return unwrap(await client.from('aulas_portal').insert(fields).select('id').single());
+      const result = await client.from('aulas_portal').insert(fields).select('id').single();
+      if (result.error?.code === '23505') {
+        throw new Error('Este vídeo já está cadastrado neste tema. Reabra o painel para atualizar a lista de videoaulas.');
+      }
+      return unwrap(result);
     },
     async renameLesson(id, title) {
       return unwrap(await client.from('aulas_portal').update({ titulo: title }).eq('id', id).select('id').single());

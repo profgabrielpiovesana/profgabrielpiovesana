@@ -1,9 +1,9 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-polir';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261204-video-duplicado';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261204-avatares';
+import { createPortalApi } from './api.mjs?v=20261204-video-duplicado';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';

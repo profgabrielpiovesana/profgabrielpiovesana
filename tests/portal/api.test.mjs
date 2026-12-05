@@ -68,3 +68,18 @@ test('portal sessions use tab storage while invitation and recovery links stay o
     else delete globalThis.sessionStorage;
   }
 });
+
+test('cadastro de aula explica quando o mesmo vídeo já está no tema', async () => {
+  const fields = { tema_id: 'tema', youtube_id: '4tWgAkhoHdw', titulo: 'Exemplo 2' };
+  const api = createPortalApi({
+    from(table) {
+      assert.equal(table, 'aulas_portal');
+      return {
+        insert(value) { assert.deepEqual(value, fields); return this; },
+        select() { return this; },
+        async single() { return { error: { code: '23505' } }; },
+      };
+    },
+  });
+  await assert.rejects(api.createLesson(fields), /vídeo já está cadastrado neste tema/);
+});
