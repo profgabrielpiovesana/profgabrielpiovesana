@@ -286,7 +286,8 @@ html[data-theme="dark"] #student-view progress::-moz-progress-bar { background: 
 }
 #lesson-choices button[aria-pressed="true"] { background: var(--student-hover); }
 #lesson-choices button[data-completed="true"]::before { background: var(--student-accent); color: var(--paper); }
-#lesson-player iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
+/* Reserve the same space before YouTube replaces the placeholder with its iframe. */
+#lesson-player > :is(div, iframe) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
 #teacher-catalog details { margin: .65rem 0; border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }
 #teacher-catalog summary { cursor: pointer; font-weight: 700; }
 #teacher-catalog form { margin-top: .7rem; }
