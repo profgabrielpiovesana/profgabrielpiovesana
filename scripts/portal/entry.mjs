@@ -8,6 +8,49 @@ import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
+const studyPhrases = [
+  [
+    'Um passo de cada vez, uma ideia de cada vez.',
+    'O que você entendeu hoje ajuda na próxima aula.',
+  ],
+  [
+    'Uma dúvida da última aula é um bom ponto de partida.',
+    'Uma boa pergunta já é parte da resposta.',
+  ],
+  [
+    'Hoje é um bom dia para retomar de onde você parou.',
+    'Voltar a um assunto também faz parte de aprender.',
+  ],
+  [
+    'Escolha um exercício e veja até onde você consegue ir.',
+    'Cada tentativa mostra um pouco mais do caminho.',
+  ],
+  [
+    'Comece por um assunto que você quer entender melhor.',
+    'Quando uma ideia faz sentido, fica mais fácil lembrar dela.',
+  ],
+  [
+    'Se a questão parecer grande, comece pelo que você já sabe.',
+    'Um problema fica mais claro quando você divide em partes.',
+  ],
+  [
+    'Pegue o caderno e anote o que chamar sua atenção.',
+    'Escrever com suas palavras ajuda a organizar o raciocínio.',
+  ],
+  [
+    'Aquela questão que ficou pela metade merece mais uma olhada.',
+    'Refazer um exercício ajuda a enxergar o que passou batido.',
+  ],
+  [
+    'Tente ligar a ideia de hoje a algo que você já conhece.',
+    'A Física e a Matemática aparecem em mais lugares do que a gente imagina.',
+  ],
+  [
+    'Se uma resposta te surpreender, descubra de onde ela veio.',
+    'Explicar por que a resposta funciona é parte de resolver a questão.',
+  ],
+];
+
 const $ = selector => document.querySelector(selector);
 const loginView = $('#login-view');
 const studentView = $('#student-view');
@@ -88,6 +131,23 @@ try {
   let authBusy = false;
   const logoutKey = 'portal-prof-gabriel:logout';
   let studentActive = false;
+  const studyPhraseKey = 'portal-prof-gabriel:study-phrase';
+  let studyPhraseIndex = -1;
+  try {
+    const saved = Number.parseInt(globalThis.sessionStorage.getItem(studyPhraseKey), 10);
+    if (studyPhrases[saved]) studyPhraseIndex = saved;
+  } catch { /* session storage is optional */ }
+  const showStudyPhrases = freshLogin => {
+    if (freshLogin || studyPhraseIndex < 0) {
+      const choices = studyPhrases.map((_, index) => index).filter(index => index !== studyPhraseIndex);
+      studyPhraseIndex = choices[Math.floor(Math.random() * choices.length)];
+      try { globalThis.sessionStorage.setItem(studyPhraseKey, String(studyPhraseIndex)); }
+      catch { /* session storage is optional */ }
+    }
+    const [greeting, footer] = studyPhrases[studyPhraseIndex];
+    $('#student-greeting-phrase').textContent = greeting + ' Vamos estudar?';
+    $('#student-footer-phrase').textContent = footer;
+  };
   const setLogoutPending = pending => {
     try {
       if (pending) globalThis.sessionStorage.setItem(logoutKey, '1');
@@ -289,7 +349,7 @@ try {
       li.append(type, title, date, description, actions); list.append(li);
     }
   };
-  const showAccess = async (access, restore = null) => {
+  const showAccess = async (access, { restore, freshLogin } = {}) => {
     library.clear(); resetNavigation();
     if (access.status === 'professor') {
       show('teacher');
@@ -312,6 +372,7 @@ try {
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
     studentActive = true;
+    showStudyPhrases(freshLogin);
     show('student');
     if (restore) restoreNavigation(restore);
     else {
@@ -337,7 +398,7 @@ try {
       if (result.status === 'invalid') feedback.textContent = 'E-mail ou senha inválidos.';
       else {
         if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
-        await showAccess(result);
+        await showAccess(result, { freshLogin: true });
         feedback.textContent = loginView.hidden ? '' : status.textContent;
         if (!loginView.hidden) message('');
       }
@@ -599,7 +660,7 @@ try {
     try {
       const access = await auth.refresh();
       if (access.status === 'expired') show('login');
-      else await showAccess(access, savedNavigation);
+      else await showAccess(access, { restore: savedNavigation });
     } finally {
       authBusy = false;
     }

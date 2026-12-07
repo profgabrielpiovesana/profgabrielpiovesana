@@ -89,7 +89,7 @@
   <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
     <div class="student-welcome">
       <button id="shortcut-toggle" type="button" aria-label="Atalhos da biblioteca" aria-expanded="false" aria-controls="library-shortcut-card" hidden><span aria-hidden="true">☰</span></button>
-      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p>Um passo de cada vez, uma ideia de cada vez. Vamos estudar?</p></div>
+      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p id="student-greeting-phrase"></p></div>
     </div>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
@@ -173,7 +173,7 @@
         <div id="lesson-directory-topics"></div>
       </div>
     </dialog>
-    <p class="student-footer">Aprender é construir, uma ideia de cada vez.</p>
+    <p id="student-footer-phrase" class="student-footer"></p>
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
     <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div></div>
@@ -323,4 +323,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261204-video-duplicado"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261207-frases-login"></script></body></html>

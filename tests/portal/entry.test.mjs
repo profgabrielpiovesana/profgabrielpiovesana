@@ -109,7 +109,7 @@ test('logout clears and cancels a pending download even while library is busy', 
 });
 
 
-async function navigationFixture(items, topics = [], restored = null, localStorage) {
+async function navigationFixture(items, topics = [], restored = null, localStorage, sessionStorage) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const { createAlunoController } = await import('../../scripts/portal/aluno.mjs');
   const nodes = new Map();
@@ -120,6 +120,7 @@ async function navigationFixture(items, topics = [], restored = null, localStora
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browser,
     localStorage,
+    sessionStorage,
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
     mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
@@ -129,6 +130,29 @@ async function navigationFixture(items, topics = [], restored = null, localStora
   if (!restored) await get('#login-form').fire('submit');
   return { get, logout, browser };
 }
+test('sorteia um novo par a cada login e mantém as frases ao recarregar', async () => {
+  const store = new Map();
+  const sessionStorage = {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: key => store.delete(key),
+  };
+  const original = await navigationFixture([], [], null, undefined, sessionStorage);
+  const phrases = ({ get }) => [get('#student-greeting-phrase').textContent, get('#student-footer-phrase').textContent];
+  const first = phrases(original);
+  assert.match(first[0], /^[^?]+ Vamos estudar\?$/);
+  assert.ok(first[1]);
+
+  const reloaded = await navigationFixture([], [], original.browser.history.state, undefined, sessionStorage);
+  assert.deepEqual(phrases(reloaded), first);
+
+  await reloaded.logout.fire('click');
+  await reloaded.get('#login-form').fire('submit');
+  const next = phrases(reloaded);
+  assert.notEqual(next[0], first[0]);
+  assert.notEqual(next[1], first[1]);
+});
+
 const navigationItems = [
   { id: 'm', subject: 'matematica', type: 'lista', title: 'Revisão', date: '2026-10-26', createdAt: '2026-10-26' },
   { id: 'f', subject: 'fisica', type: 'aula', title: 'Revisão', date: '2026-10-26', createdAt: '2026-10-26' },
