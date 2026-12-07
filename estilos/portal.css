@@ -507,3 +507,81 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 #lesson-directory-topics li button:hover:not(:disabled) { background: var(--student-hover); }
 #lesson-directory-topics li button:disabled { cursor: default; }
 #lesson-directory-topics .lesson-directory-status[aria-pressed="true"] { color: var(--student-accent); font-weight: 800; }
+
+#student-tour-invite {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+}
+#student-tour-invite p { margin: 0; }
+#student-tour {
+  position: fixed;
+  z-index: 100;
+  top: var(--tour-top);
+  left: var(--tour-left);
+  width: min(23rem, calc(100vw - 24px));
+  padding: 1rem;
+  border: 1px solid var(--student-border);
+  border-radius: .85rem;
+  background: var(--student-panel);
+  color: var(--student-text);
+  box-shadow: 0 .6rem 1.8rem #0005;
+}
+#student-tour h2 {
+  margin: .2rem 0 .35rem;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+#student-tour p { margin: 0; }
+#student-tour [data-tour-step] { color: var(--student-muted); font-size: .85rem; }
+#student-tour [data-tour-description] { line-height: 1.4; }
+.student-tour-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .55rem;
+}
+.student-tour-actions button, #student-tour-invite button { min-height: 44px; }
+.student-tour-actions .btn { padding: .4rem .6rem; }
+.student-tour-actions [data-tour-skip] { margin-right: auto; }
+.student-tour-actions .text-button, #student-tour-invite .text-button { color: var(--student-accent); }
+.student-tour-actions button:disabled { opacity: .5; cursor: default; }
+.student-tour-highlight {
+  outline: 3px solid var(--student-accent) !important;
+  outline-offset: 3px;
+}
+#student-tour[data-placement="below"]::before,
+#student-tour[data-placement="above"]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--tour-arrow) - 7px);
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border: solid var(--student-border);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+  top: -8px;
+}
+#student-tour[data-placement="above"]::before {
+  top: auto;
+  bottom: -8px;
+  transform: rotate(225deg);
+}
+#student-tour[data-placement="dock"] {
+  inset: auto 12px max(12px, env(safe-area-inset-bottom));
+  margin-inline: auto;
+}
+@media (max-width: 700px) {
+  #student-tour {
+    inset: auto 12px max(12px, env(safe-area-inset-bottom));
+    width: auto;
+  }
+  #student-tour::before { display: none; }
+  .student-tour-highlight { scroll-margin-bottom: 12rem; }
+}

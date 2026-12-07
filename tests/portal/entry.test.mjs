@@ -10,6 +10,7 @@ const documentElement = { classList: { remove() {} } };
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const mountNotifications = () => ({ show() {} });
 const mountStudentProfile = () => undefined;
+const mountStudentTour = () => ({ clear() {}, offer() {}, stop() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 function browserHistory(initialState = null) {
   let onPopState;
@@ -30,7 +31,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -60,7 +61,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
+    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
@@ -123,7 +124,7 @@ async function navigationFixture(items, topics = [], restored = null, localStora
     sessionStorage,
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
+    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }), logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
@@ -350,7 +351,7 @@ test('startup keeps the login covered until a stored session is restored or expi
     let refreshCalls = 0;
     const startup = runInNewContext(`(async () => { ${source} })()`, {
       ...browserHistory(), document, location, sessionStorage, URL,
-      mountStudentProfile, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
+      mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
       getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
       createAuthController: () => ({
         async refresh() {

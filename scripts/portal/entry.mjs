@@ -5,6 +5,7 @@ import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261204-video-duplicado';
 import { createAuthController } from './auth.mjs';
+import { mountStudentTour } from './tour.mjs?v=20261207-tour';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
@@ -77,6 +78,7 @@ const show = view => {
   account.hidden = view === 'login';
   account.open = false;
   $('[data-open-profile]').hidden = view !== 'student';
+  $('#student-tour-replay').hidden = view !== 'student';
   notifications?.show(view === 'student' || view === 'teacher');
 };
 const message = text => { status.textContent = text; if (text) status.focus(); };
@@ -165,6 +167,7 @@ try {
   const categories = { lista: 'Listas', aula: 'Materiais de aula', videos: 'Vídeos' };
   const countLabel = count => `${count} ${count === 1 ? 'material' : 'materiais'}`;
   const resetNavigation = () => {
+    tour.clear();
     profile?.clear();
     studentId = undefined;
     closeShortcuts();
@@ -261,6 +264,7 @@ try {
         }
         const details = document.createElement('details');
         details.className = 'topic-row';
+        details.setAttribute('data-topic', item.nome);
         details.open = expandedTopic === item.nome;
         details.addEventListener('toggle', () => {
           if (details.open) expandedTopic = item.nome;
@@ -380,6 +384,7 @@ try {
       render();
     }
     message(catalogResult.failed ? 'Não foi possível carregar as videoaulas. Os PDFs continuam disponíveis.' : '');
+    tour.offer(studentId);
     if (!catalogResult.failed) $('#student-title').focus();
   };
   $('#login-form').addEventListener('submit', async event => {
@@ -596,6 +601,7 @@ try {
   const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
     closeShortcuts();
+    if (record) tour.stop();
     if (record) history.pushState({ portal: { subject: nextSubject, topic: nextTopic, category: nextCategory } }, '');
     stopLessons?.(); stopLessons = undefined;
     if (subject !== nextSubject) expandedTopic = undefined;
@@ -640,7 +646,18 @@ try {
     const hasVideos = catalogTopics.some(item => item.disciplina === nextSubject && item.nome === nextTopic && item.aulas_portal.length);
     navigate(nextSubject, exists ? nextTopic : null, (exists || nextTopic === '') && (category !== 'videos' || hasVideos) ? category : '', false);
   };
-  globalThis.addEventListener('popstate', event => restoreNavigation(event.state?.portal));
+  const tour = mountStudentTour({
+    root: studentView,
+    document,
+    restore: () => restoreNavigation(history.state?.portal),
+    navigate: (discipline, name, section, lessonId) =>
+      navigate(discipline, name, section, false, lessonId ? { aula_id: lessonId } : undefined),
+    getTopics: () => catalogTopics,
+  });
+  globalThis.addEventListener('popstate', event => {
+    tour.stop();
+    restoreNavigation(event.state?.portal);
+  });
   for (const id of Object.keys(subjects)) $('#subject-' + id).addEventListener('click', () => navigate(id));
   for (const id of ['lista', 'aula']) $('#category-' + id).addEventListener('click', () => navigate(subject, topic, id));
   $('#back-subjects').addEventListener('click', () => navigate(''));

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261204-lista-dialogo">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261207-tour">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -41,6 +41,7 @@
     <summary aria-label="Menu da conta" title="Menu da conta"><img alt="" width="26" height="26" hidden><span data-account-fallback aria-hidden="true">Conta</span></summary>
     <div class="portal-account-menu">
         <button type="button" data-open-profile disabled>Meu perfil</button>
+        <button id="student-tour-replay" type="button" hidden>Ver tour</button>
         <dialog aria-labelledby="profile-title">
           <div class="profile-heading"><h2 id="profile-title">Meu perfil</h2><button type="button" data-close-profile>Fechar</button></div>
           <form>
@@ -89,7 +90,12 @@
   <section class="portal-library" id="student-view" aria-labelledby="student-title" hidden>
     <div class="student-welcome">
       <button id="shortcut-toggle" type="button" aria-label="Atalhos da biblioteca" aria-expanded="false" aria-controls="library-shortcut-card" hidden><span aria-hidden="true">☰</span></button>
-      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p id="student-greeting-phrase"></p></div>
+      <div id="student-greeting"><p class="eyebrow">Seu espaço de estudo</p><h1 id="student-title" tabindex="-1">Olá, <span id="student-name"></span>!</h1><p id="student-greeting-phrase"></p>
+        <div id="student-tour-invite" hidden>
+          <p>Conheça os recursos da Área do Aluno.</p>
+          <button class="btn outline" type="button" data-tour-start>Conhecer o portal</button>
+          <button class="text-button" type="button" data-tour-dismiss>Agora não</button>
+        </div></div>
     </div>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
@@ -173,6 +179,16 @@
         <div id="lesson-directory-topics"></div>
       </div>
     </dialog>
+    <section id="student-tour" aria-labelledby="student-tour-title" hidden>
+      <p data-tour-step></p>
+      <h2 id="student-tour-title" tabindex="-1"></h2>
+      <p data-tour-description></p>
+      <div class="student-tour-actions">
+        <button class="text-button" type="button" data-tour-skip>Pular tour</button>
+        <button class="btn outline" type="button" data-tour-back>Voltar</button>
+        <button class="btn dark" type="button" data-tour-next>Avançar</button>
+      </div>
+    </section>
     <p id="student-footer-phrase" class="student-footer"></p>
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
@@ -323,4 +339,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261207-frases-login"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261207-tour"></script></body></html>
