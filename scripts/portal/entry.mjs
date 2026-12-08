@@ -5,7 +5,7 @@ import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261204-video-duplicado';
 import { createAuthController } from './auth.mjs';
-import { mountStudentTour } from './tour.mjs?v=20261207-tour';
+import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 

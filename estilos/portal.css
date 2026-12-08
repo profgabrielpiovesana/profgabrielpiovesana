@@ -386,6 +386,7 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 [data-open-profile] img { border-radius: 50%; object-fit: cover; }
 #student-profile dialog { width: min(32rem, calc(100% - 2rem)); max-height: 90vh; padding: 1.2rem; border: 1px solid var(--student-border); border-radius: .85rem; background: var(--student-panel); color: var(--student-text); }
 #student-profile dialog::backdrop { background: #0009; }
+#student-profile dialog:has(#student-tour-spotlight)::backdrop { background: transparent; }
 .profile-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 #student-profile form { display: grid; gap: .55rem; }
 #student-profile :is(input, button:not(.btn, .student-logout, .text-button)) { min-height: 44px; border: 1px solid var(--student-border); border-radius: .5rem; background: var(--student-bg); color: var(--student-text); padding: .4rem .6rem; }
@@ -517,6 +518,13 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
   gap: .5rem 1rem;
 }
 #student-tour-invite p { margin: 0; }
+#student-tour-spotlight {
+  position: fixed;
+  z-index: 99;
+  border-radius: .65rem;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / .34);
+  pointer-events: none;
+}
 #student-tour {
   position: fixed;
   z-index: 100;
@@ -578,7 +586,7 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
   inset: auto 12px max(12px, env(safe-area-inset-bottom));
   margin-inline: auto;
 }
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   #student-tour {
     inset: auto 12px max(12px, env(safe-area-inset-bottom));
     width: auto;
