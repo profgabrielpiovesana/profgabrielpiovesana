@@ -111,6 +111,7 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     content.className = 'comment-content';
     li.append(content);
     const author = document.createElement('strong');
+    author.className = 'comment-author';
     author.textContent = authorName(item);
     const body = document.createElement('div');
     body.className = 'comment-text';

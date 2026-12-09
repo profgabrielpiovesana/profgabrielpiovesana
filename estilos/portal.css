@@ -328,7 +328,13 @@ html[data-theme="dark"] #student-view progress::-moz-progress-bar { background: 
 .comment-text p:first-child { margin-top: 0; }
 .comment-footer, .comment-byline { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; }
 .comment-byline { margin-inline-start: auto; font-size: .85rem; }
-.comment-byline .comment-teacher { border: 1px solid var(--line); border-radius: .4rem; padding-inline: .35rem; }
+.comment-byline :is(.comment-author, .comment-teacher) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--student-border, var(--line));
+  border-radius: 999px;
+  padding: .1rem .5rem;
+}
 .comment-footer button { min-height: 44px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding-inline: .35rem; }
 .comment-footer button:hover { text-decoration: underline; }
 .comment-thread > summary { cursor: pointer; width: fit-content; padding: .35rem 0; color: inherit; font-size: .875rem; }

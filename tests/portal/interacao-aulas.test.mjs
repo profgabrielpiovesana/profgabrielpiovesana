@@ -51,6 +51,7 @@ test('respostas encadeadas permanecem na conversa ao editar o próprio comentár
     const thread = () => content().children.find(node => node.tag === 'details');
     const replies = () => thread().children[1].children;
     assert.equal(list.children[0].children[0].textContent, 'A');
+    assert.equal(content().children[1].children[1].children[0].className, 'comment-author');
     await content().children[1].children[0].fire('click');
     assert.equal(nodes['[data-comment-reply]'].textContent, 'Respondendo a Ana');
     input.value = ' Resposta ';
