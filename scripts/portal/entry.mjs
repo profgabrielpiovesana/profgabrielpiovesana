@@ -1,7 +1,8 @@
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261202-acervo';
+import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs';
+import { createPortalApi } from './api.mjs?v=20261201-edicao-aulas';
 import { createAuthController } from './auth.mjs';
 import { createAlunoController } from './aluno.mjs';
 import { mountProfessorPanel } from './professor.mjs';
@@ -11,10 +12,12 @@ const loginView = $('#login-view');
 const studentView = $('#student-view');
 const teacherView = $('#teacher-view');
 const status = $('#portal-status');
+let notifications;
 const show = view => {
   loginView.hidden = view !== 'login';
   studentView.hidden = view !== 'student';
   teacherView.hidden = view !== 'teacher';
+  notifications?.show(view === 'student' || view === 'teacher');
 };
 const message = text => { status.textContent = text; if (text) status.focus(); };
 
@@ -26,6 +29,28 @@ try {
   const library = createAlunoController({ api });
   const teacher = mountProfessorPanel({ root: teacherView, api, message });
   const catalog = mountCatalogEditor({ root: teacherView, api, onTopics: topics => teacher.setTopics(topics) });
+  notifications = mountNotifications({
+    root: $('#portal-notifications'), client,
+    async openTarget(item) {
+      if (!teacherView.hidden) return catalog.openComment(item.aula_id, item.comentario_id);
+      if (item.material_id) {
+        if (!library.items.some(material => material.id === item.material_id)) await library.refresh();
+        if (!studentActive || !library.items.some(material => material.id === item.material_id)) throw new Error('Material indisponível');
+        navigate('individual');
+        document.getElementById('material-' + item.material_id)?.focus();
+        return;
+      }
+      let target = catalogTopics.find(row => row.aulas_portal.some(lesson => lesson.id === item.aula_id));
+      if (!target) {
+        const topics = await api.listTopics();
+        if (!studentActive) throw new Error('Sessão encerrada');
+        catalogTopics = topics;
+        target = topics.find(row => row.aulas_portal.some(lesson => lesson.id === item.aula_id));
+      }
+      if (!target) throw new Error('Aula indisponível');
+      navigate(target.disciplina, target.nome, 'videos', true, item);
+    },
+  });
   let catalogTopics = [];
   let stopLessons;
   let expandedTopic;
@@ -141,7 +166,7 @@ try {
         if (item.aulas_portal.length) {
           const bar = document.createElement('progress');
           bar.max = item.aulas_portal.length;
-          bar.value = item.aulas_portal.filter(lesson => lesson.concluido).length;
+          bar.value = item.aulas_portal.filter(lesson => lesson.concluido || lesson.visto).length;
           bar.setAttribute('aria-label', `Progresso em ${item.nome}`);
           bar.className = 'topic-progress';
           cards.append(bar);
@@ -158,6 +183,8 @@ try {
     $('#filter-empty').hidden = !inFiles || total === 0 || filtered.length > 0;
     for (const item of filtered) {
       const li = document.createElement('li'); li.className = 'portal-item';
+      li.id = 'material-' + item.id;
+      li.tabIndex = -1;
       const type = document.createElement('p'); type.textContent = item.type === 'lista' ? 'Lista' : 'Material de aula';
       const title = document.createElement('h3'); title.textContent = item.title;
       const date = document.createElement('p'); date.textContent = [item.date, individual ? item.topic : ''].filter(Boolean).join(' · ');
@@ -216,15 +243,32 @@ try {
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault(); if (busy || authBusy) return;
     authBusy = true;
-    busy = true; const button = $('#login-form button'); button.disabled = true; message('Verificando acesso...');
-    const result = await auth.login($('#email').value.trim(), $('#password').value);
-    $('#password').value = '';
-    if (result.status === 'invalid') message('E-mail ou senha inválidos.');
-    else {
-      if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
-      await showAccess(result);
+    busy = true;
+    const button = $('#login-form button');
+    const feedback = $('#login-feedback');
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Entrando…';
+    feedback.textContent = 'Verificando acesso…';
+    message('');
+    try {
+      const result = await auth.login($('#email').value.trim(), $('#password').value);
+      if (result.status === 'invalid') feedback.textContent = 'E-mail ou senha inválidos.';
+      else {
+        if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
+        await showAccess(result);
+        feedback.textContent = loginView.hidden ? '' : status.textContent;
+        if (!loginView.hidden) message('');
+      }
+    } catch {
+      feedback.textContent = 'Não foi possível entrar agora. Tente novamente.';
+    } finally {
+      $('#password').value = '';
+      button.textContent = label;
+      button.disabled = false;
+      busy = false;
+      authBusy = false;
     }
-    button.disabled = false; busy = false; authBusy = false;
   });
   $('#recover-toggle').addEventListener('click', () => {
     $('#recover-form').hidden = !$('#recover-form').hidden;
@@ -249,7 +293,7 @@ try {
     message(result.status === 'signed-out' ? 'Você saiu da conta.' : 'Não foi possível sair. Tente sair novamente.');
   });
   $('#material-search').addEventListener('input', render);
-  const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true) => {
+  const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
     if (record) history.pushState({ portal: { subject: nextSubject, topic: nextTopic, category: nextCategory } }, '');
     stopLessons?.(); stopLessons = undefined;
@@ -262,9 +306,12 @@ try {
     render();
     if (category === 'videos') {
       const item = catalogTopics.find(item => item.disciplina === subject && item.nome === topic);
-      stopLessons = renderLessonPanel({ root: $('#library-lessons'), lessons: item?.aulas_portal || [], api });
+      stopLessons = renderLessonPanel({
+        root: $('#library-lessons'), lessons: item?.aulas_portal || [], api,
+        initialLesson: notification?.aula_id, commentId: notification?.comentario_id,
+      });
     }
-    $('#library-title').focus();
+    if (!notification) $('#library-title').focus();
   };
   const restoreNavigation = state => {
     const nextSubject = Object.hasOwn(subjects, state?.subject) ? state.subject : '';

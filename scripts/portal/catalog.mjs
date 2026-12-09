@@ -1,3 +1,4 @@
+import { mountLessonComments } from './comments.mjs?v=20261202-notificacoes';
 import { getYouTubeId, playLesson } from './videos.mjs';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };
@@ -14,6 +15,9 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const subject = $('#catalog-subject');
   const unit = $('#catalog-unit');
   const topic = $('#catalog-lesson-topic');
+  const comments = mountLessonComments({ root: $('[data-lesson-comments]'), api });
+  let commentingOn;
+  let currentTopics = [];
   const orderSubject = $('#catalog-order-subject');
   const orderList = $('#catalog-order-list');
   let available = [];
@@ -78,23 +82,93 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   };
   orderSubject.addEventListener('change', renderOrder);
 
+  const lessonEditor = lesson => {
+    const edit = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Editar título';
+    const form = document.createElement('form');
+    const label = document.createElement('label');
+    label.textContent = 'Nome da aula';
+    const input = document.createElement('input');
+    input.required = true;
+    input.maxLength = 160;
+    input.value = lesson.titulo;
+    label.append(input);
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.textContent = 'Salvar título';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancelar';
+    cancel.addEventListener('click', () => {
+      input.value = lesson.titulo;
+      edit.open = false;
+      summary.focus();
+    });
+    edit.addEventListener('toggle', () => { if (edit.open) input.focus(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const title = input.value.trim();
+      if (!title) {
+        input.focus();
+        status.textContent = 'Informe o nome da aula.';
+        return;
+      }
+      void run(async () => {
+        await api.renameLesson(lesson.id, title);
+        return 'Título atualizado.';
+      });
+    });
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(save, cancel);
+    form.append(label, actions);
+    edit.append(summary, form);
+    return edit;
+  };
   const render = topics => {
+    currentTopics = topics;
     available = topics;
+    if (commentingOn && !topics.some(row => row.aulas_portal.some(lesson => lesson.id === commentingOn && lesson.publicado))) {
+      commentingOn = undefined;
+      comments.clear();
+    }
     renderOrder();
     const selected = topic.value;
     topic.replaceChildren(new Option('Selecione um tema cadastrado', ''));
     const lessons = $('#catalog-lessons');
+    const openGroups = new Set(Array.from(lessons.querySelectorAll('details[open][data-group]'), group => group.getAttribute('data-group')));
     lessons.replaceChildren();
+    const groups = new Map();
+    const group = (parent, key, label) => {
+      if (groups.has(key)) return groups.get(key);
+      const details = document.createElement('details');
+      details.setAttribute('data-group', key);
+      details.open = openGroups.has(key);
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      details.append(summary);
+      parent.append(details);
+      groups.set(key, details);
+      return details;
+    };
     for (const row of topics) {
       const path = [subjects[row.disciplina], row.unidade, row.nome].join(' → ');
       topic.append(new Option(path, row.id));
+      if (!row.aulas_portal.length) continue;
+      const discipline = group(lessons, row.disciplina, subjects[row.disciplina]);
+      const unit = group(discipline, JSON.stringify([row.disciplina, row.unidade]), row.unidade);
+      const topicGroup = group(unit, row.id, row.nome);
+      const topicLessons = document.createElement('ul');
+      topicLessons.className = 'portal-list';
+      topicGroup.append(topicLessons);
       for (const [index, lesson] of row.aulas_portal.entries()) {
         const li = document.createElement('li');
         li.className = 'portal-item';
         const title = document.createElement('strong');
         title.textContent = lesson.titulo;
         const info = document.createElement('p');
-        info.textContent = `${path} · ${lesson.publicado ? 'Liberada' : 'Rascunho'}`;
+        info.textContent = lesson.publicado ? 'Liberada' : 'Rascunho';
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.textContent = lesson.publicado ? 'Retirar do portal' : 'Liberar aula';
@@ -103,11 +177,35 @@ export function mountCatalogEditor({ root, api, onTopics }) {
           return lesson.publicado ? 'Aula retirada.' : 'Aula liberada.';
         }));
         li.append(title, info, toggle);
+        if (lesson.publicado) {
+          const discuss = document.createElement('button');
+          discuss.type = 'button';
+          discuss.textContent = 'Comentários';
+          discuss.setAttribute('aria-label', `Comentários de ${lesson.titulo}`);
+          discuss.addEventListener('click', () => {
+            commentingOn = lesson.id;
+            void comments.open(lesson, true);
+          });
+          li.append(discuss);
+        }
         addMoveButtons(li, row.aulas_portal, index, lesson.titulo, reordered =>
           api.reorderCatalog(reordered.map(item => item.id), { topic: row.id }));
-        lessons.append(li);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Excluir aula';
+        remove.setAttribute('aria-label', `Excluir aula ${lesson.titulo}`);
+        remove.addEventListener('click', () => {
+          if (busy || !globalThis.confirm(`Excluir “${lesson.titulo}” do portal? Os comentários e o progresso dessa aula serão apagados. O vídeo continuará no YouTube.`)) return;
+          void run(async () => {
+            await api.deleteLesson(lesson.id);
+            return 'Aula excluída do portal.';
+          });
+        });
+        li.append(remove, lessonEditor(lesson));
+        topicLessons.append(li);
       }
     }
+    if (!groups.size) lessons.textContent = 'Nenhuma videoaula cadastrada.';
     topic.value = topics.some(row => row.id === selected) ? selected : '';
     button(lessonForm).disabled = topics.length === 0;
     onTopics(topics);
@@ -185,12 +283,26 @@ export function mountCatalogEditor({ root, api, onTopics }) {
         if (turn === revision) status.textContent = 'Não foi possível carregar os temas e as aulas.';
       }
     },
+    async openComment(lessonId, commentId) {
+      let lesson = currentTopics.flatMap(topic => topic.aulas_portal).find(item => item.id === lessonId && item.publicado);
+      if (!lesson) {
+        const turn = revision;
+        await refresh(turn);
+        if (turn !== revision) throw new Error('Sessão encerrada');
+        lesson = currentTopics.flatMap(topic => topic.aulas_portal).find(item => item.id === lessonId && item.publicado);
+      }
+      if (!lesson) throw new Error('Aula indisponível');
+      commentingOn = lessonId;
+      await comments.open(lesson, true, commentId);
+    },
     clear() {
       revision++;
       busy = false;
       $('#teacher-catalog').removeAttribute('aria-busy');
       topicForm.reset();
       lessonForm.reset();
+      commentingOn = undefined;
+      comments.clear();
       status.textContent = '';
       render([]);
       showUnits();
@@ -198,32 +310,69 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   };
 }
 
+const lessonDone = lesson => lesson.concluido || lesson.visto;
+
 export function lessonProgressLabel(lessons) {
-  const completed = lessons.filter(lesson => lesson.concluido).length;
+  const completed = lessons.filter(lessonDone).length;
   return `${completed} de ${lessons.length} vídeos concluídos`;
 }
 
-export function renderLessonPanel({ root, lessons, api }) {
+export function renderLessonPanel({ root, lessons, api, initialLesson, commentId }) {
   const bar = root.querySelector('progress');
   const summary = root.querySelector('#lesson-progress-label');
   const playlist = root.querySelector('#lesson-choices');
   const player = root.querySelector('#lesson-player');
   const status = root.querySelector('#lesson-status');
   const buttons = new Map();
+  const seenButton = root.querySelector('#lesson-seen');
+  const seenStatus = root.querySelector('#lesson-seen-status');
+  const comments = mountLessonComments({ root: root.querySelector('[data-lesson-comments]'), api });
+  const pending = new Set();
+  let active = true;
   let stop;
   let current;
+  const updateSeenButton = () => {
+    const lesson = lessons.find(item => item.id === current);
+    seenButton.hidden = !lesson;
+    if (!lesson) return;
+    seenButton.textContent = lesson.visto ? 'Desfazer marcação' :
+      lesson.concluido ? 'Concluído por reprodução' : 'Marcar como visto';
+    seenButton.disabled = pending.has(lesson.id) || Boolean(lesson.concluido && !lesson.visto);
+  };
+  const toggleSeen = async () => {
+    const lesson = lessons.find(item => item.id === current);
+    if (!lesson || seenButton.disabled) return;
+    const seen = !lesson.visto;
+    pending.add(lesson.id);
+    updateSeenButton();
+    try {
+      await api.setLessonSeen(lesson.id, seen);
+      lesson.visto = seen;
+      if (active && current === lesson.id) seenStatus.textContent = seen ? 'Aula marcada como vista.' : 'Marcação manual desfeita.';
+    } catch {
+      if (active && current === lesson.id) seenStatus.textContent = 'Não foi possível salvar a marcação. Tente novamente.';
+    } finally {
+      pending.delete(lesson.id);
+      if (active) refresh();
+    }
+  };
+  seenButton.addEventListener('click', toggleSeen);
   const refresh = () => {
     bar.max = Math.max(1, lessons.length);
-    bar.value = lessons.filter(lesson => lesson.concluido).length;
+    bar.value = lessons.filter(lessonDone).length;
     summary.textContent = lessonProgressLabel(lessons);
+    updateSeenButton();
     for (const lesson of lessons) {
       const button = buttons.get(lesson.id);
-      button.textContent = lesson.titulo + (lesson.concluido ? ' · Concluído' : '');
+      const done = lessonDone(lesson);
+      button.textContent = lesson.titulo + (done ? ' · Concluído' : '');
+      button.setAttribute('data-completed', String(done));
       button.setAttribute('aria-pressed', String(current === lesson.id));
     }
   };
   playlist.replaceChildren();
   status.textContent = '';
+  seenStatus.textContent = '';
   for (const lesson of lessons) {
     const li = document.createElement('li');
     const button = document.createElement('button');
@@ -234,6 +383,8 @@ export function renderLessonPanel({ root, lessons, api }) {
       stop?.();
       current = lesson.id;
       status.textContent = '';
+      seenStatus.textContent = '';
+      void comments.open(lesson, lesson.id === initialLesson, lesson.id === initialLesson ? commentId : undefined);
       refresh();
       stop = playLesson({
         container: player,
@@ -241,8 +392,8 @@ export function renderLessonPanel({ root, lessons, api }) {
         save: (id, duration, ranges) => api.saveLessonProgress(id, duration, ranges),
         onProgress: done => {
           lesson.concluido = done;
-          if (current === lesson.id) status.textContent = '';
-          refresh();
+          if (active && current === lesson.id) status.textContent = '';
+          if (active) refresh();
         },
         onError: text => { status.textContent = text; },
       });
@@ -252,5 +403,14 @@ export function renderLessonPanel({ root, lessons, api }) {
     playlist.append(li);
   }
   refresh();
-  return () => { current = null; stop?.(); };
+  if (initialLesson) buttons.get(initialLesson)?.click();
+  const sidebar = root.querySelector('.lesson-sidebar');
+  if (sidebar) sidebar.scrollTop = 0;
+  return () => {
+    active = false;
+    current = null;
+    seenButton.removeEventListener('click', toggleSeen);
+    comments.dispose();
+    stop?.();
+  };
 }

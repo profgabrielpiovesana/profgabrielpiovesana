@@ -1,16 +1,26 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css"></head>
+<script src="scripts/tema.js"></script><link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/portal.css?v=20261202-concluidas"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container" aria-label="Navegação principal"><a class="brand" href="index.html"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a href="index.html#materiais">Materiais gratuitos</a><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Modo escuro</button></nav></header>
 <main id="conteudo" class="portal-layout container">
+  <details id="portal-notifications" hidden>
+    <summary aria-label="Notificações">🔔 <span data-unread aria-live="polite"></span></summary>
+    <div class="notification-menu">
+      <button type="button" disabled>Marcar todas como lidas</button>
+      <p role="status"></p>
+      <ul></ul>
+    </div>
+  </details>
   <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
   <section class="portal-panel" id="login-view" aria-labelledby="login-title"><button id="logout-retry" type="button" data-logout hidden>Tentar sair novamente</button>
 <h2 id="login-title">Entrar</h2>
     <form id="login-form"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
       <label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="btn dark" type="submit">Entrar na minha biblioteca</button></form>
+      <button class="btn dark" type="submit">Entrar na minha biblioteca</button>
+      <span id="login-feedback" role="status"></span>
+    </form>
     <button class="text-button" id="recover-toggle" type="button">Esqueci minha senha</button>
     <form id="recover-form" hidden><label for="recover-email">E-mail da conta</label><input id="recover-email" name="email" type="email" autocomplete="email" required>
       <button class="btn" type="submit">Enviar link de recuperação</button></form>
@@ -46,9 +56,18 @@
     <section id="library-lessons" aria-labelledby="library-title" hidden>
       <p id="lesson-progress-label" aria-live="polite"></p>
       <progress aria-labelledby="lesson-progress-label" value="0" max="1"></progress>
-      <ul id="lesson-choices" class="portal-list"></ul>
+      <div class="lesson-layout">
+      <nav class="lesson-sidebar" aria-label="Sequência de videoaulas">
+        <ol id="lesson-choices" class="portal-list" role="list"></ol>
+      </nav>
+      <div class="lesson-content">
       <div id="lesson-player"></div>
+      <button id="lesson-seen" class="btn outline" type="button" hidden>Marcar como visto</button>
+      <p id="lesson-seen-status" role="status"></p>
       <p id="lesson-status" role="status"></p>
+      <section class="lesson-comments" data-lesson-comments hidden></section>
+      </div>
+      </div>
     </section>
     <div id="library-files" hidden>
       <div class="student-search"><label for="material-search">Pesquisar arquivos</label><input id="material-search" type="search" autocomplete="off" placeholder="Título ou descrição do material"></div>
@@ -105,7 +124,11 @@
         <ul id="catalog-order-list" class="portal-list" aria-label="Unidades e temas"></ul>
       </details>
       <p id="catalog-status" role="status"></p>
-      <ul id="catalog-lessons" class="portal-list" aria-label="Videoaulas cadastradas"></ul>
+      <details>
+        <summary>Videoaulas cadastradas</summary>
+        <div id="catalog-lessons"></div>
+      </details>
+      <section class="lesson-comments" data-lesson-comments hidden></section>
     </section>
     <section aria-labelledby="teacher-materials-title"><h3 id="teacher-materials-title">Publicar arquivos</h3>
       <form id="teacher-material-form">
@@ -140,4 +163,17 @@
     </section>
   </section>
   <p id="portal-status" class="portal-status" role="status" aria-live="polite" tabindex="-1"></p>
-</main><script type="module" src="scripts/portal/entry.mjs"></script></body></html>
+<template id="lesson-comments-template">
+  <h3 data-comment-title tabindex="-1"></h3>
+  <ul class="portal-list" data-comment-list></ul>
+  <form hidden>
+    <label>Mensagem <textarea rows="3" maxlength="2000" required></textarea></label>
+    <p data-comment-reply></p>
+    <div class="actions">
+      <button type="submit" class="btn dark">Comentar</button>
+      <button type="button" class="btn outline" data-comment-cancel hidden>Cancelar resposta</button>
+    </div>
+  </form>
+  <p role="status"></p>
+</template>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261203-login"></script></body></html>
