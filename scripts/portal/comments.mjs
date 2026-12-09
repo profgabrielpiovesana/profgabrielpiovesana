@@ -114,7 +114,13 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     author.textContent = authorName(item);
     const body = document.createElement('div');
     body.className = 'comment-text';
-    renderCommentText(body, item.texto);
+    const message = document.createElement('div');
+    body.append(message);
+    const showText = () => {
+      message.replaceChildren();
+      renderCommentText(message, item.texto);
+    };
+    showText();
     if (item.imagem) {
       const image = document.createElement('img');
       image.alt = 'Imagem anexada ao comentário';
@@ -176,6 +182,77 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
       byline.append(target);
     }
     footer.append(byline);
+    const edited = document.createElement('small');
+    edited.textContent = 'Editado';
+    edited.hidden = !item.editado_em;
+    footer.append(edited);
+    if (item.proprio && !item.oculto) {
+      const menu = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = 'Mais opções';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Editar';
+      menu.append(summary, edit);
+      footer.append(menu);
+
+      const editor = document.createElement('form');
+      editor.className = 'comment-edit-form';
+      editor.hidden = true;
+      const draft = document.createElement('textarea');
+      draft.required = true;
+      draft.maxLength = 2000;
+      draft.rows = 4;
+      draft.setAttribute('aria-label', 'Editar texto do comentário');
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.textContent = 'Salvar';
+      const discard = document.createElement('button');
+      discard.type = 'button';
+      discard.textContent = 'Cancelar';
+      editor.append(draft, save, discard);
+      content.append(editor);
+
+      const closeEditor = () => {
+        editor.hidden = true;
+        message.hidden = false;
+        if (summary.isConnected) summary.focus();
+      };
+      edit.addEventListener('click', () => {
+        if (!editor.hidden) { draft.focus(); return; }
+        menu.open = false;
+        draft.value = item.texto;
+        editor.hidden = false;
+        message.hidden = true;
+        draft.focus();
+      });
+      discard.addEventListener('click', closeEditor);
+      editor.addEventListener('submit', async event => {
+        event.preventDefault();
+        const text = draft.value.trim();
+        if (save.disabled || !text || text.length > draft.maxLength) return;
+        if (text === item.texto) { closeEditor(); return; }
+        const turn = revision;
+        draft.disabled = save.disabled = discard.disabled = true;
+        try {
+          const saved = await api.editLessonComment(item.id, text);
+          if (turn !== revision) return;
+          Object.assign(item, saved);
+          if (li.isConnected) {
+            showText();
+            edited.hidden = !item.editado_em;
+            closeEditor();
+          } else {
+            render();
+          }
+          status.textContent = 'Comentário atualizado.';
+        } catch {
+          if (turn === revision) status.textContent = 'Não foi possível salvar a edição. Tente novamente.';
+        } finally {
+          draft.disabled = save.disabled = discard.disabled = false;
+        }
+      });
+    }
     return li;
   };
   const render = () => {

@@ -13,7 +13,7 @@ test('progresso conta marcação manual e reprodução uma única vez', () => {
   assert.equal(lessonProgressLabel(lessons), '1 de 3 vídeos concluídos');
 });
 
-test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa', async () => {
+test('respostas encadeadas permanecem na conversa ao editar o próprio comentário', async () => {
   const root = new Element();
   const form = new Element();
   const input = new Element();
@@ -29,12 +29,17 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
   const previous = globalThis.document;
   globalThis.document = {
     ...documentFixture,
+    createElement: tag => Object.assign(documentFixture.createElement(tag), { isConnected: true }),
     querySelector: () => ({ content: { cloneNode: () => new Element() } }),
   };
   try {
     const requests = [];
     const api = {
-      async listLessonComments() { return [{ id: 'q', autor_nome: 'Ana', texto: 'Dúvida' }]; },
+      async listLessonComments() { return [{ id: 'q', proprio: true, autor_nome: 'Ana', texto: 'Dúvida' }]; },
+      async editLessonComment(id, text) {
+        requests.push(['edit', id, text]);
+        return { texto: text, editado_em: '2026-12-08T12:00:00Z' };
+      },
       async postLessonComment(...args) {
         requests.push(args);
         return { id: `a${requests.length}`, resposta_a: args[2], professor: true, autor_nome: 'Professor', texto: args[1] };
@@ -43,7 +48,7 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
     const panel = mountLessonComments({ root, api });
     await panel.open({ id: 'v', titulo: 'Aula 1' });
     const content = () => list.children[0].children[1];
-    const thread = () => content().children[2];
+    const thread = () => content().children.find(node => node.tag === 'details');
     const replies = () => thread().children[1].children;
     assert.equal(list.children[0].children[0].textContent, 'A');
     await content().children[1].children[0].fire('click');
@@ -65,6 +70,27 @@ test('resposta é vinculada à mensagem selecionada e aparece na mesma conversa'
     ]);
     assert.equal(replies().length, 3);
     assert.equal(thread().children[0].textContent, '3 respostas');
+    thread().open = true;
+    const buttons = () => content().children[1].querySelectorAll('button');
+    assert.equal(replies()[0].children[1].children[1].querySelectorAll('button').some(button => button.textContent === 'Editar'), false);
+    await buttons().find(button => button.textContent === 'Editar').fire('click');
+    const editor = content().children.find(node => node.tag === 'form');
+    const [editInput, save, discard] = editor.children;
+    editInput.value = 'Rascunho';
+    await discard.fire('click');
+    assert.equal(editor.hidden, true);
+    assert.equal(requests.length, 3);
+    await buttons().find(button => button.textContent === 'Editar').fire('click');
+    assert.equal(editInput.value, 'Dúvida');
+    editInput.value = ' Dúvida corrigida ';
+    await editor.fire('submit');
+    assert.deepEqual(requests.at(-1), ['edit', 'q', 'Dúvida corrigida']);
+    assert.equal(save.disabled, false);
+    assert.equal(editor.hidden, true);
+    assert.equal(replies().length, 3);
+    assert.equal(thread().open, true);
+    assert.equal(content().children[0].children[0].children[0].children[0], 'Dúvida corrigida');
+    assert.ok(content().children[1].children.some(node => node.textContent === 'Editado' && !node.hidden));
     panel.clear();
     assert.equal(root.hidden, true);
     assert.deepEqual(list.children, []);

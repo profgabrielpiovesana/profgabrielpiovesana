@@ -59,15 +59,20 @@ export function createPortalApi(client) {
     async listLessonComments(id) {
       const comments = [];
       const avatars = this.getCommentAvatars(id);
+      const ownership = client.rpc('meus_comentarios', { p_aula: id })
+        .then(result => new Set(result.data || []), () => new Set());
       for (let start = 0; ; start += 200) {
         const batch = unwrap(await client.from('comentarios_aulas')
-          .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto')
+          .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto,editado_em')
           .eq('aula_id', id).order('criado_em').order('id').range(start, start + 199));
         comments.push(...batch);
         if (batch.length < 200) break;
       }
-      const photos = await avatars;
-      for (const item of comments) item.foto = photos.get(item.id);
+      const [photos, ownIds] = await Promise.all([avatars, ownership]);
+      for (const item of comments) {
+        item.foto = photos.get(item.id);
+        item.proprio = ownIds.has(item.id);
+      }
       return comments;
     },
     async getCommentAvatars(id) {
@@ -89,9 +94,13 @@ export function createPortalApi(client) {
     async postLessonComment(id, text, replyTo, image) {
       const comment = unwrap(await client.from('comentarios_aulas')
         .insert({ aula_id: id, texto: text, resposta_a: replyTo, ...(image ? { imagem: image } : {}) })
-        .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto').single());
+        .select('id,resposta_a,autor_nome,professor,texto,criado_em,imagem,oculto,editado_em').single());
       comment.foto = (await this.getCommentAvatars(id)).get(comment.id);
+      comment.proprio = true;
       return comment;
+    },
+    async editLessonComment(id, text) {
+      return unwrap(await client.rpc('editar_comentario', { p_id: id, p_texto: text }).single());
     },
     async setCommentHidden(id, hidden) {
       return unwrap(await client.from('comentarios_aulas').update({ oculto: hidden }).eq('id', id).select('id').single());

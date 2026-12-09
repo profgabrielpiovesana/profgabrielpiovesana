@@ -594,3 +594,8 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
   #student-tour::before { display: none; }
   .student-tour-highlight { scroll-margin-bottom: 12rem; }
 }
+
+.comment-edit-form { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .65rem; }
+.comment-edit-form textarea { flex: 0 0 100%; width: 100%; }
+.comment-edit-form button { min-height: 44px; }
+.comment-footer summary { cursor: pointer; padding-block: .65rem; }
