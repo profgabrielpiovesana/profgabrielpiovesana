@@ -617,3 +617,15 @@ html[data-theme="dark"] .lesson-check { color: #7ee2a7; }
 .comment-edit-form textarea { flex: 0 0 100%; width: 100%; }
 .comment-edit-form button { min-height: 44px; }
 .comment-footer summary { cursor: pointer; padding-block: .65rem; }
+
+#teacher-payments { max-width: 46rem; }
+#plan-form, #plan-adjustment { display: grid; gap: .85rem; }
+#plan-form label, #plan-adjustment label { min-width: 0; }
+#plan-form input, #plan-adjustment input, #plan-student { width: 100%; min-width: 0; box-sizing: border-box; }
+#plan-extra { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid currentColor; }
+#plan-history { padding-inline-start: 1.2rem; line-height: 1.8; }
+#plan-feedback:not(:empty) { font-weight: 600; }
+@media (min-width: 700px) {
+  #plan-form, #plan-adjustment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #plan-form > :not(label), #plan-adjustment > :not(label) { grid-column: 1 / -1; }
+}

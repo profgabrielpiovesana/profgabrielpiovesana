@@ -1,12 +1,13 @@
+import { mountPlans } from './planos.mjs?v=20261211-planos';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261208-editar-comentarios';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261211-pagamentos';
+import { createPortalApi } from './api.mjs?v=20261211-planos';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
-import { createAlunoController } from './aluno.mjs?v=20261211-pagamentos';
+import { createAlunoController } from './aluno.mjs?v=20261211-planos';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
 const studyPhrases = [
@@ -140,7 +141,9 @@ try {
   let accessTimer;
   let invoiceRequest = 0;
   let invoiceStudentsRequest = 0;
+  const plans = api.billingPlan ? mountPlans(api) : null;
   const resetInvoiceForm = () => {
+    plans?.clear();
     invoiceRequest++;
     invoiceStudentsRequest++;
     $('#invoice-feedback').textContent = '';
@@ -543,6 +546,7 @@ try {
     try {
       const students = await api.listStudents();
       if (request !== invoiceStudentsRequest || teacherView.hidden) return;
+      plans?.populate(students);
       const picker = $('#invoice-student');
       const selected = picker.value;
       const placeholder = document.createElement('option');

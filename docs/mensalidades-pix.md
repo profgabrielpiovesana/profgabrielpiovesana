@@ -1,25 +1,30 @@
 # Mensalidades por Pix
 
-A cobrança é emitida pelo professor para um aluno e um mês. O Asaas fornece a página com o Pix dinâmico. A confirmação do recebimento e o controle de acesso são automáticos. Não há geração recorrente de cobranças, lembretes ou pagamento por cartão nesta versão.
+O professor pode ativar um plano por aluno ou emitir um Pix avulso para alunos sem plano. O Asaas fornece o Pix dinâmico. Não há débito automático na conta do pagador. O portal confirma o recebimento pelo webhook e aplica o prazo de acesso. Mensagens e cartão ficam fora desta versão.
 
 ## Operação
 
-1. Cadastre o pagador no Asaas e confira se o ID de cliente pertence ao responsável correto. O nome e o e-mail informados no portal ficam no cadastro financeiro interno. Não alteram o destinatário das notificações do Asaas.
-2. Em **Pagamentos**, selecione o aluno, competência, vencimento dentro do mês, valor, ID do cliente e responsável. Informe o valor efetivo, inclusive no mês de dezembro. Por exemplo, uma mensalidade de R$ 350 cobrada pela metade fica em R$ 175.
-3. Marque a vinculação apenas quando desejar iniciar o controle automático. A opção permanece ativa nas próximas competências, mesmo quando uma emissão futura for feita com a caixa desmarcada. A primeira vinculação sem pagamento válido suspende imediatamente as aulas. Quem já tinha acesso manual permanece no modo manual até a vinculação.
-4. O aluno acessa **Pagamentos** pelo menu da conta ou diretamente após o login quando suspenso por mensalidade. A opção **Pagar com Pix** abre a fatura no Asaas. O portal reconsulta o acesso ao recuperar o foco e no botão de atualização.
+1. Cadastre o pagador no Asaas e confira se o ID de cliente pertence ao responsável correto. O nome e o e-mail do portal são internos. Confira separadamente as preferências de notificação do Asaas.
+2. Em **Pagamentos**, selecione o aluno, primeiro mês, dia de vencimento, valor padrão e pagador. A primeira parcela pode ter valor próprio. Para R$ 330 mensais com R$ 165 de janeiro somados em fevereiro, configure fevereiro como primeiro mês, R$ 330 como padrão e R$ 495 só no primeiro mês.
+3. **Ativar cobrança mensal** exige confirmação e vincula o acesso imediatamente. Alunos sem pagamento válido ficam sem acesso às aulas. Uma matrícula manual continua manual até a ativação. O plano não concede crédito inicial. Para o período de transição, escolha quando ativar e combine previamente a data do primeiro pagamento.
+4. Em **Ajustar um único mês**, escolha o mês, confira a data de emissão, informe o valor total desejado e salve. Para remover o ajuste antes da emissão, salve com o valor em branco. A reserva do mês congela o valor. Os demais meses continuam com o valor padrão.
+5. A rotina roda a cada hora, no minuto 07. A emissão começa cinco dias corridos antes, na data de São Paulo. Ao cadastrar um plano dentro desse período, a próxima execução pode emitir a cobrança, inclusive do mês corrente já vencido. Não há emissão retroativa de meses anteriores. O dia 31 vira o último dia em meses curtos e volta a 31 nos meses que o têm. Alterar a data não recalcula faturas nem prazos já emitidos.
+6. **Pausar emissões** preserva faturas e prazos. Alunos inativos não geram novas mensalidades. A reativação verifica o mês atual. Emissão avulsa fica disponível para matrículas sem plano.
+7. O aluno acessa **Pagamentos** pelo menu da conta ou diretamente após o login se bloqueado. O portal reconsulta o acesso ao recuperar o foco e no botão de atualização.
 
-O prazo é calculado pelo vencimento. Para 11/12/2026, o mês seguinte vence em 11/01/2027, com tolerância até o fim de 14/01 em São Paulo. Para dia inexistente no mês seguinte usa-se o último dia desse mês. O pagamento tardio não desloca o ciclo. A desativação manual prevalece sobre o pagamento. O estorno integral ou parcial invalida a respectiva renovação. Outra mensalidade paga e válida preserva o acesso.
+O prazo depende do vencimento, não da data do pagamento. Vencendo em 05/02/2027, a cobrança sai em 31/01 e o recebimento mantém acesso até o fim de 07/03. Sem renovação, bloqueio em 08/03 às 00h de São Paulo. Para vencimento dia 1, bloqueio dia 4. Multa e juros dependem da configuração do Asaas. Quando a API informa o valor original, ele deve corresponder à cobrança. Estorno integral ou parcial invalida aquela renovação. Desativação manual prevalece sobre pagamentos.
 
 ## Configuração por ambiente
 
-- Aplicar a migração 022 após a 021 uma única vez. O portal usa a função meu_status_mensalidade para consultar a matrícula. Não publicar o frontend antes da migração.
+- Aplicar 022 após 021 e depois 024, uma única vez. A 024 independe da frente de mensagens. O portal usa a função meu_status_mensalidade para consultar a matrícula. Não publicar o frontend antes da migração.
 - Configurar PORTAL_ALLOWED_ORIGIN com a origem HTTPS do portal. Em teste usar ASAAS_ENVIRONMENT=sandbox e ASAAS_SANDBOX_API_KEY. Em produção usar ASAAS_ENVIRONMENT=production e ASAAS_API_KEY. Usar segredos exclusivos do servidor em cada projeto, sem autorização de saques.
-- Publicar faturar-mensalidade e receber-pix-asaas com o módulo compartilhado. O emissor autentica o usuário no Supabase e verifica o papel de professor. O receptor usa autenticação do Asaas e precisa aceitar requisições sem JWT do Supabase.
+- Publicar faturar-mensalidade e receber-pix-asaas com o módulo compartilhado. Desligar a verificação JWT legada do gateway nas duas funções. O emissor valida o usuário e o papel de professor ou consome um ticket único de dez minutos vinculado a uma fatura reservada pelo servidor. O receptor usa autenticação do Asaas e precisa aceitar requisições sem JWT do Supabase.
 - Gerar um segredo de webhook exclusivo de alta entropia com 32 a 255 caracteres. Salvar como ASAAS_WEBHOOK_TOKEN no Supabase e como token de autenticação do webhook no Asaas. Não reutilizar a chave da API.
 - Registrar o endereço HTTPS do projeto correto seguido de /functions/v1/receber-pix-asaas, versão 3, entrega sequencial, eventos PAYMENT_RECEIVED, PAYMENT_REFUNDED e PAYMENT_PARTIALLY_REFUNDED. Verificar que a fila está ativa. O receptor consulta o pagamento no Asaas e confere ID, referência, cliente, modalidade e valor antes da baixa. Agendamento e estado CONFIRMED não liberam acesso.
 - Não emitir cobranças reais para validar a instalação. Verificar autenticação, configuração do webhook e disponibilidade da API em modo de leitura. Depois da primeira cobrança autorizada, conferir a entrega do evento e o estado da fatura.
 
+- Em supabase/ops/agendar-pix.sql substituir PROJECT_REF pela referência correta. Verificar o job portal-pix-horario em cron.job e os retornos em net._http_response. Não expor os tickets. Rodar supabase/tests/planos_pix.sql somente em teste, com rollback.
+
 ## Conciliação
 
-A chave única por aluno e competência evita duplicação. Repita a emissão com os mesmos dados para recuperar um link se houver falha de rede. Se a situação continuar pendente, confira a cobrança no Asaas pela referência externa igual ao UUID da mensalidade. Não libere manualmente pelo comprovante de agendamento. Quando a fila falhar, corrija a configuração antes de reenviar o evento pelo Asaas. Se a cobrança não tiver sido criada, a reserva precisa de revisão administrativa antes de uma nova tentativa.
+A chave única por aluno e competência evita duplicação. Em planos, a fila tenta recuperar o link pela referência após falha de rede. Em cobranças avulsas, repita com os mesmos dados. Se a situação continuar pendente, confira a cobrança no Asaas pela referência externa igual ao UUID da mensalidade. Não libere manualmente pelo comprovante de agendamento. Quando a fila falhar, corrija a configuração antes de reenviar o evento pelo Asaas. Se a cobrança não tiver sido criada, a reserva precisa de revisão administrativa antes de uma nova tentativa.

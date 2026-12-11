@@ -257,6 +257,13 @@ export function createPortalApi(client) {
         .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em')
         .order('competencia', { ascending: false }));
     },
+    async billingPlan(student, changes = null) {
+      const { data, error } = await client.rpc('plano_pix', { p_aluno: student, p_dados: changes });
+      if (error) throw new Error(error.message === 'mes_emitido'
+        ? 'Este mês já entrou em emissão. Reabra Pagamentos para atualizar.'
+        : 'Não foi possível consultar ou salvar o plano. Confira os dados e tente novamente.');
+      return data;
+    },
     async issueInvoice(body) {
       await teacherOnly(this);
       const { data, error } = await client.functions.invoke('faturar-mensalidade', { body });
@@ -264,6 +271,7 @@ export function createPortalApi(client) {
         let detail;
         try { detail = await error.context?.json(); } catch { /* An upstream failure may return no JSON. */ }
         const messages = {
+          aluno_com_plano: 'Este aluno possui um plano. Use o ajuste mensal antes da emissão.',
           acesso_restrito: 'Sua sessão de professor expirou. Entre novamente.',
           dados_invalidos: 'Confira o vencimento, o valor e os dados do responsável e do cliente Asaas.',
           configuracao_incompleta: 'O recebimento automático do Pix ainda não foi configurado.',

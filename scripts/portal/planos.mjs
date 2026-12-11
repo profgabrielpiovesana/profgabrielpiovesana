@@ -1,0 +1,122 @@
+const currency = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const cents = value => value ? Math.round(Number(value) * 100) : null;
+const dateBR = date => date.split('-').reverse().join('/');
+
+export function billingDates(month, day) {
+  const [year, number] = month.split('-').map(Number);
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month) || !Number.isInteger(day) || day < 1 || day > 31) return null;
+  const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  const due = Date.UTC(year, number - 1, Math.min(day, last));
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  return { due: iso(due), issue: iso(due - 5 * 86400000) };
+}
+
+export function mountPlans(api) {
+  const el = key => document.getElementById('plan-' + key);
+  const student = el('student');
+  let plan, version = 0;
+  function preview() {
+    const dates = billingDates(el('start').value, Number(el('day').value));
+    el('preview').textContent = dates && !plan
+      ? 'Primeira emissão em ' + dateBR(dates.issue) + ' para vencer em ' + dateBR(dates.due) + '. Se a data de emissão já passou, o sistema tentará na próxima execução.'
+      : '';
+  }
+  function adjustment() {
+    const month = el('month').value;
+    const key = month + '-01';
+    const dates = plan && billingDates(month, plan.dia);
+    const locked = plan?.faturas.some(f => f.mes === key);
+    el('adjust').disabled = !dates || locked || key < plan.inicio;
+    el('override').value = plan?.ajustes[key] ? (plan.ajustes[key] / 100).toFixed(2) : '';
+    el('note').textContent = !dates ? '' : locked ? 'Esta cobrança já entrou em emissão. O valor está fechado.'
+      : key < plan.inicio ? 'Escolha um mês a partir do início do plano.'
+      : 'Emissão em ' + dateBR(dates.issue) + ' · Vence em ' + dateBR(dates.due) + ' · Valor previsto ' + currency(plan.ajustes[key] ?? plan.valor);
+  }
+  function render(data) {
+    plan = data;
+    el('form').reset();
+    el('start').disabled = Boolean(plan);
+    el('first-row').hidden = Boolean(plan);
+    el('extra').hidden = !plan;
+    el('pause').hidden = !plan?.ativo;
+    el('save').textContent = !plan ? 'Ativar cobrança mensal' : plan.ativo ? 'Salvar plano' : 'Reativar cobrança mensal';
+    el('summary').textContent = plan ? (plan.ativo ? 'Ativo' : 'Pausado') + ' · ' + currency(plan.valor) + ' · Dia ' + plan.dia : 'Sem plano automático';
+    el('history').replaceChildren();
+    if (plan) {
+      el('start').value = plan.inicio.slice(0, 7);
+      el('day').value = plan.dia;
+      el('amount').value = (plan.valor / 100).toFixed(2);
+      el('customer').value = plan.cliente;
+      el('payer').value = plan.nome;
+      el('email').value = plan.email || '';
+      el('month').min = el('start').value;
+      for (const [key, value] of Object.entries(plan.ajustes).sort()) {
+        if (plan.faturas.some(f => f.mes === key)) continue;
+        const item = document.createElement('li');
+        item.textContent = dateBR(key).slice(3) + ' · Ajuste de ' + currency(value);
+        el('history').append(item);
+      }
+      for (const f of plan.faturas) {
+        const item = document.createElement('li');
+        item.textContent = dateBR(f.vencimento) + ' · ' + currency(f.valor) + ' · ' + f.estado;
+        el('history').append(item);
+      }
+    }
+    preview(); adjustment();
+  }
+  function clear() {
+    version++;
+    student.disabled = false;
+    el('body').hidden = true;
+    el('month').value = '';
+    el('feedback').textContent = '';
+    render(null);
+  }
+  async function request(payload) {
+    if (!student.value || student.disabled) return;
+    const token = ++version;
+    student.disabled = true;
+    el('body').inert = true;
+    el('feedback').textContent = payload ? 'Salvando…' : 'Consultando plano…';
+    try {
+      const result = await api.billingPlan(student.value, payload);
+      if (token !== version) return;
+      render(result);
+      el('body').hidden = false;
+      el('feedback').textContent = payload ? 'Alteração salva.' : '';
+    } catch (error) {
+      if (token === version) el('feedback').textContent = error.message;
+    } finally {
+      if (token === version) { student.disabled = false; el('body').inert = false; }
+    }
+  }
+  student.addEventListener('change', () => { clear(); void request(); });
+  el('form').addEventListener('input', preview);
+  el('month').addEventListener('change', adjustment);
+  el('form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!plan && !confirm('Ativar a cobrança automática? Sem uma mensalidade paga e válida, este aluno perderá o acesso agora.')) return;
+    void request({ acao: 'salvar', mes: el('start').value + '-01', dia: Number(el('day').value),
+      valor: cents(el('amount').value), primeiro_valor: plan ? null : cents(el('first').value),
+      cliente: el('customer').value.trim(), nome: el('payer').value.trim(), email: el('email').value.trim() });
+  });
+  el('adjustment').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!el('adjust').disabled) void request({ acao: 'ajustar', mes: el('month').value + '-01', valor: cents(el('override').value) });
+  });
+  el('pause').addEventListener('click', () => {
+    if (confirm('Pausar novas emissões? As faturas existentes e a validade do acesso não mudam.')) void request({ acao: 'pausar' });
+  });
+  return {
+    clear() { clear(); student.replaceChildren(); },
+    populate(students) {
+      if (student.disabled) return;
+      const current = student.value;
+      student.replaceChildren(new Option('Selecione o aluno', ''));
+      for (const s of students) student.add(new Option(s.nome + ' (' + s.email + ')', s.user_id));
+      student.value = current;
+      if (!student.value) clear();
+      else void request();
+    },
+  };
+}

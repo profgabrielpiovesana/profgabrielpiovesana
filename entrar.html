@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261211-pagamentos">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261211-planos">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -221,7 +221,40 @@
       <ul id="teacher-students" class="portal-list"></ul><p id="teacher-students-empty" class="portal-empty" hidden>Nenhum aluno matriculado.</p>
     </section>
     <section id="teacher-payments" aria-labelledby="teacher-payments-title" hidden>
-      <h3 id="teacher-payments-title">Emitir mensalidade</h3>
+      <h3 id="teacher-payments-title">Mensalidades por Pix</h3>
+      <p>A cobrança sai cinco dias corridos antes do vencimento. Se o mês for mais curto, vale o último dia.</p>
+      <label for="plan-student">Aluno do plano</label>
+      <select id="plan-student"><option value="">Selecione o aluno</option></select>
+      <div id="plan-body" hidden>
+        <h4 id="plan-summary"></h4>
+        <form id="plan-form">
+          <label>Primeiro mês<input id="plan-start" type="month" required></label>
+          <label>Dia do vencimento<input id="plan-day" type="number" min="1" max="31" value="1" required></label>
+          <label>Mensalidade padrão (R$)<input id="plan-amount" type="number" min="5" max="10000" step="0.01" required></label>
+          <label id="plan-first-row">Só no primeiro mês (R$, opcional)<input id="plan-first" type="number" min="5" max="10000" step="0.01"></label>
+          <label>ID do cliente Asaas<input id="plan-customer" pattern="cus_[a-zA-Z0-9_]+" maxlength="50" required></label>
+          <label>Responsável financeiro<input id="plan-payer" maxlength="120" required></label>
+          <label>E-mail do responsável (opcional)<input id="plan-email" type="email" maxlength="254"></label>
+          <p id="plan-preview"></p>
+          <p>Ativar vincula o acesso ao pagamento imediatamente. Atrasos não mudam o próximo vencimento. O bloqueio começa no terceiro dia após o vencimento.</p>
+          <div class="actions"><button id="plan-save" class="btn dark">Ativar cobrança mensal</button>
+          <button id="plan-pause" type="button" class="btn outline" hidden>Pausar emissões</button></div>
+        </form>
+        <section id="plan-extra" hidden>
+          <h4>Ajustar um único mês</h4>
+          <form id="plan-adjustment">
+            <label>Mês do ajuste<input id="plan-month" type="month" required></label>
+            <label>Valor só deste mês (R$)<input id="plan-override" type="number" min="5" max="10000" step="0.01"></label>
+            <p>Deixe em branco e salve para voltar ao valor padrão.</p>
+            <p id="plan-note"></p>
+            <button class="btn dark" id="plan-adjust" disabled>Salvar ajuste do mês</button>
+          </form>
+          <h4>Ajustes e cobranças</h4>
+          <ul id="plan-history"></ul>
+        </section>
+      </div>
+      <p role="status" id="plan-feedback"></p>
+      <details><summary>Emitir Pix avulso para aluno sem plano</summary>
       <form id="teacher-invoice-form">
         <fieldset id="invoice-fields" aria-label="Dados da cobrança">
         <label for="invoice-student">Aluno</label>
@@ -244,6 +277,7 @@
       </form>
       <p id="invoice-feedback" role="status"></p>
       <a id="invoice-result" hidden target="_blank" rel="noopener noreferrer">Abrir fatura no Asaas</a>
+      </details>
     </section>
     <section id="teacher-catalog" aria-labelledby="teacher-catalog-title" hidden>
       <h3 id="teacher-catalog-title">Temas e videoaulas</h3>
@@ -377,4 +411,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261211-pagamentos"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261211-planos"></script></body></html>

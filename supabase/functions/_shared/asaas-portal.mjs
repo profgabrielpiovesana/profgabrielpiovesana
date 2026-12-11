@@ -28,7 +28,8 @@ export function matchesInvoice(payment, invoice) {
     payment.externalReference === invoice.id &&
     payment.customer === invoice.asaas_cliente_id &&
     payment.billingType === 'PIX' &&
-    Math.round(payment.value * 100) === invoice.valor_centavos;
+    Math.round((payment.originalValue ?? payment.value) * 100) === invoice.valor_centavos &&
+    Math.round(payment.value * 100) >= invoice.valor_centavos;
 }
 
 export function receiptAction(payment, invoice) {
@@ -53,8 +54,8 @@ export function invoiceInput(input) {
   const [year, month, day] = vencimento.split('-').map(Number);
   const lastDayOfNextMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const renewalDay = Math.min(day, lastDayOfNextMonth);
-  // The student keeps access through the third grace day in São Paulo.
-  const acesso_ate = new Date(Date.UTC(year, month, renewalDay + 4, 3)).toISOString();
+  // The student keeps access through the due day and the next two days in São Paulo.
+  const acesso_ate = new Date(Date.UTC(year, month, renewalDay + 3, 3)).toISOString();
   return {
     invoice: { aluno_id, competencia, vencimento, valor_centavos, asaas_cliente_id, acesso_ate },
     contact: { aluno_id, nome, email: email || null },
