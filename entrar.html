@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261208-editar-comentarios">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261211-pagamentos">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -41,6 +41,7 @@
     <summary aria-label="Menu da conta" title="Menu da conta"><img alt="" width="26" height="26" hidden><span data-account-fallback aria-hidden="true">Conta</span></summary>
     <div class="portal-account-menu">
         <button type="button" data-open-profile disabled>Meu perfil</button>
+        <button id="student-payments-open" type="button" hidden>Pagamentos</button>
         <button id="student-tour-replay" type="button" hidden>Ver tour</button>
         <dialog aria-labelledby="profile-title">
           <div class="profile-heading"><h2 id="profile-title">Meu perfil</h2><button type="button" data-close-profile>Fechar</button></div>
@@ -192,12 +193,23 @@
     </section>
     <p id="student-footer-phrase" class="student-footer"></p>
   </section>
+  <section class="portal-panel" id="payments-view" aria-labelledby="payments-title" hidden>
+    <h2 id="payments-title" tabindex="-1">Pagamentos</h2>
+    <p id="payments-access-message" hidden></p>
+    <div class="actions">
+      <button class="btn outline" id="payments-back" type="button">Voltar à biblioteca</button>
+      <button class="btn outline" id="payments-refresh" type="button">Atualizar pagamentos</button>
+    </div>
+    <p id="payments-feedback" role="status"></p>
+    <ul id="payments-list" class="portal-list" aria-label="Mensalidades"></ul>
+  </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
     <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div></div>
     <nav class="teacher-nav" aria-label="Painel do professor">
       <button type="button" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="true">Alunos</button>
       <button type="button" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
       <button type="button" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
+      <button id="teacher-payments-open" type="button" data-teacher-page="teacher-payments" aria-controls="teacher-payments" aria-pressed="false">Pagamentos</button>
     </nav>
     <section id="teacher-alunos" aria-labelledby="students-title"><h3 id="students-title">Alunos</h3>
       <details class="teacher-form-panel"><summary>Convidar aluno</summary>
@@ -207,6 +219,31 @@
       <label for="teacher-student-search">Buscar aluno</label>
       <input id="teacher-student-search" type="search" placeholder="Nome ou e-mail">
       <ul id="teacher-students" class="portal-list"></ul><p id="teacher-students-empty" class="portal-empty" hidden>Nenhum aluno matriculado.</p>
+    </section>
+    <section id="teacher-payments" aria-labelledby="teacher-payments-title" hidden>
+      <h3 id="teacher-payments-title">Emitir mensalidade</h3>
+      <form id="teacher-invoice-form">
+        <fieldset id="invoice-fields" aria-label="Dados da cobrança">
+        <label for="invoice-student">Aluno</label>
+        <select id="invoice-student" required><option value="">Selecione o aluno</option></select>
+        <label for="invoice-month">Mês da mensalidade</label>
+        <input id="invoice-month" type="month" placeholder="AAAA-MM" required>
+        <label for="invoice-amount">Valor em reais</label>
+        <input id="invoice-amount" type="number" min="5" max="10000" step="0.01" inputmode="decimal" required>
+        <label for="invoice-due">Vencimento</label>
+        <input id="invoice-due" type="date" required>
+        <label for="invoice-asaas">ID do cliente no Asaas</label>
+        <input id="invoice-asaas" placeholder="cus_…" pattern="cus_([a-zA-Z0-9_]+)" maxlength="50" required>
+        <label for="invoice-payer">Nome do responsável financeiro</label>
+        <input id="invoice-payer" maxlength="120" required>
+        <label for="invoice-email">E-mail do responsável (opcional)</label>
+        <input id="invoice-email" type="email" maxlength="254">
+        <label class="invoice-consent"><input id="invoice-enable" type="checkbox"> Vincular o acesso deste aluno ao pagamento. Se ainda não houver uma mensalidade paga e válida, as aulas ficam suspensas até a confirmação.</label>
+        </fieldset>
+        <button id="invoice-submit" class="btn dark" type="submit">Emitir cobrança Pix</button>
+      </form>
+      <p id="invoice-feedback" role="status"></p>
+      <a id="invoice-result" hidden target="_blank" rel="noopener noreferrer">Abrir fatura no Asaas</a>
     </section>
     <section id="teacher-catalog" aria-labelledby="teacher-catalog-title" hidden>
       <h3 id="teacher-catalog-title">Temas e videoaulas</h3>
@@ -340,4 +377,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261208-editar-comentarios"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261211-pagamentos"></script></body></html>

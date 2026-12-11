@@ -24,13 +24,22 @@ test('client uses memory-only auth options and shares one instance', async () =>
 
 test('access is read from server enrollment, not user metadata', async () => {
   let active = false;
+  let monthly;
   const client = { auth: { getUser: async () => ({ data: { user: { id: 'u', user_metadata: { professor: true } } }, error: null }) },
+    async rpc(name) { assert.equal(name, 'meu_status_mensalidade'); return { data: monthly }; },
     from(table) { return { select() { return this; }, eq() { return this; },
       async maybeSingle() { return { data: table === 'alunos' ? { nome: 'A', ativo: active } : null, error: null }; } }; } };
   const api = createPortalApi(client);
   assert.equal((await api.getAccess()).status, 'inativo');
   active = true;
   assert.equal((await api.getAccess()).status, 'aluno');
+  monthly = { habilitada: true, acesso_valido: false, tem_faturas: true };
+  assert.equal((await api.getAccess()).status, 'mensalidade');
+  monthly.acesso_valido = true;
+  assert.equal((await api.getAccess()).status, 'aluno');
+  active = false;
+  assert.equal((await api.getAccess()).manualSuspension, true);
+  assert.equal((await api.getAccess()).status, 'mensalidade');
 });
 
 

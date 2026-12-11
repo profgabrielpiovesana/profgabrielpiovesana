@@ -29,7 +29,7 @@ export function createAlunoController({ api, openWindow = () => window.open('', 
       try { access = await api.getAccess(); }
       catch { return { status: current === generation ? 'error' : 'cancelled', items }; }
       if (current !== generation) return { status: 'cancelled', items };
-      if (access.status !== 'aluno') return { status: access.status, items };
+      if (access.status !== 'aluno') return { ...access, items };
       try {
         const loaded = await api.listMaterials();
         if (current !== generation) return { status: 'cancelled', items };
@@ -53,7 +53,7 @@ export function createAlunoController({ api, openWindow = () => window.open('', 
       try {
         const access = await api.getAccess();
         if (current !== generation) return fail('cancelled');
-        if (access.status !== 'aluno') { clear(); return fail(access.status); }
+        if (access.status !== 'aluno') { clear(); return { ...fail(access.status), ...access }; }
         const blob = await api.downloadMaterial(id);
         if (current !== generation) return fail('cancelled');
         url = createObjectURL(blob);

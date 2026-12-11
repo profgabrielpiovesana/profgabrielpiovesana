@@ -238,7 +238,41 @@ export function createPortalApi(client) {
       if (professor) return { status: 'professor' };
       const aluno = unwrap(await client.from('alunos').select('nome,ativo').eq('user_id', data.user.id).maybeSingle());
       if (!aluno) return { status: 'sem-acesso' };
-      return { status: aluno.ativo ? 'aluno' : 'inativo', name: aluno.nome, studentId: data.user.id };
+      const identity = { name: aluno.nome, studentId: data.user.id };
+      const billing = unwrap(await client.rpc('meu_status_mensalidade'));
+      if (!billing?.habilitada && !billing?.tem_faturas) {
+        return { status: aluno.ativo ? 'aluno' : 'inativo', ...identity };
+      }
+      return {
+        status: aluno.ativo && (!billing.habilitada || billing.acesso_valido) ? 'aluno' : 'mensalidade',
+        ...identity,
+        billing: billing.habilitada,
+        hasInvoices: billing.tem_faturas,
+        manualSuspension: !aluno.ativo,
+        accessUntil: billing?.acesso_ate,
+      };
+    },
+    async listInvoices() {
+      return unwrap(await client.from('mensalidades')
+        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em')
+        .order('competencia', { ascending: false }));
+    },
+    async issueInvoice(body) {
+      await teacherOnly(this);
+      const { data, error } = await client.functions.invoke('faturar-mensalidade', { body });
+      if (error) {
+        let detail;
+        try { detail = await error.context?.json(); } catch { /* An upstream failure may return no JSON. */ }
+        const messages = {
+          acesso_restrito: 'Sua sessão de professor expirou. Entre novamente.',
+          dados_invalidos: 'Confira o vencimento, o valor e os dados do responsável e do cliente Asaas.',
+          configuracao_incompleta: 'O recebimento automático do Pix ainda não foi configurado.',
+          mensalidade_existente: 'Já existe uma mensalidade para este aluno e mês com outros dados.',
+          emissao_pendente_de_conciliacao: 'A emissão está pendente. Confira a cobrança no Asaas antes de tentar novamente.',
+        };
+        throw new Error(messages[detail?.error] || 'Não foi possível emitir a cobrança. Confira os dados e tente novamente.');
+      }
+      return data;
     },
     async listMaterials() {
       const access = await this.getAccess();

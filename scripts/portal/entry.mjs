@@ -3,10 +3,10 @@ import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes'
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261208-editar-comentarios';
+import { createPortalApi } from './api.mjs?v=20261211-pagamentos';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
-import { createAlunoController } from './aluno.mjs';
+import { createAlunoController } from './aluno.mjs?v=20261211-pagamentos';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
 const studyPhrases = [
@@ -55,6 +55,7 @@ const studyPhrases = [
 const $ = selector => document.querySelector(selector);
 const loginView = $('#login-view');
 const studentView = $('#student-view');
+const paymentsView = $('#payments-view');
 const teacherView = $('#teacher-view');
 const status = $('#portal-status');
 const showTeacherPage = id => {
@@ -73,6 +74,7 @@ const show = view => {
   document.documentElement.classList.remove('portal-restoring');
   loginView.hidden = view !== 'login';
   studentView.hidden = view !== 'student';
+  paymentsView.hidden = view !== 'payments';
   teacherView.hidden = view !== 'teacher';
   const account = $('#student-profile');
   account.hidden = view === 'login';
@@ -133,6 +135,90 @@ try {
   let authBusy = false;
   const logoutKey = 'portal-prof-gabriel:logout';
   let studentActive = false;
+  let paymentAccess;
+  let paymentsRequest = 0;
+  let accessTimer;
+  let invoiceRequest = 0;
+  let invoiceStudentsRequest = 0;
+  const resetInvoiceForm = () => {
+    invoiceRequest++;
+    invoiceStudentsRequest++;
+    $('#invoice-feedback').textContent = '';
+    $('#invoice-result').hidden = true;
+    $('#invoice-result').removeAttribute('href');
+    $('#invoice-fields').disabled = false;
+    $('#invoice-submit').disabled = false;
+    $('#invoice-student').replaceChildren();
+    $('#teacher-invoice-form').reset?.();
+  };
+  const asaasInvoiceUrl = value => {
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'https:' && !url.username && !url.password &&
+          ['www.asaas.com', 'asaas.com', 'sandbox.asaas.com'].includes(url.host) &&
+          /^\/i\/[\w-]+$/.test(url.pathname)) return url.href;
+    } catch { /* The payment link can still be requested from the professor. */ }
+    return '';
+  };
+  const renderPayments = async access => {
+    const request = ++paymentsRequest;
+    const feedback = $('#payments-feedback');
+    const list = $('#payments-list');
+    const accessMessage = $('#payments-access-message');
+    const expiration = Date.parse(access.accessUntil);
+    const showExpiry = access.status === 'aluno' && access.billing && Number.isFinite(expiration);
+    accessMessage.hidden = access.status === 'aluno' && !showExpiry;
+    accessMessage.textContent = access.manualSuspension
+      ? 'Seu acesso às aulas foi desativado. Fale com o professor.'
+      : 'Seu acesso às aulas está suspenso. Você pode pagar a mensalidade pendente abaixo.';
+    if (showExpiry) {
+      const lastDay = new Date(expiration - 1).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      accessMessage.textContent = 'Acesso às aulas liberado até ' + lastDay + ', inclusive.';
+    }
+    $('#payments-back').hidden = access.status !== 'aluno';
+    const refresh = $('#payments-refresh');
+    refresh.disabled = true;
+    feedback.textContent = 'Carregando mensalidades…';
+    list.replaceChildren();
+    try {
+      const invoices = await api.listInvoices();
+      if (request !== paymentsRequest || paymentsView.hidden) return;
+      const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+      const month = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' });
+      for (const invoice of invoices) {
+        const item = document.createElement('li'); item.className = 'portal-item';
+        const title = document.createElement('h3'); title.textContent = month.format(new Date(invoice.competencia));
+        const state = invoice.estornado_em ? 'Estornada' : invoice.pago_em ? 'Paga' : 'Em aberto';
+        const detail = document.createElement('p');
+        detail.textContent = `${money.format(invoice.valor_centavos / 100)} · Vencimento em ${date.format(new Date(invoice.vencimento))} · ${state}`;
+        item.append(title, detail);
+        if (!invoice.pago_em && !invoice.estornado_em) {
+          const url = asaasInvoiceUrl(invoice.fatura_url);
+          if (url) {
+            const actions = document.createElement('div'); actions.className = 'actions';
+            const link = document.createElement('a');
+            link.className = 'btn dark'; link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+            link.textContent = 'Pagar com Pix'; link.setAttribute('aria-label', `Pagar ${title.textContent} com Pix`);
+            actions.append(link); item.append(actions);
+          } else {
+            const issuing = document.createElement('p');
+            issuing.textContent = 'Fatura indisponível. Se o link não aparecer, fale com o professor.';
+            item.append(issuing);
+          }
+        }
+        list.append(item);
+      }
+      feedback.textContent = invoices.length ? '' : 'Nenhuma mensalidade disponível. Se você esperava uma cobrança, fale com o professor.';
+    } catch {
+      if (request === paymentsRequest) {
+        list.replaceChildren();
+        feedback.textContent = 'Não foi possível carregar as mensalidades. Tente atualizar.';
+      }
+    } finally {
+      if (request === paymentsRequest) refresh.disabled = false;
+    }
+  };
   const studyPhraseKey = 'portal-prof-gabriel:study-phrase';
   let studyPhraseIndex = -1;
   try {
@@ -170,6 +256,13 @@ try {
     tour.clear();
     profile?.clear();
     studentId = undefined;
+    paymentAccess = undefined;
+    paymentsRequest++;
+    if (accessTimer !== undefined) clearTimeout(accessTimer);
+    accessTimer = undefined;
+    $('#student-payments-open').hidden = true;
+    $('#payments-list').replaceChildren();
+    $('#payments-feedback').textContent = '';
     closeShortcuts();
     studentActive = false;
     stopLessons?.(); stopLessons = undefined;
@@ -340,7 +433,8 @@ try {
           busy = true; button.disabled = true; message('Preparando o PDF...');
           const result = await library.download(item.id, mode);
           if (result.status === 'cancelled') { button.disabled = false; busy = false; return; }
-          if (result.status === 'inativo' || result.status === 'sem-acesso') {
+          if (result.status === 'mensalidade') await showAccess(result);
+          else if (result.status === 'inativo' || result.status === 'sem-acesso') {
             resetNavigation(); history.replaceState(null, '');
             show('login'); render(); message('Seu acesso à biblioteca não está ativo. Fale com o professor.');
           } else if (result.status === 'popup-blocked') message('O navegador bloqueou a nova aba. Permita pop-ups e tente novamente.');
@@ -360,6 +454,15 @@ try {
       await Promise.all([teacher.open(), catalog.open()]);
       return;
     }
+    if (access.status === 'mensalidade') {
+      paymentAccess = access;
+      show('payments');
+      render();
+      message('');
+      $('#payments-title').focus();
+      await renderPayments(access);
+      return;
+    }
     if (access.status !== 'aluno') {
       show('login');
       message(access.status === 'inativo' ? 'Seu acesso está desativado. Fale com o professor.' :
@@ -376,6 +479,9 @@ try {
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
     studentActive = true;
+    paymentAccess = access.billing || access.hasInvoices ? access : undefined;
+    $('#student-payments-open').hidden = !paymentAccess;
+    scheduleAccessCheck(access);
     showStudyPhrases(freshLogin);
     show('student');
     if (restore) restoreNavigation(restore);
@@ -387,6 +493,128 @@ try {
     tour.offer(studentId);
     if (!catalogResult.failed) $('#student-title').focus();
   };
+  const scheduleAccessCheck = access => {
+    if (accessTimer !== undefined) clearTimeout(accessTimer);
+    const expiry = Date.parse(access.accessUntil);
+    if (!access.billing || !Number.isFinite(expiry)) return;
+    const delay = Math.min(2_147_000_000, Math.max(1000, expiry - Date.now()));
+    accessTimer = setTimeout(() => refreshPaymentAccess(), delay);
+  };
+  const refreshPaymentAccess = async ({ openLibrary = false, reloadInvoices = false } = {}) => {
+    if (!paymentAccess || authBusy) return;
+    const previous = paymentAccess;
+    authBusy = true;
+    try {
+      const access = await auth.refresh();
+      if (access.status === 'error') {
+        if (!paymentsView.hidden) $('#payments-feedback').textContent = 'Não foi possível verificar seu acesso agora. Tente atualizar.';
+        if (studentActive && previous.billing) accessTimer = setTimeout(() => refreshPaymentAccess(), 30_000);
+        return;
+      }
+      if (access.status !== 'aluno' && access.status !== 'mensalidade') return await showAccess(access);
+      if (access.status === 'mensalidade' && studentActive) return await showAccess(access);
+      if (access.status === 'aluno' && (openLibrary || (!studentActive && access.status !== previous.status))) {
+        return await showAccess(access, { restore: history.state?.portal });
+      }
+      paymentAccess = access;
+      if (studentActive) scheduleAccessCheck(access);
+      if (!paymentsView.hidden && reloadInvoices) await renderPayments(access);
+    } finally {
+      authBusy = false;
+    }
+  };
+  $('#student-payments-open').addEventListener('click', async () => {
+    if (!studentActive || !paymentAccess || authBusy) return;
+    tour.stop();
+    closeShortcuts();
+    stopLessons?.(); stopLessons = undefined;
+    show('payments');
+    $('#payments-title').focus();
+    await renderPayments(paymentAccess);
+  });
+  $('#payments-refresh').addEventListener('click', () => refreshPaymentAccess({ reloadInvoices: true }));
+  $('#payments-back').addEventListener('click', () => refreshPaymentAccess({ openLibrary: true, reloadInvoices: true }));
+  globalThis.addEventListener('focus', () => {
+    if (paymentAccess) void refreshPaymentAccess({ reloadInvoices: !paymentsView.hidden });
+  });
+  $('#teacher-payments-open').addEventListener('click', async () => {
+    if (teacherView.hidden) return;
+    const request = ++invoiceStudentsRequest;
+    try {
+      const students = await api.listStudents();
+      if (request !== invoiceStudentsRequest || teacherView.hidden) return;
+      const picker = $('#invoice-student');
+      const selected = picker.value;
+      const placeholder = document.createElement('option');
+      placeholder.value = ''; placeholder.textContent = 'Selecione o aluno';
+      picker.replaceChildren(placeholder);
+      for (const student of students) {
+        const option = document.createElement('option');
+        option.value = student.user_id;
+        option.textContent = `${student.nome} (${student.email})`;
+        picker.append(option);
+      }
+      picker.value = selected;
+    } catch {
+      if (request === invoiceStudentsRequest) $('#invoice-feedback').textContent = 'Não foi possível carregar os alunos. Reabra Pagamentos para tentar novamente.';
+    }
+  });
+  const hideIssuedInvoice = () => {
+    $('#invoice-feedback').textContent = '';
+    $('#invoice-result').hidden = true;
+    $('#invoice-result').removeAttribute('href');
+  };
+  $('#teacher-invoice-form').addEventListener('input', hideIssuedInvoice);
+  $('#invoice-student').addEventListener('change', () => {
+    // Billing details and the access decision belong to just one student.
+    for (const field of ['asaas', 'payer', 'email', 'amount']) $('#invoice-' + field).value = '';
+    $('#invoice-enable').checked = false;
+    hideIssuedInvoice();
+  });
+  $('#teacher-invoice-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('#invoice-submit');
+    if (teacherView.hidden || button.disabled) return;
+    const feedback = $('#invoice-feedback');
+    const resultLink = $('#invoice-result');
+    resultLink.hidden = true;
+    resultLink.removeAttribute('href');
+    const month = $('#invoice-month').value;
+    const due = $('#invoice-due').value;
+    if (!/^20\d\d-\d\d$/.test(month) || !due.startsWith(month + '-')) {
+      feedback.textContent = 'Escolha o mês da mensalidade e um vencimento dentro desse mês.';
+      $('#invoice-due').focus();
+      return;
+    }
+    const request = ++invoiceRequest;
+    button.disabled = true;
+    const fields = $('#invoice-fields');
+    fields.disabled = true;
+    feedback.textContent = 'Emitindo cobrança Pix…';
+    try {
+      const data = await api.issueInvoice({
+        aluno_id: $('#invoice-student').value,
+        competencia: month + '-01',
+        valor_centavos: Math.round(Number($('#invoice-amount').value) * 100),
+        vencimento: due,
+        asaas_cliente_id: $('#invoice-asaas').value.trim(),
+        ativar_cobranca: $('#invoice-enable').checked,
+        responsavel: {
+          nome: $('#invoice-payer').value.trim(),
+          email: $('#invoice-email').value.trim() || null,
+        },
+      });
+      if (request !== invoiceRequest || teacherView.hidden) return;
+      const href = asaasInvoiceUrl(data?.fatura_url);
+      if (!href) throw new Error('A cobrança ainda está sem link de pagamento. Confira a fatura no Asaas.');
+      resultLink.href = href; resultLink.hidden = false;
+      feedback.textContent = 'Cobrança Pix emitida.';
+    } catch (error) {
+      if (request === invoiceRequest) feedback.textContent = error.message || 'Não foi possível emitir a cobrança.';
+    } finally {
+      if (request === invoiceRequest) { button.disabled = false; fields.disabled = false; }
+    }
+  });
   $('#login-form').addEventListener('submit', async event => {
     event.preventDefault(); if (busy || authBusy) return;
     authBusy = true;
@@ -402,7 +630,7 @@ try {
       const result = await auth.login($('#email').value.trim(), $('#password').value);
       if (result.status === 'invalid') feedback.textContent = 'E-mail ou senha inválidos.';
       else {
-        if (['professor', 'aluno'].includes(result.status)) setLogoutPending(false);
+        if (['professor', 'aluno', 'mensalidade'].includes(result.status)) setLogoutPending(false);
         await showAccess(result, { freshLogin: true });
         feedback.textContent = loginView.hidden ? '' : status.textContent;
         if (!loginView.hidden) message('');
@@ -433,7 +661,7 @@ try {
     authBusy = true; $('#login-form button').disabled = true;
     setLogoutPending(true);
     history.replaceState(null, '');
-    library.clear(); resetNavigation(); teacher.clear(); catalog.clear(); show('login'); render();
+    library.clear(); resetNavigation(); teacher.clear(); catalog.clear(); resetInvoiceForm(); show('login'); render();
     const result = await auth.logout();
     authBusy = false; $('#login-form button').disabled = false;
     $('#logout-retry').hidden = result.status === 'signed-out';

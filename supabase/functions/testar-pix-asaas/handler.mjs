@@ -32,7 +32,7 @@ export function createHandler({ apiKey, isProfessor, fetchAsaas = fetch }) {
     const input = await request.json().catch(() => null);
     try {
       if (input?.action === 'criar' &&
-          typeof input.customerId === 'string' && /^cus_[a-z0-9]+$/i.test(input.customerId)) {
+          typeof input.customerId === 'string' && /^cus_[a-z0-9_]+$/i.test(input.customerId)) {
         const dueDate = new Intl.DateTimeFormat('sv-SE', {
           timeZone: 'America/Sao_Paulo',
           year: 'numeric',
@@ -51,7 +51,7 @@ export function createHandler({ apiKey, isProfessor, fetchAsaas = fetch }) {
       }
 
       if (input?.action === 'consultar' &&
-          typeof input.paymentId === 'string' && /^pay_[a-z0-9]+$/i.test(input.paymentId)) {
+          typeof input.paymentId === 'string' && /^pay_[a-z0-9_]+$/i.test(input.paymentId)) {
         const payment = await callAsaas('/payments/' + input.paymentId);
         if (payment.externalReference !== 'portal-pix-sandbox') {
           return fail('Cobrança de teste não encontrada.', 404);

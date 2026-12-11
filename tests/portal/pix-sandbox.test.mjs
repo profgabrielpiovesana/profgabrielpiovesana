@@ -29,12 +29,12 @@ test('cria Pix de R$ 175 e só confirma após recebimento', async () => {
         assert.equal(body.billingType, 'PIX');
       }
       return Response.json({
-        id: 'pay_123', status, value: 175, billingType: 'PIX', externalReference: 'portal-pix-sandbox',
+        id: 'pay_0_123', status, value: 175, billingType: 'PIX', externalReference: 'portal-pix-sandbox',
       });
     },
   });
   assert.equal((await handler(request({ action: 'criar', customerId: 'cus_123' }))).status, 201);
-  const lookup = () => handler(request({ action: 'consultar', paymentId: 'pay_123' }));
+  const lookup = () => handler(request({ action: 'consultar', paymentId: 'pay_0_123' }));
   assert.equal((await (await lookup()).json()).recebido, false);
   status = 'RECEIVED';
   assert.equal((await (await lookup()).json()).recebido, true);

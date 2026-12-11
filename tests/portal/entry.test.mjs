@@ -46,7 +46,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   assert.equal(logout.hidden, true);
 });
 
-async function concurrentFixture({ role = 'professor' } = {}) {
+async function concurrentFixture({ role = 'professor', invoiceApi = {} } = {}) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const nodes = new Map(); const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry'); let finishLogout, finishDownload, logoutCalls = 0, loginCalls = 0, opened = 0, cleared = 0;
@@ -61,7 +61,7 @@ async function concurrentFixture({ role = 'professor' } = {}) {
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
+    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [], ...invoiceApi }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
@@ -109,15 +109,48 @@ test('logout clears and cancels a pending download even while library is busy', 
   assert.equal(f.get('#student-view').hidden, true);
 });
 
+test('professor emite uma mensalidade de dezembro por R$ 175 e limpa o pagador ao trocar de aluno', async () => {
+  let invoice;
+  const f = await concurrentFixture({ invoiceApi: {
+    listStudents: async () => [{ user_id: 'student', nome: 'Ana', email: 'aluna@example.org' }],
+    issueInvoice: async value => {
+      invoice = JSON.parse(JSON.stringify(value));
+      return { fatura_url: 'https://sandbox.asaas.com/i/0_teste' };
+    },
+  } });
+  await f.get('#login-form').fire('submit');
+  await f.get('#teacher-payments-open').fire('click');
+  assert.equal(f.get('#invoice-student').children[1].value, 'student');
+  for (const [name, value] of Object.entries({
+    student: 'student', month: '2026-12', amount: '175', due: '2026-12-11',
+    asaas: 'cus_teste', payer: 'Responsável',
+  })) f.get('#invoice-' + name).value = value;
+  await f.get('#teacher-invoice-form').fire('submit');
+  assert.deepEqual(invoice, {
+    aluno_id: 'student', competencia: '2026-12-01', valor_centavos: 17500,
+    vencimento: '2026-12-11', asaas_cliente_id: 'cus_teste', ativar_cobranca: false,
+    responsavel: { nome: 'Responsável', email: null },
+  });
+  assert.equal(f.get('#invoice-result').hidden, false);
+  assert.equal(f.get('#invoice-result').href, 'https://sandbox.asaas.com/i/0_teste');
+  f.get('#invoice-enable').checked = true;
+  await f.get('#invoice-student').fire('change');
+  for (const field of ['asaas', 'payer', 'email', 'amount']) assert.equal(f.get('#invoice-' + field).value, '');
+  assert.equal(f.get('#invoice-enable').checked, false);
+  assert.equal(f.get('#invoice-result').hidden, true);
+});
 
-async function navigationFixture(items, topics = [], restored = null, localStorage, sessionStorage) {
+
+async function navigationFixture(items, topics = [], restored = null, localStorage, sessionStorage, billing = {}) {
   const { documentFixture } = await import('./dom-fixture.mjs');
   const { createAlunoController } = await import('../../scripts/portal/aluno.mjs');
   const nodes = new Map();
   const get = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const logout = get('#logout-retry');
   const browser = browserHistory(restored);
-  const api = { getAccess: async () => ({ status: 'aluno' }), listMaterials: async () => items, listTopics: async () => topics, setLessonSeen: async () => {} };
+  const getAccess = async () => billing.access || ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' });
+  const api = { getAccess, listMaterials: async () => items, listTopics: async () => topics, setLessonSeen: async () => {},
+    listInvoices: async () => billing.invoices || [] };
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browser,
     localStorage,
@@ -125,12 +158,40 @@ async function navigationFixture(items, topics = [], restored = null, localStora
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
     mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
-    createAuthController: () => ({ refresh: async () => restored ? ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }) : ({ status: 'expired' }), login: async () => ({ status: 'aluno', name: 'Ana <teste>', studentId: 'ana' }), logout: async () => ({ status: 'signed-out' }) }),
+    createAuthController: () => ({ refresh: async () => restored || billing.access ? getAccess() : ({ status: 'expired' }), login: getAccess, logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
   if (!restored) await get('#login-form').fire('submit');
   return { get, logout, browser };
 }
+test('mantém pagamentos visíveis para acesso vencido e volta à biblioteca após confirmação', async () => {
+  const access = { status: 'mensalidade', billing: true, name: 'Ana', studentId: 'ana' };
+  const invoice = {
+    competencia: '2026-12-01', vencimento: '2026-12-11', valor_centavos: 17500,
+    fatura_url: 'https://sandbox.asaas.com/i/0_teste',
+  };
+  const confirmation = { access, invoices: [invoice, { ...invoice, fatura_url: 'https://www.asaas.com.example/i/falso' }] };
+  const { get, logout } = await navigationFixture([], [], null, undefined, undefined, confirmation);
+  assert.equal(get('#login-view').hidden, true);
+  assert.equal(get('#student-view').hidden, true);
+  assert.equal(get('#payments-view').hidden, false);
+  assert.equal(get('#payments-back').hidden, true);
+  const [open, invalid] = get('#payments-list').children;
+  assert.match(open.children[1].textContent, /175,00.*11\/12\/2026.*Em aberto/);
+  assert.equal(open.children[2].children[0].href, invoice.fatura_url);
+  assert.equal(invalid.children[2].textContent.startsWith('Fatura indisponível'), true);
+  confirmation.access = { ...access, status: 'aluno' };
+  confirmation.invoices = [{ ...invoice, pago_em: '2026-12-11T18:00:00Z' }];
+  await get('#payments-refresh').fire('click');
+  assert.equal(get('#student-view').hidden, false);
+  await get('#student-payments-open').fire('click');
+  assert.equal(get('#payments-view').hidden, false);
+  assert.match(get('#payments-list').children[0].children[1].textContent, /Paga/);
+  assert.equal(get('#payments-list').children[0].children.length, 2);
+  await logout.fire('click');
+  assert.equal(get('#payments-view').hidden, true);
+  assert.equal(get('#payments-list').children.length, 0);
+});
 test('sorteia um novo par a cada login e mantém as frases ao recarregar', async () => {
   const store = new Map();
   const sessionStorage = {

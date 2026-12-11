@@ -1,0 +1,62 @@
+export const uuid = value => typeof value === 'string' &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+
+export const asaasId = (value, prefix) => typeof value === 'string' &&
+  value.startsWith(prefix + '_') && /^[a-z0-9_]+$/i.test(value);
+
+export async function asaasRequest(path, body) {
+  const environment = Deno.env.get('ASAAS_ENVIRONMENT');
+  const sandbox = environment === 'sandbox';
+  const key = Deno.env.get(sandbox ? 'ASAAS_SANDBOX_API_KEY' : 'ASAAS_API_KEY');
+  if (!(sandbox || environment === 'production') ||
+      !key?.startsWith(sandbox ? '$aact_hmlg_' : '$aact_prod_')) {
+    throw new Error('ambiente_asaas_invalido');
+  }
+  const host = sandbox ? 'api-sandbox.asaas.com' : 'api.asaas.com';
+  const response = await fetch('https://' + host + '/v3' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { access_token: key, 'Content-Type': 'application/json', 'User-Agent': 'PortalGabriel' },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error('falha_asaas');
+  return response.json();
+}
+
+export function matchesInvoice(payment, invoice) {
+  return payment?.id === invoice.asaas_payment_id &&
+    payment.externalReference === invoice.id &&
+    payment.customer === invoice.asaas_cliente_id &&
+    payment.billingType === 'PIX' &&
+    Math.round(payment.value * 100) === invoice.valor_centavos;
+}
+
+export function receiptAction(payment, invoice) {
+  if (!matchesInvoice(payment, invoice)) return null;
+  if (payment.status === 'RECEIVED') return 'received';
+  if (payment.status === 'REFUNDED' || payment.status === 'PARTIALLY_REFUNDED') return 'refunded';
+  return null;
+}
+
+export function invoiceInput(input) {
+  const { aluno_id, competencia, vencimento, valor_centavos, asaas_cliente_id, responsavel } = input ?? {};
+  const validDate = value => typeof value === 'string' && /^20\d\d-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  const nome = typeof responsavel?.nome === 'string' && responsavel.nome.trim();
+  const email = typeof responsavel?.email === 'string' && responsavel.email.trim();
+  if (!uuid(aluno_id) || !validDate(competencia) || !competencia.endsWith('-01') || !validDate(vencimento) ||
+      vencimento.slice(0, 7) !== competencia.slice(0, 7) ||
+      !Number.isSafeInteger(valor_centavos) || valor_centavos < 500 || valor_centavos > 1_000_000 ||
+      !asaasId(asaas_cliente_id, 'cus') || !nome || nome.length > 120 ||
+      (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) ||
+      'whatsapp' in responsavel || 'whatsapp_autorizado' in responsavel) return null;
+  const [year, month, day] = vencimento.split('-').map(Number);
+  const lastDayOfNextMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const renewalDay = Math.min(day, lastDayOfNextMonth);
+  // The student keeps access through the third grace day in São Paulo.
+  const acesso_ate = new Date(Date.UTC(year, month, renewalDay + 4, 3)).toISOString();
+  return {
+    invoice: { aluno_id, competencia, vencimento, valor_centavos, asaas_cliente_id, acesso_ate },
+    contact: { aluno_id, nome, email: email || null },
+  };
+}
