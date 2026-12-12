@@ -23,6 +23,15 @@ export async function asaasRequest(path, body) {
   return response.json();
 }
 
+export function pixPayload(saved) {
+  return {
+    fine: { type: 'PERCENTAGE', value: 2 },
+    interest: { value: 1 },
+    customer: saved.asaas_cliente_id, billingType: 'PIX', value: saved.valor_centavos / 100,
+    dueDate: saved.vencimento, externalReference: saved.id, description: 'Mensalidade ' + saved.competencia.slice(0, 7),
+  };
+}
+
 export function matchesInvoice(payment, invoice) {
   return payment?.id === invoice.asaas_payment_id &&
     payment.externalReference === invoice.id &&

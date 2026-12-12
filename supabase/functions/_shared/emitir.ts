@@ -1,3 +1,4 @@
+import { pixPayload } from './asaas-portal.mjs';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.75.0';
 import { asaasId, asaasRequest, matchesInvoice } from './asaas-portal.mjs';
 type Invoice = { id: string; asaas_cliente_id: string; valor_centavos: number; vencimento: string; competencia: string };
@@ -9,10 +10,7 @@ export async function issue(db: SupabaseClient, saved: Invoice) {
   if (claimError) throw claimError;
   let payment;
   if (claim) {
-    payment = await asaasRequest('/payments', {
-      customer: saved.asaas_cliente_id, billingType: 'PIX', value: saved.valor_centavos / 100,
-      dueDate: saved.vencimento, externalReference: saved.id, description: 'Mensalidade ' + saved.competencia.slice(0, 7),
-    });
+    payment = await asaasRequest('/payments', pixPayload(saved));
   } else {
     const results = await asaasRequest('/payments?externalReference=' + saved.id);
     const found = results.data?.filter((item: { externalReference: string }) => item.externalReference === saved.id);

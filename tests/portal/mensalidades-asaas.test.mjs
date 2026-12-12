@@ -74,3 +74,15 @@ test('primeiro aviso usa somente o link de adesão do portal antes do cadastro',
   assert.equal(aviso({...f,fatura_url:f.fatura_url.replace('github.io','example.com')},null),null);
   assert.equal(aviso({...f,asaas_cliente_id:'cus_123'},null),null);
 });
+
+import { pixPayload } from '../../supabase/functions/_shared/asaas-portal.mjs';
+test('Pix aplica encargos sobre o valor de cada mês sem antecipar o acréscimo', () => {
+  for (const valor_centavos of [33000, 16500]) {
+    const p = pixPayload({...invoiceInput(provision).invoice, valor_centavos, id: provision.aluno_id});
+    assert.deepEqual(p.fine, { type: 'PERCENTAGE', value: 2 });
+    assert.deepEqual(p.interest, { value: 1 });
+    assert.equal(p.value, valor_centavos / 100);
+    assert.equal(p.dueDate, provision.vencimento);
+    assert.equal(p.billingType, 'PIX');
+  }
+});

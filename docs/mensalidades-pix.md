@@ -12,7 +12,7 @@ O professor pode ativar um plano por aluno ou emitir um Pix avulso para alunos s
 6. **Pausar emissões** preserva faturas e prazos. Alunos inativos não geram novas mensalidades. A reativação verifica o mês atual. Emissão avulsa fica disponível para matrículas sem plano.
 7. O aluno acessa **Pagamentos** pelo menu da conta ou diretamente após o login se bloqueado. O portal reconsulta o acesso ao recuperar o foco e no botão de atualização.
 
-O prazo depende do vencimento, não da data do pagamento. Vencendo em 05/02/2027, a cobrança sai em 31/01 e o recebimento mantém acesso até o fim de 07/03. Sem renovação, bloqueio em 08/03 às 00h de São Paulo. Para vencimento dia 1, bloqueio dia 4. Multa e juros dependem da configuração do Asaas. Quando a API informa o valor original, ele deve corresponder à cobrança. Estorno integral ou parcial invalida aquela renovação. Desativação manual prevalece sobre pagamentos.
+O prazo depende do vencimento, não da data do pagamento. Vencendo em 05/02/2027, a cobrança sai em 31/01 e o recebimento mantém acesso até o fim de 07/03. Sem renovação, bloqueio em 08/03 às 00h de São Paulo. Para vencimento dia 1, bloqueio dia 4. Cada nova cobrança Pix envia ao Asaas multa única de 2% e juros de 1% ao mês. A tolerância do portal não altera o vencimento. Quando a API informa o valor original, ele deve corresponder à cobrança. Estorno integral ou parcial invalida aquela renovação. Desativação manual prevalece sobre pagamentos.
 
 ## Configuração por ambiente
 
