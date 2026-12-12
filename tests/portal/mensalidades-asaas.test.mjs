@@ -44,3 +44,24 @@ test('emissão cinco dias corridos antes, sem deriva após fevereiro', () => {
   assert.equal(billingDates('2027-02', 0), null);
   assert.equal(billingDates('2027-02', 32), null);
 });
+
+import { aviso } from '../../supabase/functions/avisar-mensalidade/modelo.mjs';
+test('avisos com link do Asaas e validação de Pix', () => {
+  const f = {...invoiceInput(provision).invoice, id: provision.aluno_id, asaas_payment_id:'pay_1',
+    fatura_url:'https://www.asaas.com/i/abc123', whatsapp:'31912345678'};
+  const p = {id:'pay_1',externalReference:f.id, customer:f.asaas_cliente_id, billingType:'PIX',
+    status:'PENDING',value:175,invoiceUrl:f.fatura_url,dueDate:f.vencimento};
+  for (const [dia,nome] of [[-5,'cinco_dias'],[0,'hoje'],[3,'bloqueada']]) {
+    const body = aviso({...f,dia},p);
+    assert.equal(body.template.name,'mensalidade_'+nome);
+    assert.equal(body.template.components[0].parameters[3].text,f.fatura_url);
+    assert.equal(body.to,'5531912345678');
+  }
+  assert.equal(aviso({...f,dia:1},p),null);
+  for (const status of ['CONFIRMED','RECEIVED','REFUNDED','CHARGEBACK_REQUESTED']) {
+    assert.equal(aviso({...f,dia:0},{...p,status}),null);
+  }
+  assert.equal(receiptAction({...p,status:'CONFIRMED'},f),null);
+  assert.equal(receiptAction({...p,status:'RECEIVED'},f),'received');
+  assert.equal(receiptAction({...p,billingType:'CREDIT_CARD',status:'RECEIVED'},f),null);
+});

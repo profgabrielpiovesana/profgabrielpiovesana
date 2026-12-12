@@ -35,6 +35,7 @@ export function mountPlans(api) {
   function render(data) {
     plan = data;
     el('form').reset();
+    el('phone').required = false;
     el('start').disabled = Boolean(plan);
     el('first-row').hidden = Boolean(plan);
     el('extra').hidden = !plan;
@@ -49,6 +50,8 @@ export function mountPlans(api) {
       el('customer').value = plan.cliente;
       el('payer').value = plan.nome;
       el('email').value = plan.email || '';
+      el('phone').value = plan.whatsapp || '';
+      el('optin').checked = Boolean(plan.whatsapp);
       el('month').min = el('start').value;
       for (const [key, value] of Object.entries(plan.ajustes).sort()) {
         if (plan.faturas.some(f => f.mes === key)) continue;
@@ -93,11 +96,14 @@ export function mountPlans(api) {
   student.addEventListener('change', () => { clear(); void request(); });
   el('form').addEventListener('input', preview);
   el('month').addEventListener('change', adjustment);
+  el('phone').addEventListener('input', () => { el('optin').checked = false; });
+  el('optin').addEventListener('change', () => { el('phone').required = el('optin').checked; });
   el('form').addEventListener('submit', event => {
     event.preventDefault();
     if (!plan && !confirm('Ativar a cobrança automática? Sem uma mensalidade paga e válida, este aluno perderá o acesso agora.')) return;
     void request({ acao: 'salvar', mes: el('start').value + '-01', dia: Number(el('day').value),
       valor: cents(el('amount').value), primeiro_valor: plan ? null : cents(el('first').value),
+      whatsapp: el('optin').checked ? el('phone').value : null,
       cliente: el('customer').value.trim(), nome: el('payer').value.trim(), email: el('email').value.trim() });
   });
   el('adjustment').addEventListener('submit', event => {
