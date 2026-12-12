@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Mensalidade por Pix · Prof. Gabriel Piovesana</title>
+<style>
+*{box-sizing:border-box} body{background:#eef5fa;color:#132e47;font:1rem/1.55 system-ui;margin:0;padding:8vh 16px}
+main{margin:auto;max-width:460px;background:white;padding:clamp(20px,5vw,36px);border-radius:20px;box-shadow:0 8px 36px #1232}
+h1{font-size:1.6rem;margin:.4em 0} strong,a{color:#075c86}input,button{width:100%;padding:13px;font:inherit;border:1px solid #879dad;border-radius:9px;margin:4px 0 16px}button{background:#075c86;color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.6}label{display:block;font-weight:600}
+</style>
+<main>
+<strong>Prof. Gabriel Piovesana</strong>
+<h1>Mensalidade por Pix</h1>
+<p id="resumo"></p>
+<form hidden>
+<div id="dados">
+<p>Para gerar o primeiro Pix, informe seus dados de cobrança. O Asaas usará esse cadastro nas próximas mensalidades.</p>
+<label>Nome completo<input name="nome" autocomplete="name" required minlength="3" maxlength="120"></label>
+<label>CPF<input name="cpf" inputmode="numeric" required maxlength="14" placeholder="000.000.000-00"></label>
+</div>
+<button>Abrir pagamento no Asaas</button>
+</form>
+<p role="status" id="estado">Consultando mensalidade…</p>
+<a href="privacidade.html">Privacidade</a>
+</main>
+<script type="module" src="scripts/portal/pagar.mjs"></script>
+</html>

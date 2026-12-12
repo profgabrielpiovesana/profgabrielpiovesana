@@ -15,7 +15,7 @@ Deno.serve(async request => {
   if (error || !fatura) return new Response(null,{status:403});
   let resultado = 'consulta_falhou';
   try {
-    const payment = await asaasRequest('/payments/' + fatura.asaas_payment_id);
+    const payment = !fatura.asaas_payment_id ? null : await asaasRequest('/payments/' + fatura.asaas_payment_id);
     const body = aviso(fatura,payment);
     resultado = 'suprimido';
     if (body) {

@@ -232,8 +232,8 @@
           <label>Dia do vencimento<input id="plan-day" type="number" min="1" max="31" value="1" required></label>
           <label>Mensalidade padrão (R$)<input id="plan-amount" type="number" min="5" max="10000" step="0.01" required></label>
           <label id="plan-first-row">Só no primeiro mês (R$, opcional)<input id="plan-first" type="number" min="5" max="10000" step="0.01"></label>
-          <label>ID do cliente Asaas<input id="plan-customer" pattern="cus_[a-zA-Z0-9_]+" maxlength="50" required></label>
-          <label>Responsável financeiro<input id="plan-payer" maxlength="120" required></label>
+          <p>No primeiro Pix, quem abrir o link informa nome e CPF. Os próximos meses usam o cadastro criado no Asaas.</p>
+          <label>Contato para avisos (opcional)<input id="plan-payer" maxlength="120"></label>
           <label>E-mail do responsável (opcional)<input id="plan-email" type="email" maxlength="254"></label>
           <label>WhatsApp do aluno ou responsável (DDD e número)<input type="tel" id="plan-phone" pattern="[1-9][0-9]9[0-9]{8}" placeholder="31912345678" maxlength="11"></label>
           <label><input type="checkbox" id="plan-optin"> O contato autorizou receber os avisos de mensalidade pelo WhatsApp.</label>

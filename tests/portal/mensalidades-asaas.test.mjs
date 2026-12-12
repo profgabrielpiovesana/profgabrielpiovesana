@@ -65,3 +65,12 @@ test('avisos com link do Asaas e validação de Pix', () => {
   assert.equal(receiptAction({...p,status:'RECEIVED'},f),'received');
   assert.equal(receiptAction({...p,billingType:'CREDIT_CARD',status:'RECEIVED'},f),null);
 });
+
+test('primeiro aviso usa somente o link de adesão do portal antes do cadastro', () => {
+  const f = {...invoiceInput(provision).invoice, asaas_cliente_id:null, dia:-5,
+    fatura_url:'https://profgabrielpiovesana.github.io/profgabrielpiovesana/pagar.html#'+provision.aluno_id,
+    whatsapp:'31912345678'};
+  assert.equal(aviso(f,null).template.components[0].parameters[3].text,f.fatura_url);
+  assert.equal(aviso({...f,fatura_url:f.fatura_url.replace('github.io','example.com')},null),null);
+  assert.equal(aviso({...f,asaas_cliente_id:'cus_123'},null),null);
+});

@@ -4,10 +4,12 @@ const modelos = new Map([[-5,'mensalidade_cinco_dias'],[0,'mensalidade_hoje'],[3
 
 export function aviso(fatura, pagamento) {
   const name = modelos.get(fatura.dia);
-  if (!name || !matchesInvoice(pagamento, fatura) || pagamento.deleted ||
+  const cadastro = !fatura.asaas_cliente_id && !fatura.asaas_payment_id &&
+    /^https:\/\/profgabrielpiovesana\.github\.io\/profgabrielpiovesana\/pagar\.html#[a-f0-9-]{36}$/.test(fatura.fatura_url);
+  if (!name || (!cadastro && (!pagamento || !matchesInvoice(pagamento, fatura) || pagamento.deleted ||
       !['PENDING','OVERDUE'].includes(pagamento.status) ||
       pagamento.dueDate !== fatura.vencimento || pagamento.invoiceUrl !== fatura.fatura_url ||
-      !/^https:\/\/(www\.)?asaas\.com\/i\/[a-zA-Z0-9_-]+$/.test(fatura.fatura_url)) return null;
+      !/^https:\/\/(www\.)?asaas\.com\/i\/[a-zA-Z0-9_-]+$/.test(fatura.fatura_url)))) return null;
   const textos = [
     new Date(fatura.competencia).toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}),
     fatura.vencimento.split('-').reverse().join('/'),

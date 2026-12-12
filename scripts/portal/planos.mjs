@@ -47,7 +47,6 @@ export function mountPlans(api) {
       el('start').value = plan.inicio.slice(0, 7);
       el('day').value = plan.dia;
       el('amount').value = (plan.valor / 100).toFixed(2);
-      el('customer').value = plan.cliente;
       el('payer').value = plan.nome;
       el('email').value = plan.email || '';
       el('phone').value = plan.whatsapp || '';
@@ -62,6 +61,19 @@ export function mountPlans(api) {
       for (const f of plan.faturas) {
         const item = document.createElement('li');
         item.textContent = dateBR(f.vencimento) + ' · ' + currency(f.valor) + ' · ' + f.estado;
+        if (f.link) {
+          const copiar = document.createElement('button');
+          copiar.type = 'button';
+          copiar.className = 'btn outline';
+          copiar.textContent = 'Copiar link de pagamento';
+          copiar.onclick = async () => {
+            try {
+              await navigator.clipboard.writeText(f.link);
+              copiar.textContent = 'Link copiado';
+            } catch { prompt('Copie o link de pagamento', f.link); }
+          };
+          item.append(' ', copiar);
+        }
         el('history').append(item);
       }
     }
@@ -104,7 +116,7 @@ export function mountPlans(api) {
     void request({ acao: 'salvar', mes: el('start').value + '-01', dia: Number(el('day').value),
       valor: cents(el('amount').value), primeiro_valor: plan ? null : cents(el('first').value),
       whatsapp: el('optin').checked ? el('phone').value : null,
-      cliente: el('customer').value.trim(), nome: el('payer').value.trim(), email: el('email').value.trim() });
+      nome: el('payer').value.trim(), email: el('email').value.trim() });
   });
   el('adjustment').addEventListener('submit', event => {
     event.preventDefault();

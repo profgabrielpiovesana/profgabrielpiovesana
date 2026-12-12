@@ -157,6 +157,8 @@ try {
   const asaasInvoiceUrl = value => {
     try {
       const url = new URL(value);
+      if (url.href.startsWith('https://profgabrielpiovesana.github.io/profgabrielpiovesana/pagar.html#') &&
+          /^#[0-9a-f-]{36}$/.test(url.hash)) return url.href;
       if (url.protocol === 'https:' && !url.username && !url.password &&
           ['www.asaas.com', 'asaas.com', 'sandbox.asaas.com'].includes(url.host) &&
           /^\/i\/[\w-]+$/.test(url.pathname)) return url.href;
