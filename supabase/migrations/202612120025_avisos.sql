@@ -24,6 +24,7 @@ create table private.avisos (
   estado text default 'fila',
   primary key(fatura,dia)
 );
+alter table private.avisos enable row level security;
 revoke all on private.avisos from public,anon,authenticated;
 
 create view private.avisos_elegiveis as
