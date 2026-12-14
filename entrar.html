@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261211-planos">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261213-prazo">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -238,7 +238,7 @@
           <label>WhatsApp do aluno ou responsável (DDD e número)<input type="tel" id="plan-phone" pattern="[1-9][0-9]9[0-9]{8}" placeholder="31912345678" maxlength="11"></label>
           <label><input type="checkbox" id="plan-optin"> O contato autorizou receber os avisos de mensalidade pelo WhatsApp.</label>
           <p id="plan-preview"></p>
-          <p>Ativar vincula o acesso ao pagamento imediatamente. Atrasos não mudam o próximo vencimento. O bloqueio começa no terceiro dia após o vencimento.</p>
+          <p>O acesso fica liberado até o fim do segundo dia após o primeiro vencimento. Sem pagamento, o bloqueio começa no terceiro dia de atraso.</p>
           <div class="actions"><button id="plan-save" class="btn dark">Ativar cobrança mensal</button>
           <button id="plan-pause" type="button" class="btn outline" hidden>Pausar emissões</button></div>
         </form>
@@ -414,4 +414,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261211-planos"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261213-prazo"></script></body></html>

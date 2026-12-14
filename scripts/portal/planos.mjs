@@ -112,7 +112,7 @@ export function mountPlans(api) {
   el('optin').addEventListener('change', () => { el('phone').required = el('optin').checked; });
   el('form').addEventListener('submit', event => {
     event.preventDefault();
-    if (!plan && !confirm('Ativar a cobrança automática? Sem uma mensalidade paga e válida, este aluno perderá o acesso agora.')) return;
+    if (!plan && !confirm('Ativar a cobrança automática? Sem pagamento, o bloqueio começa no terceiro dia após o primeiro vencimento.')) return;
     void request({ acao: 'salvar', mes: el('start').value + '-01', dia: Number(el('day').value),
       valor: cents(el('amount').value), primeiro_valor: plan ? null : cents(el('first').value),
       whatsapp: el('optin').checked ? el('phone').value : null,

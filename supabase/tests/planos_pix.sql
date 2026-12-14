@@ -31,6 +31,13 @@ select public.plano_pix('12f46d14-7309-412a-9911-25756f3182c5',
 select public.plano_pix('12f46d14-7309-412a-9911-25756f3182c5',
   '{"acao":"ajustar","mes":"2027-03-01","valor":null}');
 reset role;
+savepoint prazo_inicial;
+update private.planos_pix set dia=1 where aluno_id='12f46d14-7309-412a-9911-25756f3182c5';
+select set_config('request.jwt.claim.sub', '12f46d14-7309-412a-9911-25756f3182c5', true);
+select pg_temp.assert_mensalidade((select acesso_ate='2027-02-04 03:00:00Z' and
+  acesso_valido=(statement_timestamp()<'2027-02-04 03:00:00Z') from private.acesso_aluno_atual()),
+  'Prazo inicial antes da emissão');
+rollback to prazo_inicial;
 select private.reservar_pix('2027-01-30');
 select pg_temp.assert_mensalidade(not exists(select from public.mensalidades where asaas_cliente_id='cus_teste' and aluno_id='12f46d14-7309-412a-9911-25756f3182c5'),'cedo demais');
 select private.reservar_pix('2027-01-31');

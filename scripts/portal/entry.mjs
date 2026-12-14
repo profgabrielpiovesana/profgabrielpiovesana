@@ -1,13 +1,13 @@
-import { mountPlans } from './planos.mjs?v=20261211-planos';
+import { mountPlans } from './planos.mjs?v=20261213-prazo';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261208-editar-comentarios';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261211-planos';
+import { createPortalApi } from './api.mjs?v=20261213-prazo';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
-import { createAlunoController } from './aluno.mjs?v=20261211-planos';
+import { createAlunoController } from './aluno.mjs?v=20261213-prazo';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
 const studyPhrases = [
