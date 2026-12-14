@@ -32,8 +32,87 @@ export function mountPlans(api) {
       : key < plan.inicio ? 'Escolha um mês a partir do início do plano.'
       : 'Emissão em ' + dateBR(dates.issue) + ' · Vence em ' + dateBR(dates.due) + ' · Valor previsto ' + currency(plan.ajustes[key] ?? plan.valor);
   }
+  const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  function renderHistory(invoices) {
+    const history = el('history');
+    history.replaceChildren();
+    const months = new Map(invoices.map(f => [f.mes, f]));
+    const current = today().slice(0, 7) + '-01';
+    if (plan) {
+      const start = new Date(plan.inicio > current ? plan.inicio : current);
+      const keys = new Set(Object.keys(plan.ajustes));
+      for (let i = 0; i < 12; i++) {
+        keys.add(start.toISOString().slice(0, 10));
+        start.setUTCMonth(start.getUTCMonth() + 1);
+      }
+      for (const mes of keys) {
+        if (months.has(mes)) continue;
+        const vencimento = billingDates(mes.slice(0, 7), plan.dia).due;
+        months.set(mes, { mes, vencimento, valor: plan.ajustes[mes] ?? plan.valor,
+          estado: plan.ativo ? 'Prevista' : 'Pausada', prevista: true });
+      }
+    }
+    el('empty').hidden = months.size > 0;
+    el('table').hidden = !months.size;
+    for (const mes of [...months.keys()].sort()) {
+      const f = months.get(mes);
+      const row = history.insertRow();
+      for (const text of [dateBR(mes).slice(3), currency(f.valor), dateBR(f.vencimento), f.estado]) {
+        row.insertCell().textContent = text;
+      }
+      const actions = row.insertCell();
+      function button(label, action) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn outline';
+        b.textContent = label;
+        b.onclick = action;
+        actions.append(b);
+        return b;
+      }
+      if (f.prevista) button('Editar', () => {
+        el('month').value = mes.slice(0, 7);
+        adjustment();
+        el('override').focus();
+      });
+      if (f.link) {
+        const copy = button('Copiar link', async () => {
+          try { await navigator.clipboard.writeText(f.link); copy.textContent = 'Link copiado'; }
+          catch { prompt('Copie o link de pagamento', f.link); }
+        });
+      }
+      if (f.estado === 'Cancelada') {
+        button('Liberar acesso', () => {
+          el('mode').value = 'data';
+          updateMode();
+          el('until').focus();
+        });
+        button('Reemitir Pix', () => {
+          el('replacement').hidden = false;
+          el('replacement').dataset.id = f.id;
+          el('replacement-title').textContent = 'Reemitir Pix de ' + dateBR(mes).slice(3);
+          el('new-value').value = (f.valor / 100).toFixed(2);
+          el('new-due').min = today();
+          el('new-due').value = f.vencimento < today() ? today() : f.vencimento;
+          el('new-value').focus();
+        });
+      }
+    }
+  }
+  function updateMode() {
+    const dated = el('mode').value === 'data';
+    el('until-row').hidden = !dated;
+    el('until').disabled = !dated;
+    el('until').min = today();
+  }
   function render(data) {
-    plan = data;
+    plan = data.plano;
+    if (plan) plan.faturas = data.faturas;
+    el('replacement').hidden = true;
+    el('mode').value = !data.liberacao ? 'automatico' : data.liberacao.ate ? 'data' : 'livre';
+    el('until').value = data.liberacao?.ate || '';
+    updateMode();
+    renderHistory(data.faturas);
     el('form').reset();
     el('phone').required = false;
     el('start').disabled = Boolean(plan);
@@ -42,7 +121,7 @@ export function mountPlans(api) {
     el('pause').hidden = !plan?.ativo;
     el('save').textContent = !plan ? 'Ativar cobrança mensal' : plan.ativo ? 'Salvar plano' : 'Reativar cobrança mensal';
     el('summary').textContent = plan ? (plan.ativo ? 'Ativo' : 'Pausado') + ' · ' + currency(plan.valor) + ' · Dia ' + plan.dia : 'Sem plano automático';
-    el('history').replaceChildren();
+    el('month').min = '';
     if (plan) {
       el('start').value = plan.inicio.slice(0, 7);
       el('day').value = plan.dia;
@@ -52,30 +131,7 @@ export function mountPlans(api) {
       el('phone').value = plan.whatsapp || '';
       el('optin').checked = Boolean(plan.whatsapp);
       el('month').min = el('start').value;
-      for (const [key, value] of Object.entries(plan.ajustes).sort()) {
-        if (plan.faturas.some(f => f.mes === key)) continue;
-        const item = document.createElement('li');
-        item.textContent = dateBR(key).slice(3) + ' · Ajuste de ' + currency(value);
-        el('history').append(item);
-      }
-      for (const f of plan.faturas) {
-        const item = document.createElement('li');
-        item.textContent = dateBR(f.vencimento) + ' · ' + currency(f.valor) + ' · ' + f.estado;
-        if (f.link) {
-          const copiar = document.createElement('button');
-          copiar.type = 'button';
-          copiar.className = 'btn outline';
-          copiar.textContent = 'Copiar link de pagamento';
-          copiar.onclick = async () => {
-            try {
-              await navigator.clipboard.writeText(f.link);
-              copiar.textContent = 'Link copiado';
-            } catch { prompt('Copie o link de pagamento', f.link); }
-          };
-          item.append(' ', copiar);
-        }
-        el('history').append(item);
-      }
+      if (!el('month').value) el('month').value = [today().slice(0, 7), el('month').min].sort().pop();
     }
     preview(); adjustment();
   }
@@ -85,26 +141,43 @@ export function mountPlans(api) {
     el('body').hidden = true;
     el('month').value = '';
     el('feedback').textContent = '';
-    render(null);
+    render({ plano: null, faturas: [] });
   }
   async function request(payload) {
     if (!student.value || student.disabled) return;
     const token = ++version;
+    const remote = ['sincronizar', 'reemitir'].includes(payload?.acao);
     student.disabled = true;
     el('body').inert = true;
     el('feedback').textContent = payload ? 'Salvando…' : 'Consultando plano…';
     try {
-      const result = await api.billingPlan(student.value, payload);
+      if (remote) await api.syncPix(student.value, payload);
+      const result = await api.billingPlan(student.value, remote ? null : payload);
       if (token !== version) return;
       render(result);
       el('body').hidden = false;
-      el('feedback').textContent = payload ? 'Alteração salva.' : '';
+      el('feedback').textContent = remote ? 'Histórico atualizado.' : payload ? 'Alteração salva.' : '';
     } catch (error) {
       if (token === version) el('feedback').textContent = error.message;
     } finally {
       if (token === version) { student.disabled = false; el('body').inert = false; }
     }
   }
+  el('mode').addEventListener('change', updateMode);
+  el('access').onsubmit = event => {
+    event.preventDefault();
+    void request({ acao: 'acesso', modo: el('mode').value, ate: el('until').value });
+  };
+  el('sync').onclick = () => request({ acao: 'sincronizar' });
+  el('cancel').onclick = () => { el('replacement').hidden = true; };
+  el('replacement').onsubmit = event => {
+    event.preventDefault();
+    const valor = cents(el('new-value').value);
+    const vencimento = el('new-due').value;
+    if (confirm('Emitir um novo Pix de ' + currency(valor) + ' para ' + dateBR(vencimento) + '?')) {
+      void request({ acao: 'reemitir', id: el('replacement').dataset.id, valor, vencimento });
+    }
+  };
   student.addEventListener('change', () => { clear(); void request(); });
   el('form').addEventListener('input', preview);
   el('month').addEventListener('change', adjustment);

@@ -17,7 +17,7 @@ export async function issue(db: SupabaseClient, saved: Invoice) {
     if (found?.length !== 1) return null;
     payment = found[0];
   }
-  if (!asaasId(payment?.id, 'pay') || !matchesInvoice(payment, { ...saved, asaas_payment_id: payment.id })) {
+  if (payment?.deleted || !asaasId(payment?.id, 'pay') || !matchesInvoice(payment, { ...saved, asaas_payment_id: payment.id })) {
     throw new Error('cobranca_divergente');
   }
   const link = new URL(payment.invoiceUrl);
@@ -26,7 +26,7 @@ export async function issue(db: SupabaseClient, saved: Invoice) {
     throw new Error('link_asaas_invalido');
   }
   const { error: updateError } = await db.from('mensalidades')
-    .update({ asaas_payment_id: payment.id, fatura_url: link.href }).eq('id', saved.id);
+    .update({ asaas_payment_id: payment.id, fatura_url: link.href }).eq('id', saved.id).is('cancelada_em', null);
   if (updateError) throw updateError;
   return link.href;
 }

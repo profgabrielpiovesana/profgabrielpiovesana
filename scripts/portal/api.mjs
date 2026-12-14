@@ -254,11 +254,15 @@ export function createPortalApi(client) {
     },
     async listInvoices() {
       return unwrap(await client.from('mensalidades')
-        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em')
+        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em,cancelada_em')
         .order('competencia', { ascending: false }));
     },
+    async syncPix(student, payload) {
+      const { error } = await client.functions.invoke('faturar-mensalidade', { body: { ...payload, aluno_id: student } });
+      if (error) throw new Error('Confira o vencimento e atualize pelo Asaas antes de tentar novamente.');
+    },
     async billingPlan(student, changes = null) {
-      const { data, error } = await client.rpc('plano_pix', { p_aluno: student, p_dados: changes });
+      const { data, error } = await client.rpc('painel_pix', { p_aluno: student, p_dados: changes });
       if (error) throw new Error(error.message === 'mes_emitido'
         ? 'Este mês já entrou em emissão. Reabra Pagamentos para atualizar.'
         : 'Não foi possível consultar ou salvar o plano. Confira os dados e tente novamente.');

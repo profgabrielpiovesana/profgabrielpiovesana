@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261213-prazo">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261214-gestao">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -242,6 +242,35 @@
           <div class="actions"><button id="plan-save" class="btn dark">Ativar cobrança mensal</button>
           <button id="plan-pause" type="button" class="btn outline" hidden>Pausar emissões</button></div>
         </form>
+        <h4>Acesso às aulas</h4>
+        <form id="plan-access">
+          <label>Regra de acesso
+            <select id="plan-mode">
+              <option value="automatico">Seguir a regra normal do portal</option>
+              <option value="data">Liberar até uma data</option>
+              <option value="livre">Liberar por tempo indeterminado</option>
+            </select>
+          </label>
+          <label id="plan-until-row" hidden>Último dia com acesso garantido<input type="date" id="plan-until" required disabled></label>
+          <p>A liberação vale para alunos ativos. As cobranças continuam e os pagamentos mantêm seu estado.</p>
+          <button type="submit" class="btn outline">Salvar acesso</button>
+        </form>
+        <h4>Mensalidades do aluno</h4>
+        <button type="button" class="btn outline" id="plan-sync">Atualizar pelo Asaas</button>
+        <p id="plan-empty">Nenhuma mensalidade cadastrada.</p>
+        <div id="plan-table" tabindex="0" role="region" aria-label="Histórico e previsão de mensalidades" hidden>
+          <table><thead><tr><th>Mês</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead>
+            <tbody id="plan-history"></tbody>
+          </table>
+        </div>
+        <form id="plan-replacement" hidden>
+          <h4 id="plan-replacement-title"></h4>
+          <label>Valor (R$)<input type="number" id="plan-new-value" min="5" max="10000" step="0.01" required></label>
+          <label>Novo vencimento<input type="date" id="plan-new-due" required></label>
+          <p>Escolha um dia anterior ao próximo vencimento mensal.</p>
+          <button type="submit" class="btn dark">Confirmar nova cobrança</button>
+          <button type="button" class="btn outline" id="plan-cancel">Voltar</button>
+        </form>
         <section id="plan-extra" hidden>
           <h4>Ajustar um único mês</h4>
           <form id="plan-adjustment">
@@ -251,8 +280,6 @@
             <p id="plan-note"></p>
             <button class="btn dark" id="plan-adjust" disabled>Salvar ajuste do mês</button>
           </form>
-          <h4>Ajustes e cobranças</h4>
-          <ul id="plan-history"></ul>
         </section>
       </div>
       <p role="status" id="plan-feedback"></p>
@@ -414,4 +441,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261213-prazo"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261214-gestao"></script></body></html>
