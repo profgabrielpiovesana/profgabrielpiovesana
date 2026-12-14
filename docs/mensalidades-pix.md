@@ -1,12 +1,12 @@
 # Mensalidades por Pix
 
-O professor pode ativar um plano por aluno ou emitir um Pix avulso para alunos sem plano. O Asaas fornece o Pix dinâmico. Não há débito automático na conta do pagador. O portal confirma o recebimento pelo webhook e aplica o prazo de acesso. Mensagens e cartão ficam fora desta versão.
+O professor pode gerar cobranças avulsas para alunos com ou sem plano. Cada extra tem link e referência próprios e pode coexistir com outras cobranças no mesmo mês.
 
 ## Operação
 
-1. Cadastre o pagador no Asaas e confira se o ID de cliente pertence ao responsável correto. O nome e o e-mail do portal são internos. Confira separadamente as preferências de notificação do Asaas.
+1. Em **Emitir Pix avulso**, escolha o aluno, descreva o serviço, informe valor e vencimento e compartilhe o link. O pagador preenche nome e CPF no primeiro acesso para gerar o Pix. Só um aluno sem plano pode ter o acesso vinculado à avulsa, por opção explícita do professor.
 2. Em **Pagamentos**, selecione o aluno, primeiro mês, dia de vencimento, valor padrão e pagador. A primeira parcela pode ter valor próprio. Para R$ 330 mensais com R$ 165 de janeiro somados em fevereiro, configure fevereiro como primeiro mês, R$ 330 como padrão e R$ 495 só no primeiro mês.
-3. **Ativar cobrança mensal** exige confirmação e vincula o acesso imediatamente. Alunos sem pagamento válido ficam sem acesso às aulas. Uma matrícula manual continua manual até a ativação. O plano não concede crédito inicial. Para o período de transição, escolha quando ativar e combine previamente a data do primeiro pagamento.
+3. O plano garante acesso até o fim do segundo dia após o primeiro vencimento. As cobranças extras independentes ficam fora do cálculo de acesso, dos ajustes e dos avisos de mensalidade.
 4. Em **Ajustar um único mês**, escolha o mês, confira a data de emissão, informe o valor total desejado e salve. Para remover o ajuste antes da emissão, salve com o valor em branco. A reserva do mês congela o valor. Os demais meses continuam com o valor padrão.
 5. A rotina roda a cada hora, no minuto 07. A emissão começa cinco dias corridos antes, na data de São Paulo. Ao cadastrar um plano dentro desse período, a próxima execução pode emitir a cobrança, inclusive do mês corrente já vencido. Não há emissão retroativa de meses anteriores. O dia 31 vira o último dia em meses curtos e volta a 31 nos meses que o têm. Alterar a data não recalcula faturas nem prazos já emitidos.
 6. **Pausar emissões** preserva faturas e prazos. Alunos inativos não geram novas mensalidades. A reativação verifica o mês atual. Emissão avulsa fica disponível para matrículas sem plano.
@@ -16,7 +16,7 @@ O prazo depende do vencimento, não da data do pagamento. Vencendo em 05/02/2027
 
 ## Configuração por ambiente
 
-- Aplicar 022 após 021 e depois 024, uma única vez. A 024 independe da frente de mensagens. O portal usa a função meu_status_mensalidade para consultar a matrícula. Não publicar o frontend antes da migração.
+- Aplicar as migrações disponíveis até 029 em ordem, uma única vez. A 024 independe da frente de mensagens. O portal usa a função meu_status_mensalidade para consultar a matrícula. Não publicar o frontend antes da migração.
 - Configurar PORTAL_ALLOWED_ORIGIN com a origem HTTPS do portal. Em teste usar ASAAS_ENVIRONMENT=sandbox e ASAAS_SANDBOX_API_KEY. Em produção usar ASAAS_ENVIRONMENT=production e ASAAS_API_KEY. Usar segredos exclusivos do servidor em cada projeto, sem autorização de saques.
 - Publicar faturar-mensalidade e receber-pix-asaas com o módulo compartilhado. Desligar a verificação JWT legada do gateway nas duas funções. O emissor valida o usuário e o papel de professor ou consome um ticket único de dez minutos vinculado a uma fatura reservada pelo servidor. O receptor usa autenticação do Asaas e precisa aceitar requisições sem JWT do Supabase.
 - Gerar um segredo de webhook exclusivo de alta entropia com 32 a 255 caracteres. Salvar como ASAAS_WEBHOOK_TOKEN no Supabase e como token de autenticação do webhook no Asaas. Não reutilizar a chave da API.

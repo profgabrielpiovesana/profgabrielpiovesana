@@ -36,7 +36,7 @@ export function mountPlans(api) {
   function renderHistory(invoices) {
     const history = el('history');
     history.replaceChildren();
-    const months = new Map(invoices.map(f => [f.mes, f]));
+    const months = new Map(invoices.map(f => [f.mes ?? f.id, f]));
     const current = today().slice(0, 7) + '-01';
     if (plan) {
       const start = new Date(plan.inicio > current ? plan.inicio : current);
@@ -54,10 +54,11 @@ export function mountPlans(api) {
     }
     el('empty').hidden = months.size > 0;
     el('table').hidden = !months.size;
-    for (const mes of [...months.keys()].sort()) {
-      const f = months.get(mes);
+    for (const f of [...months.values()].sort((a, b) => a.vencimento.localeCompare(b.vencimento))) {
+      const mes = f.mes;
+      const label = f.descricao ? 'Avulsa · ' + f.descricao : dateBR(mes).slice(3);
       const row = history.insertRow();
-      for (const text of [dateBR(mes).slice(3), currency(f.valor), dateBR(f.vencimento), f.estado]) {
+      for (const text of [label, currency(f.valor), dateBR(f.vencimento), f.estado]) {
         row.insertCell().textContent = text;
       }
       const actions = row.insertCell();
@@ -82,7 +83,7 @@ export function mountPlans(api) {
         });
       }
       if (f.estado === 'Cancelada') {
-        button('Liberar acesso', () => {
+        if (mes) button('Liberar acesso', () => {
           el('mode').value = 'data';
           updateMode();
           el('until').focus();
@@ -90,7 +91,7 @@ export function mountPlans(api) {
         button('Reemitir Pix', () => {
           el('replacement').hidden = false;
           el('replacement').dataset.id = f.id;
-          el('replacement-title').textContent = 'Reemitir Pix de ' + dateBR(mes).slice(3);
+          el('replacement-title').textContent = 'Reemitir Pix · ' + label;
           el('new-value').value = (f.valor / 100).toFixed(2);
           el('new-due').min = today();
           el('new-due').value = f.vencimento < today() ? today() : f.vencimento;
@@ -200,6 +201,9 @@ export function mountPlans(api) {
   });
   return {
     clear() { clear(); student.replaceChildren(); },
+    refreshStudent(id) {
+      if (student.value === id) void request();
+    },
     populate(students) {
       if (student.disabled) return;
       const current = student.value;

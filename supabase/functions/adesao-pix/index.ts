@@ -35,7 +35,7 @@ Deno.serve(async req=>{
     if(!f) return reply({},404);
     if(f.paga) return reply({paga:true});
     if(f.asaas_payment_id) return reply({link:f.fatura_url});
-    if(!input.continuar) return reply({valor:f.valor_centavos,vencimento:f.vencimento,cadastro:!f.asaas_cliente_id});
+    if(!input.continuar) return reply({descricao:f.descricao_avulsa,valor:f.valor_centavos,vencimento:f.vencimento,cadastro:!f.asaas_cliente_id});
     if((Deno.env.get('ASAAS_WEBHOOK_TOKEN')||'').length<24) return reply({},503);
     if(!f.asaas_cliente_id){
       const name=typeof input.nome==='string'?input.nome.trim():'';
@@ -44,7 +44,7 @@ Deno.serve(async req=>{
       f=await read('reservar');
       if(!f||f.paga) return reply({},409);
       if(!f.asaas_cliente_id){
-        const ref='portal_'+f.aluno_id;
+        const ref = f.descricao_avulsa ? 'avulso_' + f.id : 'portal_' + f.aluno_id;
         const list=await asaasRequest('/customers?externalReference='+ref);
         if(!Array.isArray(list.data)||list.hasMore||list.data.length>1) return reply({},409);
         let customer=list.data[0];

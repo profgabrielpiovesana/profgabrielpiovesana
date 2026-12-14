@@ -254,7 +254,7 @@ export function createPortalApi(client) {
     },
     async listInvoices() {
       return unwrap(await client.from('mensalidades')
-        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em,cancelada_em')
+        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em,cancelada_em,descricao_avulsa')
         .order('competencia', { ascending: false }));
     },
     async syncPix(student, payload) {
@@ -270,20 +270,13 @@ export function createPortalApi(client) {
     },
     async issueInvoice(body) {
       await teacherOnly(this);
-      const { data, error } = await client.functions.invoke('faturar-mensalidade', { body });
-      if (error) {
-        let detail;
-        try { detail = await error.context?.json(); } catch { /* An upstream failure may return no JSON. */ }
-        const messages = {
-          aluno_com_plano: 'Este aluno possui um plano. Use o ajuste mensal antes da emissão.',
-          acesso_restrito: 'Sua sessão de professor expirou. Entre novamente.',
-          dados_invalidos: 'Confira o vencimento, o valor e os dados do responsável e do cliente Asaas.',
-          configuracao_incompleta: 'O recebimento automático do Pix ainda não foi configurado.',
-          mensalidade_existente: 'Já existe uma mensalidade para este aluno e mês com outros dados.',
-          emissao_pendente_de_conciliacao: 'A emissão está pendente. Confira a cobrança no Asaas antes de tentar novamente.',
-        };
-        throw new Error(messages[detail?.error] || 'Não foi possível emitir a cobrança. Confira os dados e tente novamente.');
-      }
+      const { data, error } = await client.rpc('criar_pix_avulso', {
+        p_aluno: body.aluno_id, p_pedido: body.pedido, p_descricao: body.descricao,
+        p_valor: body.valor_centavos, p_vencimento: body.vencimento, p_vincular: body.ativar_cobranca,
+      });
+      if (error?.message === 'aluno_com_plano') throw new Error('Desmarque o vínculo de acesso. Este aluno tem um plano.');
+      if (error?.code === '23505') throw new Error('Já existe uma mensalidade para esse mês. Gere uma cobrança independente.');
+      if (error) throw new Error('Confira os dados e escolha um vencimento a partir de hoje.');
       return data;
     },
     async listMaterials() {

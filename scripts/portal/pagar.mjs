@@ -37,6 +37,7 @@ async function consultar(continuar) {
       location.replace(result.link);
       return;
     }
+    if (result.descricao) document.querySelector("h1").textContent = result.descricao;
     const valor = (result.valor/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
     document.querySelector('#resumo').textContent = valor + ' · Vencimento em ' + result.vencimento.split('-').reverse().join('/');
     dados.hidden = !result.cadastro;

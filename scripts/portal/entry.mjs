@@ -1,13 +1,13 @@
-import { mountPlans } from './planos.mjs?v=20261214-gestao';
+import { mountPlans } from './planos.mjs?v=20261214-avulso';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261208-editar-comentarios';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261214-gestao';
+import { createPortalApi } from './api.mjs?v=20261214-avulso';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
-import { createAlunoController } from './aluno.mjs?v=20261214-gestao';
+import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
 const studyPhrases = [
@@ -139,6 +139,7 @@ try {
   let paymentAccess;
   let paymentsRequest = 0;
   let accessTimer;
+  let invoiceKey;
   let invoiceRequest = 0;
   let invoiceStudentsRequest = 0;
   const plans = api.billingPlan ? mountPlans(api) : null;
@@ -146,9 +147,8 @@ try {
     plans?.clear();
     invoiceRequest++;
     invoiceStudentsRequest++;
-    $('#invoice-feedback').textContent = '';
-    $('#invoice-result').hidden = true;
-    $('#invoice-result').removeAttribute('href');
+    hideIssuedInvoice();
+    $('#invoice-access').hidden = true;
     $('#invoice-fields').disabled = false;
     $('#invoice-submit').disabled = false;
     $('#invoice-student').replaceChildren();
@@ -183,7 +183,7 @@ try {
     $('#payments-back').hidden = access.status !== 'aluno';
     const refresh = $('#payments-refresh');
     refresh.disabled = true;
-    feedback.textContent = 'Carregando mensalidades…';
+    feedback.textContent = 'Carregando cobranças…';
     list.replaceChildren();
     try {
       const invoices = await api.listInvoices();
@@ -193,7 +193,7 @@ try {
       const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' });
       for (const invoice of invoices) {
         const item = document.createElement('li'); item.className = 'portal-item';
-        const title = document.createElement('h3'); title.textContent = month.format(new Date(invoice.competencia));
+        const title = document.createElement('h3'); title.textContent = invoice.descricao_avulsa ? "Avulsa · " + invoice.descricao_avulsa : month.format(new Date(invoice.competencia));
         const state = invoice.estornado_em ? 'Estornada' : invoice.pago_em ? 'Paga' : invoice.cancelada_em ? 'Cancelada' : 'Em aberto';
         const detail = document.createElement('p');
         detail.textContent = `${money.format(invoice.valor_centavos / 100)} · Vencimento em ${date.format(new Date(invoice.vencimento))} · ${state}`;
@@ -214,11 +214,11 @@ try {
         }
         list.append(item);
       }
-      feedback.textContent = invoices.length ? '' : 'Nenhuma mensalidade disponível. Se você esperava uma cobrança, fale com o professor.';
+      feedback.textContent = invoices.length ? '' : 'Nenhuma cobrança disponível. Se você esperava uma cobrança, fale com o professor.';
     } catch {
       if (request === paymentsRequest) {
         list.replaceChildren();
-        feedback.textContent = 'Não foi possível carregar as mensalidades. Tente atualizar.';
+        feedback.textContent = 'Não foi possível carregar as cobranças. Tente atualizar.';
       }
     } finally {
       if (request === paymentsRequest) refresh.disabled = false;
@@ -565,17 +565,26 @@ try {
       if (request === invoiceStudentsRequest) $('#invoice-feedback').textContent = 'Não foi possível carregar os alunos. Reabra Pagamentos para tentar novamente.';
     }
   });
-  const hideIssuedInvoice = () => {
+  function hideIssuedInvoice() {
+    invoiceKey = null;
     $('#invoice-feedback').textContent = '';
     $('#invoice-result').hidden = true;
     $('#invoice-result').removeAttribute('href');
-  };
+  }
   $('#teacher-invoice-form').addEventListener('input', hideIssuedInvoice);
-  $('#invoice-student').addEventListener('change', () => {
-    // Billing details and the access decision belong to just one student.
-    for (const field of ['asaas', 'payer', 'email', 'amount']) $('#invoice-' + field).value = '';
+  $('#invoice-student').addEventListener('change', async () => {
+    const student = $('#invoice-student').value;
+    for (const field of ['description', 'amount', 'due']) $('#invoice-' + field).value = '';
     $('#invoice-enable').checked = false;
+    $('#invoice-access').hidden = true;
     hideIssuedInvoice();
+    if (!student || !api.billingPlan) return;
+    try {
+      const data = await api.billingPlan(student);
+      if ($('#invoice-student').value === student) $('#invoice-access').hidden = Boolean(data.plano);
+    } catch {
+      $('#invoice-feedback').textContent = 'Não foi possível verificar o plano. A cobrança será independente.';
+    }
   });
   $('#teacher-invoice-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -585,13 +594,13 @@ try {
     const resultLink = $('#invoice-result');
     resultLink.hidden = true;
     resultLink.removeAttribute('href');
-    const month = $('#invoice-month').value;
     const due = $('#invoice-due').value;
-    if (!/^20\d\d-\d\d$/.test(month) || !due.startsWith(month + '-')) {
-      feedback.textContent = 'Escolha o mês da mensalidade e um vencimento dentro desse mês.';
-      $('#invoice-due').focus();
+    const description = $('#invoice-description').value.trim();
+    if (!description || !due) {
+      feedback.textContent = 'Informe a descrição e o vencimento.';
       return;
     }
+    invoiceKey ??= crypto.randomUUID();
     const request = ++invoiceRequest;
     button.disabled = true;
     const fields = $('#invoice-fields');
@@ -600,21 +609,18 @@ try {
     try {
       const data = await api.issueInvoice({
         aluno_id: $('#invoice-student').value,
-        competencia: month + '-01',
+        pedido: invoiceKey,
+        descricao: description,
         valor_centavos: Math.round(Number($('#invoice-amount').value) * 100),
         vencimento: due,
-        asaas_cliente_id: $('#invoice-asaas').value.trim(),
-        ativar_cobranca: $('#invoice-enable').checked,
-        responsavel: {
-          nome: $('#invoice-payer').value.trim(),
-          email: $('#invoice-email').value.trim() || null,
-        },
+        ativar_cobranca: !$('#invoice-access').hidden && $('#invoice-enable').checked,
       });
       if (request !== invoiceRequest || teacherView.hidden) return;
       const href = asaasInvoiceUrl(data?.fatura_url);
       if (!href) throw new Error('A cobrança ainda está sem link de pagamento. Confira a fatura no Asaas.');
       resultLink.href = href; resultLink.hidden = false;
-      feedback.textContent = 'Cobrança Pix emitida.';
+      feedback.textContent = 'Link criado. Compartilhe com o pagador para gerar o Pix.';
+      plans?.refreshStudent($('#invoice-student').value);
     } catch (error) {
       if (request === invoiceRequest) feedback.textContent = error.message || 'Não foi possível emitir a cobrança.';
     } finally {

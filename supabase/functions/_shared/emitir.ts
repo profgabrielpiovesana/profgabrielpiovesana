@@ -1,7 +1,7 @@
 import { pixPayload } from './asaas-portal.mjs';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.75.0';
 import { asaasId, asaasRequest, matchesInvoice } from './asaas-portal.mjs';
-type Invoice = { id: string; asaas_cliente_id: string; valor_centavos: number; vencimento: string; competencia: string };
+type Invoice = { id: string; asaas_cliente_id: string; valor_centavos: number; vencimento: string; competencia: string | null; descricao_avulsa?: string | null };
 
 export async function issue(db: SupabaseClient, saved: Invoice) {
   const { data: claim, error: claimError } = await db.from('mensalidades')

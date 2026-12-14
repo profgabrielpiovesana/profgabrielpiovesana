@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a"><title>Área do aluno | Prof. Gabriel Piovesana</title>
-<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261214-gestao">
+<script src="scripts/tema.js?v=20261203-aluno"></script><link rel="stylesheet" href="estilos/site.css?v=20261204-unidades"><link rel="stylesheet" href="estilos/portal.css?v=20261214-avulso">
 <style>
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
@@ -255,11 +255,11 @@
           <p>A liberação vale para alunos ativos. As cobranças continuam e os pagamentos mantêm seu estado.</p>
           <button type="submit" class="btn outline">Salvar acesso</button>
         </form>
-        <h4>Mensalidades do aluno</h4>
+        <h4>Mensalidades e cobranças avulsas</h4>
         <button type="button" class="btn outline" id="plan-sync">Atualizar pelo Asaas</button>
         <p id="plan-empty">Nenhuma mensalidade cadastrada.</p>
         <div id="plan-table" tabindex="0" role="region" aria-label="Histórico e previsão de mensalidades" hidden>
-          <table><thead><tr><th>Mês</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead>
+          <table><thead><tr><th>Mês ou avulsa</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead>
             <tbody id="plan-history"></tbody>
           </table>
         </div>
@@ -267,7 +267,7 @@
           <h4 id="plan-replacement-title"></h4>
           <label>Valor (R$)<input type="number" id="plan-new-value" min="5" max="10000" step="0.01" required></label>
           <label>Novo vencimento<input type="date" id="plan-new-due" required></label>
-          <p>Escolha um dia anterior ao próximo vencimento mensal.</p>
+          <p>Para mensalidades, escolha um dia anterior ao próximo vencimento mensal.</p>
           <button type="submit" class="btn dark">Confirmar nova cobrança</button>
           <button type="button" class="btn outline" id="plan-cancel">Voltar</button>
         </form>
@@ -283,29 +283,24 @@
         </section>
       </div>
       <p role="status" id="plan-feedback"></p>
-      <details><summary>Emitir Pix avulso para aluno sem plano</summary>
+      <details><summary>Emitir Pix avulso</summary>
       <form id="teacher-invoice-form">
         <fieldset id="invoice-fields" aria-label="Dados da cobrança">
         <label for="invoice-student">Aluno</label>
         <select id="invoice-student" required><option value="">Selecione o aluno</option></select>
-        <label for="invoice-month">Mês da mensalidade</label>
-        <input id="invoice-month" type="month" placeholder="AAAA-MM" required>
+        <label for="invoice-description">Descrição da cobrança</label>
+        <input id="invoice-description" maxlength="120" placeholder="Ex.: duas aulas extras de física" required>
         <label for="invoice-amount">Valor em reais</label>
         <input id="invoice-amount" type="number" min="5" max="10000" step="0.01" inputmode="decimal" required>
         <label for="invoice-due">Vencimento</label>
         <input id="invoice-due" type="date" required>
-        <label for="invoice-asaas">ID do cliente no Asaas</label>
-        <input id="invoice-asaas" placeholder="cus_…" pattern="cus_([a-zA-Z0-9_]+)" maxlength="50" required>
-        <label for="invoice-payer">Nome do responsável financeiro</label>
-        <input id="invoice-payer" maxlength="120" required>
-        <label for="invoice-email">E-mail do responsável (opcional)</label>
-        <input id="invoice-email" type="email" maxlength="254">
-        <label class="invoice-consent"><input id="invoice-enable" type="checkbox"> Vincular o acesso deste aluno ao pagamento. Se ainda não houver uma mensalidade paga e válida, as aulas ficam suspensas até a confirmação.</label>
+        <p>O pagador informa nome e CPF no link. A cobrança avulsa é independente do plano mensal.</p>
+        <label id="invoice-access" class="invoice-consent" hidden><input id="invoice-enable" type="checkbox"> Vincular o acesso ao pagamento (somente sem plano). O vencimento define o mês e o acesso pode ficar suspenso até o pagamento.</label>
         </fieldset>
-        <button id="invoice-submit" class="btn dark" type="submit">Emitir cobrança Pix</button>
+        <button id="invoice-submit" class="btn dark" type="submit">Gerar link Pix</button>
       </form>
       <p id="invoice-feedback" role="status"></p>
-      <a id="invoice-result" hidden target="_blank" rel="noopener noreferrer">Abrir fatura no Asaas</a>
+      <a id="invoice-result" hidden target="_blank" rel="noopener noreferrer">Abrir link de pagamento</a>
       </details>
     </section>
     <section id="teacher-catalog" aria-labelledby="teacher-catalog-title" hidden>
@@ -441,4 +436,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=20261214-gestao"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=20261214-avulso"></script></body></html>

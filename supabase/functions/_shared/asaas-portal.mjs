@@ -28,7 +28,7 @@ export function pixPayload(saved) {
     fine: { type: 'PERCENTAGE', value: 2 },
     interest: { value: 1 },
     customer: saved.asaas_cliente_id, billingType: 'PIX', value: saved.valor_centavos / 100,
-    dueDate: saved.vencimento, externalReference: saved.id, description: 'Mensalidade ' + saved.competencia.slice(0, 7),
+    dueDate: saved.vencimento, externalReference: saved.id, description: saved.descricao_avulsa || 'Mensalidade ' + saved.competencia.slice(0, 7),
   };
 }
 

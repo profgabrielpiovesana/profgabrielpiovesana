@@ -59,7 +59,7 @@ async function concurrentFixture({ role = 'professor', invoiceApi = {} } = {}) {
     download() { const turn = generation; return new Promise(resolve => { finishDownload = () => resolve({ status: turn === generation ? 'ok' : 'cancelled' }); }); },
   };
   await runInNewContext(`(async () => { ${source} })()`, {
-    ...browserHistory(),
+    ...browserHistory(), crypto: { randomUUID: () => "pedido" },
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
     mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [], ...invoiceApi }),
     createAuthController: () => ({
@@ -109,7 +109,7 @@ test('logout clears and cancels a pending download even while library is busy', 
   assert.equal(f.get('#student-view').hidden, true);
 });
 
-test('professor emite uma mensalidade de dezembro por R$ 175 e limpa o pagador ao trocar de aluno', async () => {
+test('professor gera cobrança extra sem ID de cliente e limpa os dados ao trocar de aluno', async () => {
   let invoice;
   const f = await concurrentFixture({ invoiceApi: {
     listStudents: async () => [{ user_id: 'student', nome: 'Ana', email: 'aluna@example.org' }],
@@ -123,19 +123,18 @@ test('professor emite uma mensalidade de dezembro por R$ 175 e limpa o pagador a
   assert.equal(f.get('#invoice-student').children[1].value, 'student');
   for (const [name, value] of Object.entries({
     student: 'student', month: '2026-12', amount: '175', due: '2026-12-11',
-    asaas: 'cus_teste', payer: 'Responsável',
+    description: 'Aula extra',
   })) f.get('#invoice-' + name).value = value;
   await f.get('#teacher-invoice-form').fire('submit');
   assert.deepEqual(invoice, {
-    aluno_id: 'student', competencia: '2026-12-01', valor_centavos: 17500,
-    vencimento: '2026-12-11', asaas_cliente_id: 'cus_teste', ativar_cobranca: false,
-    responsavel: { nome: 'Responsável', email: null },
+    aluno_id: 'student', pedido: 'pedido', descricao: 'Aula extra', valor_centavos: 17500,
+    vencimento: '2026-12-11', ativar_cobranca: false,
   });
   assert.equal(f.get('#invoice-result').hidden, false);
   assert.equal(f.get('#invoice-result').href, 'https://sandbox.asaas.com/i/0_teste');
   f.get('#invoice-enable').checked = true;
   await f.get('#invoice-student').fire('change');
-  for (const field of ['asaas', 'payer', 'email', 'amount']) assert.equal(f.get('#invoice-' + field).value, '');
+  for (const field of ['description', 'due', 'amount']) assert.equal(f.get('#invoice-' + field).value, '');
   assert.equal(f.get('#invoice-enable').checked, false);
   assert.equal(f.get('#invoice-result').hidden, true);
 });
@@ -411,7 +410,7 @@ test('startup keeps the login covered until a stored session is restored or expi
 
     let refreshCalls = 0;
     const startup = runInNewContext(`(async () => { ${source} })()`, {
-      ...browserHistory(), document, location, sessionStorage, URL,
+      ...browserHistory(), crypto: { randomUUID: () => "pedido" }, document, location, sessionStorage, URL,
       mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
       getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
       createAuthController: () => ({
