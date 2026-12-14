@@ -53,8 +53,9 @@ test('avisos com link do Asaas e validação de Pix', () => {
     status:'PENDING',value:175,invoiceUrl:f.fatura_url,dueDate:f.vencimento};
   for (const [dia,nome] of [[-5,'cinco_dias'],[0,'hoje'],[3,'bloqueada']]) {
     const body = aviso({...f,dia},p);
-    assert.equal(body.template.name,'mensalidade_'+nome);
-    assert.equal(body.template.components[0].parameters[3].text,f.fatura_url);
+    assert.equal(body.template.name,'mensalidade_'+nome+'_v2');
+    assert.deepEqual(body.template.components[0].parameters.map(param => param.text),
+      ['dezembro de 2026', '11/12/2026', f.fatura_url]);
     assert.equal(body.to,'5531912345678');
   }
   assert.equal(aviso({...f,dia:1},p),null);
@@ -70,7 +71,7 @@ test('primeiro aviso usa somente o link de adesão do portal antes do cadastro',
   const f = {...invoiceInput(provision).invoice, asaas_cliente_id:null, dia:-5,
     fatura_url:'https://profgabrielpiovesana.github.io/profgabrielpiovesana/pagar.html#'+provision.aluno_id,
     whatsapp:'31912345678'};
-  assert.equal(aviso(f,null).template.components[0].parameters[3].text,f.fatura_url);
+  assert.equal(aviso(f,null).template.components[0].parameters[2].text,f.fatura_url);
   assert.equal(aviso({...f,fatura_url:f.fatura_url.replace('github.io','example.com')},null),null);
   assert.equal(aviso({...f,asaas_cliente_id:'cus_123'},null),null);
 });

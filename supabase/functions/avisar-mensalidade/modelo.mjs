@@ -1,6 +1,6 @@
 import { matchesInvoice } from '../_shared/asaas-portal.mjs';
 
-const modelos = new Map([[-5,'mensalidade_cinco_dias'],[0,'mensalidade_hoje'],[3,'mensalidade_bloqueada']]);
+const modelos = new Map([[-5,'mensalidade_cinco_dias_v2'],[0,'mensalidade_hoje_v2'],[3,'mensalidade_bloqueada_v2']]);
 
 export function aviso(fatura, pagamento) {
   const name = modelos.get(fatura.dia);
@@ -13,7 +13,6 @@ export function aviso(fatura, pagamento) {
   const textos = [
     new Date(fatura.competencia).toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}),
     fatura.vencimento.split('-').reverse().join('/'),
-    (fatura.valor_centavos / 100).toFixed(2).replace('.',','),
     fatura.fatura_url,
   ];
   return {
