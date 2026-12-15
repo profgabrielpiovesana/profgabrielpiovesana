@@ -124,8 +124,10 @@ export function createPortalApi(client) {
       }
       return unwrap(result);
     },
-    async renameLesson(id, title) {
-      return unwrap(await client.from('aulas_portal').update({ titulo: title }).eq('id', id).select('id').single());
+    async updateLesson(id, changes) {
+      const result = await client.from('aulas_portal').update(changes).eq('id', id).select('id').single();
+      if (result.error?.code === '23505') throw new Error('Este vídeo já está cadastrado neste tema.');
+      return unwrap(result);
     },
     async deleteLesson(id) {
       return unwrap(await client.from('aulas_portal').delete().eq('id', id).select('id').single());

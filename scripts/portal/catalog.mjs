@@ -128,7 +128,7 @@ export function mountCatalogEditor({ root, api, onTopics }) {
   const lessonEditor = lesson => {
     const edit = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = 'Editar título';
+    summary.textContent = 'Editar título e link';
     const form = document.createElement('form');
     const label = document.createElement('label');
     label.textContent = 'Nome da aula';
@@ -137,14 +137,22 @@ export function mountCatalogEditor({ root, api, onTopics }) {
     input.maxLength = 160;
     input.value = lesson.titulo;
     label.append(input);
+    const videoLabel = document.createElement('label');
+    videoLabel.textContent = 'Link do vídeo no YouTube';
+    const video = document.createElement('input');
+    video.required = true;
+    video.inputMode = 'url';
+    video.value = `https://youtu.be/${lesson.youtube_id}`;
+    videoLabel.append(video);
     const save = document.createElement('button');
     save.type = 'submit';
-    save.textContent = 'Salvar título';
+    save.textContent = 'Salvar alterações';
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.textContent = 'Cancelar';
     cancel.addEventListener('click', () => {
       input.value = lesson.titulo;
+      video.value = `https://youtu.be/${lesson.youtube_id}`;
       edit.open = false;
       summary.focus();
     });
@@ -157,15 +165,29 @@ export function mountCatalogEditor({ root, api, onTopics }) {
         status.textContent = 'Informe o nome da aula.';
         return;
       }
+      const youtube_id = getYouTubeId(video.value);
+      if (!youtube_id) {
+        video.focus();
+        status.textContent = 'Cole um link válido de vídeo do YouTube.';
+        return;
+      }
+      const changes = {};
+      if (title !== lesson.titulo) changes.titulo = title;
+      if (youtube_id !== lesson.youtube_id) changes.youtube_id = youtube_id;
+      if (!Object.keys(changes).length) {
+        edit.open = false;
+        status.textContent = 'Nenhuma alteração.';
+        return;
+      }
       void run(async () => {
-        await api.renameLesson(lesson.id, title);
-        return 'Título atualizado.';
+        await api.updateLesson(lesson.id, changes);
+        return 'Aula atualizada.';
       });
     });
     const actions = document.createElement('div');
     actions.className = 'actions';
     actions.append(save, cancel);
-    form.append(label, actions);
+    form.append(label, videoLabel, actions);
     edit.append(summary, form);
     return edit;
   };

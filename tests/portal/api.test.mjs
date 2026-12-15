@@ -92,3 +92,18 @@ test('cadastro de aula explica quando o mesmo vídeo já está no tema', async (
   });
   await assert.rejects(api.createLesson(fields), /vídeo já está cadastrado neste tema/);
 });
+
+test('troca só o vídeo da aula selecionada e explica duplicidade no tema', async () => {
+  let error;
+  const query = {
+    update(fields) { assert.deepEqual(fields, { youtube_id: 'abcdefghijk' }); return this; },
+    eq(key, id) { assert.deepEqual([key, id], ['id', 'aula1']); return this; },
+    select() { return this; },
+    single() { return { data: { id: 'aula1' }, error }; },
+  };
+  const api = createPortalApi({ from(table) { assert.equal(table, 'aulas_portal'); return query; } });
+  const save = () => api.updateLesson('aula1', { youtube_id: 'abcdefghijk' });
+  assert.deepEqual(await save(), { id: 'aula1' });
+  error = { code: '23505' };
+  await assert.rejects(save(), /já está cadastrado neste tema/);
+});
