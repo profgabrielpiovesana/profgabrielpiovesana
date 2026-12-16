@@ -4,7 +4,7 @@ const normalizeText = value => typeof value === 'string' ? value.trim().replace(
 const success = data => ({ ok: true, data });
 const failure = errors => ({ ok: false, errors });
 
-function validDate(value) {
+export function validDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
   if (year < 1 || month < 1 || month > 12 || day < 1) return false;

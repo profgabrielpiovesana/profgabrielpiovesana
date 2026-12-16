@@ -281,7 +281,15 @@ html[data-theme="dark"] #student-view progress::-moz-progress-bar { background: 
 .teacher-material-filters { margin: 1rem 0; }
 #teacher-file-drop { border: 2px dashed var(--line); border-radius: .65rem; padding: .75rem; }
 #teacher-file-drop p { margin: 0 0 .5rem; }
-#teacher-file-drop ::file-selector-button { padding: .4rem; border: 1px solid var(--line); background: var(--paper); color: inherit; border-radius: .4rem; cursor: pointer; }
+.material-date-row { display: flex; align-items: center; gap: .5rem; position: relative; }
+#teacher-material-date { min-width: 0; flex: 1; }
+#material-calendar { position: absolute; right: 0; width: 44px; opacity: 0; pointer-events: none; }
+#open-material-calendar { padding: .6rem; min-width: 44px; }
+.material-file-picker { display: inline-block; position: relative; margin-right: .6rem; }
+.material-file-picker:focus-within { outline: 2px solid currentColor; outline-offset: 3px; border-radius: .5rem; }
+#teacher-material-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#teacher-material-file::file-selector-button { cursor: pointer; }
+#teacher-file-count { display: inline-block; padding-block: .4rem; }
 #teacher-students button.teacher-danger { border-color: #d16a6a; }
 #teacher-student-search { margin-top: .3rem; }
 #teacher-alunos > .teacher-form-panel { margin-bottom: 1rem; }

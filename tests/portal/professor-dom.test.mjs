@@ -97,10 +97,15 @@ test('edição carrega e envia disciplina escolhida pelo professor', async () =>
   api.updateMaterial = async (_id, payload) => { saved = payload; };
   await panel.open();
   await firstMaterial($).children[2].fire('click');
+  assert.equal($('#teacher-material-date').value, '24/10/2026');
+  $('#teacher-material-date').value = '14122026';
+  await $('#teacher-material-date').fire('input');
+  assert.equal($('#teacher-material-date').value, '14/12/2026');
   assert.equal($('#teacher-material-subject').value, 'fisica');
   $('#teacher-material-subject').value = 'matematica';
   await $('#teacher-material-form').fire('submit'); await settle();
   assert.equal(saved.metadata.subject, 'matematica');
+  assert.equal(saved.metadata.date, '2026-12-14');
 });
 
 const pdf = name => Object.assign(new Blob(['%PDF-1.7'], { type: 'application/pdf' }), { name });
@@ -150,10 +155,13 @@ test('seleção adicional preserva anteriores e remover o último torna PDF obri
   $('#teacher-material-file').files = [a]; await $('#teacher-material-file').fire('change');
   $('#teacher-material-file').files = [a,b]; await $('#teacher-material-file').fire('change');
   assert.equal($('#teacher-selected-files').children.length, 2);
+  assert.equal($('#teacher-file-count').textContent, '2 PDFs selecionados');
   await $('#teacher-selected-files').children[1].children[1].fire('click');
   assert.equal($('#teacher-material-file').required, false);
+  assert.equal($('#teacher-file-count').textContent, '1 PDF selecionado');
   await $('#teacher-selected-files').children[0].children[1].fire('click');
   assert.equal($('#teacher-material-file').required, true);
+  assert.equal($('#teacher-file-count').textContent, 'Nenhum PDF selecionado');
   assert.equal($('#teacher-selected-files').children.length, 0);
 });
 
@@ -242,4 +250,16 @@ test('publicação geral ignora seleção anterior e avisa os alunos ativos', as
   assert.equal(saved.metadata.topic, 'Atrito');
   assert.deepEqual(saved.studentIds, []);
   assert.deepEqual(notified, ['a']);
+});
+
+test('data inválida é rejeitada e o calendário preenche dia, mês e ano', async () => {
+  const { $ } = fixture();
+  const field = $('#teacher-material-date');
+  field.value = '31042026';
+  await field.fire('input');
+  assert.match(field.validationMessage, /DD.MM.AAAA/);
+  $('#material-calendar').value = '2028-02-29';
+  await $('#material-calendar').fire('change');
+  assert.equal(field.value, '29/02/2028');
+  assert.equal(field.validationMessage, '');
 });

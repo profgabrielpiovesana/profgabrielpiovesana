@@ -6,6 +6,7 @@ export class Element {
   addEventListener(type, callback) { this.listeners[type] = callback; }
   async fire(type) { return this.listeners[type]?.({ preventDefault() {} }); }
   focus() { this.focused = true; }
+  setCustomValidity(message) { this.validationMessage = message; }
   setAttribute() {}
   removeAttribute() {}
   reset() { for (const node of this.fields || []) { node.value = ''; node.files = []; } }

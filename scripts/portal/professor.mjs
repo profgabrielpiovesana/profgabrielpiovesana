@@ -1,4 +1,7 @@
-import { validatePdf } from './rules.mjs';
+import { validatePdf, validDate } from './rules.mjs?v=20261215-pdfs';
+
+const brazilianDate = iso => iso.split('-').reverse().join('/');
+const isoDate = br => br.split('/').reverse().join('-');
 
 export function createProfessorController(api) {
   let generation = 0;
@@ -33,6 +36,25 @@ export function mountProfessorPanel({ root, api, message }) {
   let busy = false;
   let selectedFiles = [];
   let catalogTopics = [];
+  const dateInput = $('#teacher-material-date');
+  const calendar = $('#material-calendar');
+  const calendarButton = $('#open-material-calendar');
+  calendarButton.hidden = !calendar.showPicker;
+  calendarButton.addEventListener('click', () => calendar.showPicker());
+  const setDate = iso => {
+    calendar.value = iso;
+    dateInput.value = brazilianDate(iso);
+    dateInput.setCustomValidity('');
+  };
+  calendar.addEventListener('change', () => setDate(calendar.value));
+  dateInput.addEventListener('input', () => {
+    const digits = dateInput.value.replace(/\D/g, '').slice(0, 8);
+    const formatted = digits.replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+    if (dateInput.value !== formatted) dateInput.value = formatted;
+    const iso = isoDate(formatted);
+    calendar.value = validDate(iso) ? iso : '';
+    dateInput.setCustomValidity(formatted && !calendar.value ? 'Informe uma data válida no formato DD/MM/AAAA.' : '');
+  });
   const fileInput = $('#teacher-material-file');
   const announce = text => message(text);
   const audienceInput = $('#teacher-material-audience');
@@ -80,6 +102,10 @@ export function mountProfessorPanel({ root, api, message }) {
 
   const renderFiles = () => {
     const list = $('#teacher-selected-files'); list.replaceChildren();
+    const count = selectedFiles.length;
+    $('#teacher-file-count').textContent = count === 0 ? 'Nenhum PDF selecionado'
+      : count === 1 ? '1 PDF selecionado' : `${count} PDFs selecionados`;
+    $('#teacher-file-drop').hidden = !!$('#editing-material-id').value;
     fileInput.required = !$('#editing-material-id').value && selectedFiles.length === 0;
     for (const file of selectedFiles) {
       const row = document.createElement('li'); row.className = 'portal-item';
@@ -111,6 +137,7 @@ export function mountProfessorPanel({ root, api, message }) {
   const clearEdit = () => {
     selectedFiles = [];
     materialForm.reset();
+    setDate('');
     $('#editing-material-id').value = '';
     $('#teacher-material-file').required = true;
     $('#teacher-material-file').disabled = false;
@@ -234,7 +261,7 @@ export function mountProfessorPanel({ root, api, message }) {
     const materialCard = material => {
       const li = document.createElement('li'); li.className = 'portal-item';
       const title = document.createElement('strong'); title.textContent = material.title;
-      const info = document.createElement('p'); info.textContent = `${({ matematica: 'Matemática', fisica: 'Física' })[material.subject] || 'Sem disciplina'} · ${material.type === 'lista' ? 'Lista' : 'Material de aula'} · ${material.date} · ${material.published ? 'Publicado' : 'Retirado'} · ${material.audience === 'geral' ? 'Todos os alunos ativos' : `${material.studentIds.length} destinatário(s)`}${material.topic ? ` · ${material.topic}` : ''}`;
+      const info = document.createElement('p'); info.textContent = `${({ matematica: 'Matemática', fisica: 'Física' })[material.subject] || 'Sem disciplina'} · ${material.type === 'lista' ? 'Lista' : 'Material de aula'} · ${brazilianDate(material.date)} · ${material.published ? 'Publicado' : 'Retirado'} · ${material.audience === 'geral' ? 'Todos os alunos ativos' : `${material.studentIds.length} destinatário(s)`}${material.topic ? ` · ${material.topic}` : ''}`;
       const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Editar';
       edit.addEventListener('click', () => {
         if (material.studentIds.some(id => !controller.students.some(student => student.user_id === id && student.ativo))) {
@@ -248,7 +275,7 @@ export function mountProfessorPanel({ root, api, message }) {
         audienceInput.value = material.audience || 'legado';
         renderTopicOptions();
         topicInput.value = material.topic || '';
-        $('#teacher-material-date').value = material.date;
+        setDate(material.date);
         $('#teacher-material-description').value = material.description;
         selectedFiles = []; fileInput.value = ''; renderFiles();
         $('#teacher-material-file').required = false;
@@ -325,7 +352,7 @@ export function mountProfessorPanel({ root, api, message }) {
     run(async () => {
       const metadata = { title: $('#teacher-material-title').value, type: $('#teacher-material-type').value,
         subject: $('#teacher-material-subject').value,
-        date: $('#teacher-material-date').value, description: $('#teacher-material-description').value };
+        date: isoDate(dateInput.value), description: $('#teacher-material-description').value };
       const studentIds = audienceInput.value === 'geral' ? [] : selectedRecipients();
       metadata.audience = audienceInput.value;
       metadata.topic = topicInput.value;
