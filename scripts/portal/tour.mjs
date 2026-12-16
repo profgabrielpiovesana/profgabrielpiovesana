@@ -81,6 +81,11 @@ export function mountStudentTour({ root, document, navigate, restore, getTopics 
     navigate(example()?.disciplina || 'fisica');
     return shortcutsToggle;
   }];
+  const paymentsButton = $('#student-payments-open');
+  const paymentsStep = ['Pagamentos', 'No menu da conta, abra Pagamentos para consultar vencimentos, conferir o que já foi pago e pagar cobranças em aberto com Pix.', () => {
+    openedAccount = account.open = true;
+    return paymentsButton;
+  }];
   const steps = [
     ['Sua biblioteca', 'Abra Matemática ou Física para encontrar os temas da disciplina.', () => {
       navigate('');
@@ -112,6 +117,7 @@ export function mountStudentTour({ root, document, navigate, restore, getTopics 
       account.open = false;
       return accountMenu;
     }],
+    paymentsStep,
     ['Onde fica Meu perfil', 'No menu da conta, selecione Meu perfil.', () => {
       openedAccount = account.open = true;
       return profileButton;
@@ -128,7 +134,9 @@ export function mountStudentTour({ root, document, navigate, restore, getTopics 
       return $('#profile-photo');
     }],
   ];
-  const availableSteps = () => steps.filter(item => item !== shortcutsMenuStep || compact.matches);
+  const availableSteps = () => steps.filter(item =>
+    (item !== shortcutsMenuStep || compact.matches) &&
+    (item !== paymentsStep || !paymentsButton.hidden));
   let visibleSteps = availableSteps();
   const place = () => {
     if (step < 0) return;
@@ -180,6 +188,7 @@ export function mountStudentTour({ root, document, navigate, restore, getTopics 
     title.focus({ preventScroll: true });
   };
   const start = event => {
+    visibleSteps = availableSteps();
     returnFocus = event.currentTarget;
     markSeen();
     account.open = false;
@@ -195,7 +204,7 @@ export function mountStudentTour({ root, document, navigate, restore, getTopics 
   next.addEventListener('click', () => step === visibleSteps.length - 1 ? finish() : show(step + 1));
   document.addEventListener('click', event => {
     if (!target?.contains(event.target) ||
-        ![shortcutsToggle, accountMenu, profileButton].includes(target)) return;
+        ![shortcutsToggle, accountMenu, paymentsButton, profileButton].includes(target)) return;
     event.preventDefault();
     event.stopPropagation();
     show(step + 1);

@@ -6,7 +6,7 @@ import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=20261215-links';
 import { createAuthController } from './auth.mjs';
-import { mountStudentTour } from './tour.mjs?v=20261208-destaques';
+import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
 import { mountProfessorPanel } from './professor.mjs?v=20261204-lote2';
 
