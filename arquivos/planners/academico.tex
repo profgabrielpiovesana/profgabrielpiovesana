@@ -1,0 +1,2268 @@
+% Compile duas vezes com pdfLaTeX. Troque tablettrue por tabletfalse para imprimir.
+\documentclass[a4paper]{article}
+\usepackage[brazilian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,tikz}
+\usepackage[style=brazilian]{csquotes}
+\usepackage[margin=15mm]{geometry}
+\usepackage{qrcode}
+\usepackage[hidelinks]{hyperref}
+\newif\iftablet
+\tablettrue
+\renewcommand\familydefault{\sfdefault}
+\pagestyle{empty}
+\definecolor{ink}{HTML}{142446}
+\definecolor{accent}{HTML}{6346A8}
+\color{ink}
+\newcommand\go[2]{\iftablet\hyperlink{#1}{#2}\else#2\fi}
+\newcommand\txt[3]{\node[anchor=west,inner sep=0pt] at (#1,#2) {#3};}
+\newcommand\area[5]{\draw[ink!40,rounded corners=2mm] (#1,#2) rectangle ++(#3,#4);
+\txt{#1+3}{#2+6}{\bfseries\color{accent}#5}
+\pgfmathtruncatemacro{\countlines}{(#4-6)/8}
+\foreach \i in {1,...,\countlines}{\draw[ink!19] (#1+3,#2+6+8*\i)--++(#3-6,0);}}
+\newenvironment{folha}[3]{\noindent\hypertarget{#1}{}\begin{tikzpicture}[overlay,x=1mm,y=-1mm]
+\txt{0}{2}{\small\bfseries\color{accent} PLANNER 2027\quad /\quad ACADÊMICO}
+\iftablet
+\foreach \mes [count=\k] in {Jan,Fev,Mar,Abr,Mai,Jun,Jul,Ago,Set,Out,Nov,Dez}{
+\node[rounded corners=1mm,fill=accent!12,text=accent,font=\bfseries] at (186,20*\k-3) {\hyperlink{m\k}{\rule[-4mm]{0pt}{11mm}\mes}};}
+\txt{75}{2}{\go{guia}{Guia}\quad\go{habitos}{Hábitos}\quad\go{n1}{Notas}}
+\fi
+\txt{137}{2}{\go{ano}{\bfseries Ano}\quad\go{metas}{\bfseries Metas}}
+\txt{0}{15}{\Huge\bfseries #2}
+\node[anchor=east] at (178,16){\color{accent}#3};
+\draw[accent,thick](0,24)--(177,24);
+\draw[ink!40](0,250)--(177,250);
+\txt{0}{256}{\small @bruxodolatex\quad /\quad @prof.gabrielpiovesana}
+\node[anchor=east] at (177,256){\small\thepage};
+}{\end{tikzpicture}\null\clearpage}
+\newcommand{\qrsite}[3]{
+\node at (#1,226){\qrcode[height=25mm,nolink]{#2}};
+\node at (#1,244){{\small\href{#2}{#3}}};}
+\begin{document}
+% Capa e guia de uso
+\begin{folha}{guia}{Planner Acadêmico}{}
+\fill[accent,rounded corners=4mm] (0,32) rectangle (177,108);
+\foreach \r in {8,14,...,34}{\draw[white!55!accent,thick] (137,70) circle (\r mm);}
+\txt{8}{62}{\color{white}\fontsize{66}{70}\selectfont\bfseries 2027}
+\txt{10}{89}{\color{white}\Large Estudos, exercícios e revisões}
+\txt{0}{125}{\Large\bfseries Como usar}
+\iftablet
+\txt{0}{138}{\large 1. Toque em Ano ou nas abas laterais para escolher o mês.}
+\txt{0}{149}{\large 2. Toque na data para abrir a semana. Use Anterior e Próxima para navegar.}
+\txt{0}{160}{\large 3. Escreva com a caneta do aplicativo. Para navegar, volte ao modo de leitura.}
+\txt{0}{175}{\go{perfil}{\large\bfseries\color{accent} Personalizar meu planner}\qquad\go{ano}{\large\bfseries\color{accent} Abrir calendário}}
+\else
+\txt{0}{138}{\large 1. Imprima em A4 e preencha a identificação na página seguinte.}
+\txt{0}{149}{\large 2. Defina uma meta trimestral e escolha um hábito para acompanhar.}
+\txt{0}{160}{\large 3. Marque os compromissos no mês e detalhe as tarefas na semana.}
+\fi
+\txt{0}{198}{\large\bfseries Materiais gratuitos e redes sociais}
+\qrsite{30}{https://profgabrielpiovesana.github.io/profgabrielpiovesana/arquivos/planners/}{Materiais gratuitos}
+\qrsite{88}{https://www.instagram.com/bruxodolatex/}{@bruxodolatex}
+\qrsite{148}{https://www.instagram.com/prof.gabrielpiovesana/}{@prof.gabrielpiovesana}
+\end{folha}
+\begin{folha}{perfil}{Este planner pertence a}{}
+\area{0}{34}{177}{32}{Nome}
+\area{0}{73}{177}{32}{Escola, curso ou instituição}
+\area{0}{112}{177}{32}{Contato para devolução (opcional)}
+\area{0}{151}{177}{92}{O que quero realizar em 2027}
+\end{folha}
+\begin{folha}{habitos}{Hábitos e progresso}{2027}
+\txt{0}{34}{Escolha um hábito por mês. Marque os dias em que o praticou e registre o total.}
+\foreach \mes [count=\k] in {Jan,Fev,Mar,Abr,Mai,Jun,Jul,Ago,Set,Out,Nov,Dez}{
+\pgfmathtruncatemacro{\days}{\k==2 ? 28 : (\k==4 || \k==6 || \k==9 || \k==11 ? 30 : 31)}
+\begin{scope}[shift={(0,17*\k+26)}]
+\txt{0}{0}{\bfseries\color{accent}\mes}
+\draw[ink!40](16,2)--(135,2);
+\txt{141}{0}{Total\quad\rule{9mm}{.3pt} / \days}
+\foreach \d in {1,...,\days}{\node[draw=ink!35,minimum width=5.6mm,minimum height=6mm,font=\scriptsize,text=ink!75] at (5.6*\d-2.8,8){\d};}
+\end{scope}}
+\end{folha}
+\begin{folha}{ano}{Meu ano de 2027}{\iftablet Selecione um mês\fi}
+\txt{0}{32}{\go{m1}{\Large\bfseries\color{accent}Janeiro}}
+\node[accent] at (3,40) {S};
+\node[accent] at (11,40) {T};
+\node[accent] at (19,40) {Q};
+\node[accent] at (27,40) {Q};
+\node[accent] at (35,40) {S};
+\node[accent] at (43,40) {S};
+\node[accent] at (51,40) {D};
+\node[ink] at (35,46) {1};
+\node[accent] at (43,46) {2};
+\node[accent] at (51,46) {3};
+\node[ink] at (3,52) {4};
+\node[ink] at (11,52) {5};
+\node[ink] at (19,52) {6};
+\node[ink] at (27,52) {7};
+\node[ink] at (35,52) {8};
+\node[accent] at (43,52) {9};
+\node[accent] at (51,52) {10};
+\node[ink] at (3,58) {11};
+\node[ink] at (11,58) {12};
+\node[ink] at (19,58) {13};
+\node[ink] at (27,58) {14};
+\node[ink] at (35,58) {15};
+\node[accent] at (43,58) {16};
+\node[accent] at (51,58) {17};
+\node[ink] at (3,64) {18};
+\node[ink] at (11,64) {19};
+\node[ink] at (19,64) {20};
+\node[ink] at (27,64) {21};
+\node[ink] at (35,64) {22};
+\node[accent] at (43,64) {23};
+\node[accent] at (51,64) {24};
+\node[ink] at (3,70) {25};
+\node[ink] at (11,70) {26};
+\node[ink] at (19,70) {27};
+\node[ink] at (27,70) {28};
+\node[ink] at (35,70) {29};
+\node[accent] at (43,70) {30};
+\node[accent] at (51,70) {31};
+\txt{60}{32}{\go{m2}{\Large\bfseries\color{accent}Fevereiro}}
+\node[accent] at (63,40) {S};
+\node[accent] at (71,40) {T};
+\node[accent] at (79,40) {Q};
+\node[accent] at (87,40) {Q};
+\node[accent] at (95,40) {S};
+\node[accent] at (103,40) {S};
+\node[accent] at (111,40) {D};
+\node[ink] at (63,46) {1};
+\node[ink] at (71,46) {2};
+\node[ink] at (79,46) {3};
+\node[ink] at (87,46) {4};
+\node[ink] at (95,46) {5};
+\node[accent] at (103,46) {6};
+\node[accent] at (111,46) {7};
+\node[ink] at (63,52) {8};
+\node[ink] at (71,52) {9};
+\node[ink] at (79,52) {10};
+\node[ink] at (87,52) {11};
+\node[ink] at (95,52) {12};
+\node[accent] at (103,52) {13};
+\node[accent] at (111,52) {14};
+\node[ink] at (63,58) {15};
+\node[ink] at (71,58) {16};
+\node[ink] at (79,58) {17};
+\node[ink] at (87,58) {18};
+\node[ink] at (95,58) {19};
+\node[accent] at (103,58) {20};
+\node[accent] at (111,58) {21};
+\node[ink] at (63,64) {22};
+\node[ink] at (71,64) {23};
+\node[ink] at (79,64) {24};
+\node[ink] at (87,64) {25};
+\node[ink] at (95,64) {26};
+\node[accent] at (103,64) {27};
+\node[accent] at (111,64) {28};
+\txt{120}{32}{\go{m3}{\Large\bfseries\color{accent}Março}}
+\node[accent] at (123,40) {S};
+\node[accent] at (131,40) {T};
+\node[accent] at (139,40) {Q};
+\node[accent] at (147,40) {Q};
+\node[accent] at (155,40) {S};
+\node[accent] at (163,40) {S};
+\node[accent] at (171,40) {D};
+\node[ink] at (123,46) {1};
+\node[ink] at (131,46) {2};
+\node[ink] at (139,46) {3};
+\node[ink] at (147,46) {4};
+\node[ink] at (155,46) {5};
+\node[accent] at (163,46) {6};
+\node[accent] at (171,46) {7};
+\node[ink] at (123,52) {8};
+\node[ink] at (131,52) {9};
+\node[ink] at (139,52) {10};
+\node[ink] at (147,52) {11};
+\node[ink] at (155,52) {12};
+\node[accent] at (163,52) {13};
+\node[accent] at (171,52) {14};
+\node[ink] at (123,58) {15};
+\node[ink] at (131,58) {16};
+\node[ink] at (139,58) {17};
+\node[ink] at (147,58) {18};
+\node[ink] at (155,58) {19};
+\node[accent] at (163,58) {20};
+\node[accent] at (171,58) {21};
+\node[ink] at (123,64) {22};
+\node[ink] at (131,64) {23};
+\node[ink] at (139,64) {24};
+\node[ink] at (147,64) {25};
+\node[ink] at (155,64) {26};
+\node[accent] at (163,64) {27};
+\node[accent] at (171,64) {28};
+\node[ink] at (123,70) {29};
+\node[ink] at (131,70) {30};
+\node[ink] at (139,70) {31};
+\txt{0}{87}{\go{m4}{\Large\bfseries\color{accent}Abril}}
+\node[accent] at (3,95) {S};
+\node[accent] at (11,95) {T};
+\node[accent] at (19,95) {Q};
+\node[accent] at (27,95) {Q};
+\node[accent] at (35,95) {S};
+\node[accent] at (43,95) {S};
+\node[accent] at (51,95) {D};
+\node[ink] at (27,101) {1};
+\node[ink] at (35,101) {2};
+\node[accent] at (43,101) {3};
+\node[accent] at (51,101) {4};
+\node[ink] at (3,107) {5};
+\node[ink] at (11,107) {6};
+\node[ink] at (19,107) {7};
+\node[ink] at (27,107) {8};
+\node[ink] at (35,107) {9};
+\node[accent] at (43,107) {10};
+\node[accent] at (51,107) {11};
+\node[ink] at (3,113) {12};
+\node[ink] at (11,113) {13};
+\node[ink] at (19,113) {14};
+\node[ink] at (27,113) {15};
+\node[ink] at (35,113) {16};
+\node[accent] at (43,113) {17};
+\node[accent] at (51,113) {18};
+\node[ink] at (3,119) {19};
+\node[ink] at (11,119) {20};
+\node[ink] at (19,119) {21};
+\node[ink] at (27,119) {22};
+\node[ink] at (35,119) {23};
+\node[accent] at (43,119) {24};
+\node[accent] at (51,119) {25};
+\node[ink] at (3,125) {26};
+\node[ink] at (11,125) {27};
+\node[ink] at (19,125) {28};
+\node[ink] at (27,125) {29};
+\node[ink] at (35,125) {30};
+\txt{60}{87}{\go{m5}{\Large\bfseries\color{accent}Maio}}
+\node[accent] at (63,95) {S};
+\node[accent] at (71,95) {T};
+\node[accent] at (79,95) {Q};
+\node[accent] at (87,95) {Q};
+\node[accent] at (95,95) {S};
+\node[accent] at (103,95) {S};
+\node[accent] at (111,95) {D};
+\node[accent] at (103,101) {1};
+\node[accent] at (111,101) {2};
+\node[ink] at (63,107) {3};
+\node[ink] at (71,107) {4};
+\node[ink] at (79,107) {5};
+\node[ink] at (87,107) {6};
+\node[ink] at (95,107) {7};
+\node[accent] at (103,107) {8};
+\node[accent] at (111,107) {9};
+\node[ink] at (63,113) {10};
+\node[ink] at (71,113) {11};
+\node[ink] at (79,113) {12};
+\node[ink] at (87,113) {13};
+\node[ink] at (95,113) {14};
+\node[accent] at (103,113) {15};
+\node[accent] at (111,113) {16};
+\node[ink] at (63,119) {17};
+\node[ink] at (71,119) {18};
+\node[ink] at (79,119) {19};
+\node[ink] at (87,119) {20};
+\node[ink] at (95,119) {21};
+\node[accent] at (103,119) {22};
+\node[accent] at (111,119) {23};
+\node[ink] at (63,125) {24};
+\node[ink] at (71,125) {25};
+\node[ink] at (79,125) {26};
+\node[ink] at (87,125) {27};
+\node[ink] at (95,125) {28};
+\node[accent] at (103,125) {29};
+\node[accent] at (111,125) {30};
+\node[ink] at (63,131) {31};
+\txt{120}{87}{\go{m6}{\Large\bfseries\color{accent}Junho}}
+\node[accent] at (123,95) {S};
+\node[accent] at (131,95) {T};
+\node[accent] at (139,95) {Q};
+\node[accent] at (147,95) {Q};
+\node[accent] at (155,95) {S};
+\node[accent] at (163,95) {S};
+\node[accent] at (171,95) {D};
+\node[ink] at (131,101) {1};
+\node[ink] at (139,101) {2};
+\node[ink] at (147,101) {3};
+\node[ink] at (155,101) {4};
+\node[accent] at (163,101) {5};
+\node[accent] at (171,101) {6};
+\node[ink] at (123,107) {7};
+\node[ink] at (131,107) {8};
+\node[ink] at (139,107) {9};
+\node[ink] at (147,107) {10};
+\node[ink] at (155,107) {11};
+\node[accent] at (163,107) {12};
+\node[accent] at (171,107) {13};
+\node[ink] at (123,113) {14};
+\node[ink] at (131,113) {15};
+\node[ink] at (139,113) {16};
+\node[ink] at (147,113) {17};
+\node[ink] at (155,113) {18};
+\node[accent] at (163,113) {19};
+\node[accent] at (171,113) {20};
+\node[ink] at (123,119) {21};
+\node[ink] at (131,119) {22};
+\node[ink] at (139,119) {23};
+\node[ink] at (147,119) {24};
+\node[ink] at (155,119) {25};
+\node[accent] at (163,119) {26};
+\node[accent] at (171,119) {27};
+\node[ink] at (123,125) {28};
+\node[ink] at (131,125) {29};
+\node[ink] at (139,125) {30};
+\txt{0}{142}{\go{m7}{\Large\bfseries\color{accent}Julho}}
+\node[accent] at (3,150) {S};
+\node[accent] at (11,150) {T};
+\node[accent] at (19,150) {Q};
+\node[accent] at (27,150) {Q};
+\node[accent] at (35,150) {S};
+\node[accent] at (43,150) {S};
+\node[accent] at (51,150) {D};
+\node[ink] at (27,156) {1};
+\node[ink] at (35,156) {2};
+\node[accent] at (43,156) {3};
+\node[accent] at (51,156) {4};
+\node[ink] at (3,162) {5};
+\node[ink] at (11,162) {6};
+\node[ink] at (19,162) {7};
+\node[ink] at (27,162) {8};
+\node[ink] at (35,162) {9};
+\node[accent] at (43,162) {10};
+\node[accent] at (51,162) {11};
+\node[ink] at (3,168) {12};
+\node[ink] at (11,168) {13};
+\node[ink] at (19,168) {14};
+\node[ink] at (27,168) {15};
+\node[ink] at (35,168) {16};
+\node[accent] at (43,168) {17};
+\node[accent] at (51,168) {18};
+\node[ink] at (3,174) {19};
+\node[ink] at (11,174) {20};
+\node[ink] at (19,174) {21};
+\node[ink] at (27,174) {22};
+\node[ink] at (35,174) {23};
+\node[accent] at (43,174) {24};
+\node[accent] at (51,174) {25};
+\node[ink] at (3,180) {26};
+\node[ink] at (11,180) {27};
+\node[ink] at (19,180) {28};
+\node[ink] at (27,180) {29};
+\node[ink] at (35,180) {30};
+\node[accent] at (43,180) {31};
+\txt{60}{142}{\go{m8}{\Large\bfseries\color{accent}Agosto}}
+\node[accent] at (63,150) {S};
+\node[accent] at (71,150) {T};
+\node[accent] at (79,150) {Q};
+\node[accent] at (87,150) {Q};
+\node[accent] at (95,150) {S};
+\node[accent] at (103,150) {S};
+\node[accent] at (111,150) {D};
+\node[accent] at (111,156) {1};
+\node[ink] at (63,162) {2};
+\node[ink] at (71,162) {3};
+\node[ink] at (79,162) {4};
+\node[ink] at (87,162) {5};
+\node[ink] at (95,162) {6};
+\node[accent] at (103,162) {7};
+\node[accent] at (111,162) {8};
+\node[ink] at (63,168) {9};
+\node[ink] at (71,168) {10};
+\node[ink] at (79,168) {11};
+\node[ink] at (87,168) {12};
+\node[ink] at (95,168) {13};
+\node[accent] at (103,168) {14};
+\node[accent] at (111,168) {15};
+\node[ink] at (63,174) {16};
+\node[ink] at (71,174) {17};
+\node[ink] at (79,174) {18};
+\node[ink] at (87,174) {19};
+\node[ink] at (95,174) {20};
+\node[accent] at (103,174) {21};
+\node[accent] at (111,174) {22};
+\node[ink] at (63,180) {23};
+\node[ink] at (71,180) {24};
+\node[ink] at (79,180) {25};
+\node[ink] at (87,180) {26};
+\node[ink] at (95,180) {27};
+\node[accent] at (103,180) {28};
+\node[accent] at (111,180) {29};
+\node[ink] at (63,186) {30};
+\node[ink] at (71,186) {31};
+\txt{120}{142}{\go{m9}{\Large\bfseries\color{accent}Setembro}}
+\node[accent] at (123,150) {S};
+\node[accent] at (131,150) {T};
+\node[accent] at (139,150) {Q};
+\node[accent] at (147,150) {Q};
+\node[accent] at (155,150) {S};
+\node[accent] at (163,150) {S};
+\node[accent] at (171,150) {D};
+\node[ink] at (139,156) {1};
+\node[ink] at (147,156) {2};
+\node[ink] at (155,156) {3};
+\node[accent] at (163,156) {4};
+\node[accent] at (171,156) {5};
+\node[ink] at (123,162) {6};
+\node[ink] at (131,162) {7};
+\node[ink] at (139,162) {8};
+\node[ink] at (147,162) {9};
+\node[ink] at (155,162) {10};
+\node[accent] at (163,162) {11};
+\node[accent] at (171,162) {12};
+\node[ink] at (123,168) {13};
+\node[ink] at (131,168) {14};
+\node[ink] at (139,168) {15};
+\node[ink] at (147,168) {16};
+\node[ink] at (155,168) {17};
+\node[accent] at (163,168) {18};
+\node[accent] at (171,168) {19};
+\node[ink] at (123,174) {20};
+\node[ink] at (131,174) {21};
+\node[ink] at (139,174) {22};
+\node[ink] at (147,174) {23};
+\node[ink] at (155,174) {24};
+\node[accent] at (163,174) {25};
+\node[accent] at (171,174) {26};
+\node[ink] at (123,180) {27};
+\node[ink] at (131,180) {28};
+\node[ink] at (139,180) {29};
+\node[ink] at (147,180) {30};
+\txt{0}{197}{\go{m10}{\Large\bfseries\color{accent}Outubro}}
+\node[accent] at (3,205) {S};
+\node[accent] at (11,205) {T};
+\node[accent] at (19,205) {Q};
+\node[accent] at (27,205) {Q};
+\node[accent] at (35,205) {S};
+\node[accent] at (43,205) {S};
+\node[accent] at (51,205) {D};
+\node[ink] at (35,211) {1};
+\node[accent] at (43,211) {2};
+\node[accent] at (51,211) {3};
+\node[ink] at (3,217) {4};
+\node[ink] at (11,217) {5};
+\node[ink] at (19,217) {6};
+\node[ink] at (27,217) {7};
+\node[ink] at (35,217) {8};
+\node[accent] at (43,217) {9};
+\node[accent] at (51,217) {10};
+\node[ink] at (3,223) {11};
+\node[ink] at (11,223) {12};
+\node[ink] at (19,223) {13};
+\node[ink] at (27,223) {14};
+\node[ink] at (35,223) {15};
+\node[accent] at (43,223) {16};
+\node[accent] at (51,223) {17};
+\node[ink] at (3,229) {18};
+\node[ink] at (11,229) {19};
+\node[ink] at (19,229) {20};
+\node[ink] at (27,229) {21};
+\node[ink] at (35,229) {22};
+\node[accent] at (43,229) {23};
+\node[accent] at (51,229) {24};
+\node[ink] at (3,235) {25};
+\node[ink] at (11,235) {26};
+\node[ink] at (19,235) {27};
+\node[ink] at (27,235) {28};
+\node[ink] at (35,235) {29};
+\node[accent] at (43,235) {30};
+\node[accent] at (51,235) {31};
+\txt{60}{197}{\go{m11}{\Large\bfseries\color{accent}Novembro}}
+\node[accent] at (63,205) {S};
+\node[accent] at (71,205) {T};
+\node[accent] at (79,205) {Q};
+\node[accent] at (87,205) {Q};
+\node[accent] at (95,205) {S};
+\node[accent] at (103,205) {S};
+\node[accent] at (111,205) {D};
+\node[ink] at (63,211) {1};
+\node[ink] at (71,211) {2};
+\node[ink] at (79,211) {3};
+\node[ink] at (87,211) {4};
+\node[ink] at (95,211) {5};
+\node[accent] at (103,211) {6};
+\node[accent] at (111,211) {7};
+\node[ink] at (63,217) {8};
+\node[ink] at (71,217) {9};
+\node[ink] at (79,217) {10};
+\node[ink] at (87,217) {11};
+\node[ink] at (95,217) {12};
+\node[accent] at (103,217) {13};
+\node[accent] at (111,217) {14};
+\node[ink] at (63,223) {15};
+\node[ink] at (71,223) {16};
+\node[ink] at (79,223) {17};
+\node[ink] at (87,223) {18};
+\node[ink] at (95,223) {19};
+\node[accent] at (103,223) {20};
+\node[accent] at (111,223) {21};
+\node[ink] at (63,229) {22};
+\node[ink] at (71,229) {23};
+\node[ink] at (79,229) {24};
+\node[ink] at (87,229) {25};
+\node[ink] at (95,229) {26};
+\node[accent] at (103,229) {27};
+\node[accent] at (111,229) {28};
+\node[ink] at (63,235) {29};
+\node[ink] at (71,235) {30};
+\txt{120}{197}{\go{m12}{\Large\bfseries\color{accent}Dezembro}}
+\node[accent] at (123,205) {S};
+\node[accent] at (131,205) {T};
+\node[accent] at (139,205) {Q};
+\node[accent] at (147,205) {Q};
+\node[accent] at (155,205) {S};
+\node[accent] at (163,205) {S};
+\node[accent] at (171,205) {D};
+\node[ink] at (139,211) {1};
+\node[ink] at (147,211) {2};
+\node[ink] at (155,211) {3};
+\node[accent] at (163,211) {4};
+\node[accent] at (171,211) {5};
+\node[ink] at (123,217) {6};
+\node[ink] at (131,217) {7};
+\node[ink] at (139,217) {8};
+\node[ink] at (147,217) {9};
+\node[ink] at (155,217) {10};
+\node[accent] at (163,217) {11};
+\node[accent] at (171,217) {12};
+\node[ink] at (123,223) {13};
+\node[ink] at (131,223) {14};
+\node[ink] at (139,223) {15};
+\node[ink] at (147,223) {16};
+\node[ink] at (155,223) {17};
+\node[accent] at (163,223) {18};
+\node[accent] at (171,223) {19};
+\node[ink] at (123,229) {20};
+\node[ink] at (131,229) {21};
+\node[ink] at (139,229) {22};
+\node[ink] at (147,229) {23};
+\node[ink] at (155,229) {24};
+\node[accent] at (163,229) {25};
+\node[accent] at (171,229) {26};
+\node[ink] at (123,235) {27};
+\node[ink] at (131,235) {28};
+\node[ink] at (139,235) {29};
+\node[ink] at (147,235) {30};
+\node[ink] at (155,235) {31};
+\end{folha}\begin{folha}{metas}{Metas e revisões}{2027}
+\area{0}{30}{86}{49}{1º trimestre / O que quero aprender}
+\area{90}{30}{87}{49}{Resultado, data e próximo passo}
+\area{0}{84}{86}{49}{2º trimestre / O que quero aprender}
+\area{90}{84}{87}{49}{Resultado, data e próximo passo}
+\area{0}{138}{86}{49}{3º trimestre / O que quero aprender}
+\area{90}{138}{87}{49}{Resultado, data e próximo passo}
+\area{0}{192}{86}{49}{4º trimestre / O que quero aprender}
+\area{90}{192}{87}{49}{Resultado, data e próximo passo}
+\end{folha}
+\begin{folha}{m1}{Janeiro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s1}{\color{accent}\bfseries S01}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s1}{\bfseries 1}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s1}{\bfseries 2}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s1}{\bfseries 3}}
+\txt{0}{74}{\go{s2}{\color{accent}\bfseries S02}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s2}{\bfseries 4}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s2}{\bfseries 5}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s2}{\bfseries 6}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s2}{\bfseries 7}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s2}{\bfseries 8}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s2}{\bfseries 9}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s2}{\bfseries 10}}
+\txt{0}{98}{\go{s3}{\color{accent}\bfseries S03}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s3}{\bfseries 11}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s3}{\bfseries 12}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s3}{\bfseries 13}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s3}{\bfseries 14}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s3}{\bfseries 15}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s3}{\bfseries 16}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s3}{\bfseries 17}}
+\txt{0}{122}{\go{s4}{\color{accent}\bfseries S04}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s4}{\bfseries 18}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s4}{\bfseries 19}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s4}{\bfseries 20}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s4}{\bfseries 21}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s4}{\bfseries 22}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s4}{\bfseries 23}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s4}{\bfseries 24}}
+\txt{0}{146}{\go{s5}{\color{accent}\bfseries S05}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s5}{\bfseries 25}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s5}{\bfseries 26}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s5}{\bfseries 27}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s5}{\bfseries 28}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s5}{\bfseries 29}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\txt{133}{139}{\go{s5}{\bfseries 30}}
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\txt{156}{139}{\go{s5}{\bfseries 31}}
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s1}{Semana 01}{\go{m1}{Janeiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s2}{Próxima}}\fi
+\area{0}{30}{111}{29}{Notas}
+\area{0}{61}{111}{29}{Notas}
+\area{0}{92}{111}{29}{Notas}
+\area{0}{123}{111}{29}{Notas}
+\area{0}{154}{111}{29}{Sexta  01/01}
+\area{0}{185}{111}{29}{Sábado  02/01}
+\area{0}{216}{111}{29}{Domingo  03/01}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s2}{Semana 02}{\go{m1}{Janeiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s1}{Anterior}\quad \go{s3}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  04/01}
+\area{0}{61}{111}{29}{Terça  05/01}
+\area{0}{92}{111}{29}{Quarta  06/01}
+\area{0}{123}{111}{29}{Quinta  07/01}
+\area{0}{154}{111}{29}{Sexta  08/01}
+\area{0}{185}{111}{29}{Sábado  09/01}
+\area{0}{216}{111}{29}{Domingo  10/01}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s3}{Semana 03}{\go{m1}{Janeiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s2}{Anterior}\quad \go{s4}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  11/01}
+\area{0}{61}{111}{29}{Terça  12/01}
+\area{0}{92}{111}{29}{Quarta  13/01}
+\area{0}{123}{111}{29}{Quinta  14/01}
+\area{0}{154}{111}{29}{Sexta  15/01}
+\area{0}{185}{111}{29}{Sábado  16/01}
+\area{0}{216}{111}{29}{Domingo  17/01}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s4}{Semana 04}{\go{m1}{Janeiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s3}{Anterior}\quad \go{s5}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  18/01}
+\area{0}{61}{111}{29}{Terça  19/01}
+\area{0}{92}{111}{29}{Quarta  20/01}
+\area{0}{123}{111}{29}{Quinta  21/01}
+\area{0}{154}{111}{29}{Sexta  22/01}
+\area{0}{185}{111}{29}{Sábado  23/01}
+\area{0}{216}{111}{29}{Domingo  24/01}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s5}{Semana 05}{\go{m1}{Janeiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s4}{Anterior}\quad \go{s6}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  25/01}
+\area{0}{61}{111}{29}{Terça  26/01}
+\area{0}{92}{111}{29}{Quarta  27/01}
+\area{0}{123}{111}{29}{Quinta  28/01}
+\area{0}{154}{111}{29}{Sexta  29/01}
+\area{0}{185}{111}{29}{Sábado  30/01}
+\area{0}{216}{111}{29}{Domingo  31/01}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m2}{Fevereiro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s6}{\color{accent}\bfseries S06}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\txt{18}{43}{\go{s6}{\bfseries 1}}
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\txt{41}{43}{\go{s6}{\bfseries 2}}
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s6}{\bfseries 3}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s6}{\bfseries 4}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s6}{\bfseries 5}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s6}{\bfseries 6}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s6}{\bfseries 7}}
+\txt{0}{74}{\go{s7}{\color{accent}\bfseries S07}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s7}{\bfseries 8}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s7}{\bfseries 9}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s7}{\bfseries 10}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s7}{\bfseries 11}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s7}{\bfseries 12}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s7}{\bfseries 13}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s7}{\bfseries 14}}
+\txt{0}{98}{\go{s8}{\color{accent}\bfseries S08}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s8}{\bfseries 15}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s8}{\bfseries 16}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s8}{\bfseries 17}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s8}{\bfseries 18}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s8}{\bfseries 19}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s8}{\bfseries 20}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s8}{\bfseries 21}}
+\txt{0}{122}{\go{s9}{\color{accent}\bfseries S09}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s9}{\bfseries 22}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s9}{\bfseries 23}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s9}{\bfseries 24}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s9}{\bfseries 25}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s9}{\bfseries 26}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s9}{\bfseries 27}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s9}{\bfseries 28}}
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s6}{Semana 06}{\go{m2}{Fevereiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s5}{Anterior}\quad \go{s7}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  01/02}
+\area{0}{61}{111}{29}{Terça  02/02}
+\area{0}{92}{111}{29}{Quarta  03/02}
+\area{0}{123}{111}{29}{Quinta  04/02}
+\area{0}{154}{111}{29}{Sexta  05/02}
+\area{0}{185}{111}{29}{Sábado  06/02}
+\area{0}{216}{111}{29}{Domingo  07/02}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s7}{Semana 07}{\go{m2}{Fevereiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s6}{Anterior}\quad \go{s8}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  08/02}
+\area{0}{61}{111}{29}{Terça  09/02}
+\area{0}{92}{111}{29}{Quarta  10/02}
+\area{0}{123}{111}{29}{Quinta  11/02}
+\area{0}{154}{111}{29}{Sexta  12/02}
+\area{0}{185}{111}{29}{Sábado  13/02}
+\area{0}{216}{111}{29}{Domingo  14/02}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s8}{Semana 08}{\go{m2}{Fevereiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s7}{Anterior}\quad \go{s9}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  15/02}
+\area{0}{61}{111}{29}{Terça  16/02}
+\area{0}{92}{111}{29}{Quarta  17/02}
+\area{0}{123}{111}{29}{Quinta  18/02}
+\area{0}{154}{111}{29}{Sexta  19/02}
+\area{0}{185}{111}{29}{Sábado  20/02}
+\area{0}{216}{111}{29}{Domingo  21/02}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s9}{Semana 09}{\go{m2}{Fevereiro}}
+\iftablet\txt{120}{256}{\bfseries \go{s8}{Anterior}\quad \go{s10}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  22/02}
+\area{0}{61}{111}{29}{Terça  23/02}
+\area{0}{92}{111}{29}{Quarta  24/02}
+\area{0}{123}{111}{29}{Quinta  25/02}
+\area{0}{154}{111}{29}{Sexta  26/02}
+\area{0}{185}{111}{29}{Sábado  27/02}
+\area{0}{216}{111}{29}{Domingo  28/02}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m3}{Março}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s10}{\color{accent}\bfseries S10}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\txt{18}{43}{\go{s10}{\bfseries 1}}
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\txt{41}{43}{\go{s10}{\bfseries 2}}
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s10}{\bfseries 3}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s10}{\bfseries 4}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s10}{\bfseries 5}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s10}{\bfseries 6}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s10}{\bfseries 7}}
+\txt{0}{74}{\go{s11}{\color{accent}\bfseries S11}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s11}{\bfseries 8}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s11}{\bfseries 9}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s11}{\bfseries 10}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s11}{\bfseries 11}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s11}{\bfseries 12}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s11}{\bfseries 13}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s11}{\bfseries 14}}
+\txt{0}{98}{\go{s12}{\color{accent}\bfseries S12}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s12}{\bfseries 15}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s12}{\bfseries 16}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s12}{\bfseries 17}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s12}{\bfseries 18}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s12}{\bfseries 19}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s12}{\bfseries 20}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s12}{\bfseries 21}}
+\txt{0}{122}{\go{s13}{\color{accent}\bfseries S13}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s13}{\bfseries 22}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s13}{\bfseries 23}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s13}{\bfseries 24}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s13}{\bfseries 25}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s13}{\bfseries 26}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s13}{\bfseries 27}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s13}{\bfseries 28}}
+\txt{0}{146}{\go{s14}{\color{accent}\bfseries S14}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s14}{\bfseries 29}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s14}{\bfseries 30}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s14}{\bfseries 31}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s10}{Semana 10}{\go{m3}{Março}}
+\iftablet\txt{120}{256}{\bfseries \go{s9}{Anterior}\quad \go{s11}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  01/03}
+\area{0}{61}{111}{29}{Terça  02/03}
+\area{0}{92}{111}{29}{Quarta  03/03}
+\area{0}{123}{111}{29}{Quinta  04/03}
+\area{0}{154}{111}{29}{Sexta  05/03}
+\area{0}{185}{111}{29}{Sábado  06/03}
+\area{0}{216}{111}{29}{Domingo  07/03}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s11}{Semana 11}{\go{m3}{Março}}
+\iftablet\txt{120}{256}{\bfseries \go{s10}{Anterior}\quad \go{s12}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  08/03}
+\area{0}{61}{111}{29}{Terça  09/03}
+\area{0}{92}{111}{29}{Quarta  10/03}
+\area{0}{123}{111}{29}{Quinta  11/03}
+\area{0}{154}{111}{29}{Sexta  12/03}
+\area{0}{185}{111}{29}{Sábado  13/03}
+\area{0}{216}{111}{29}{Domingo  14/03}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s12}{Semana 12}{\go{m3}{Março}}
+\iftablet\txt{120}{256}{\bfseries \go{s11}{Anterior}\quad \go{s13}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  15/03}
+\area{0}{61}{111}{29}{Terça  16/03}
+\area{0}{92}{111}{29}{Quarta  17/03}
+\area{0}{123}{111}{29}{Quinta  18/03}
+\area{0}{154}{111}{29}{Sexta  19/03}
+\area{0}{185}{111}{29}{Sábado  20/03}
+\area{0}{216}{111}{29}{Domingo  21/03}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s13}{Semana 13}{\go{m3}{Março}}
+\iftablet\txt{120}{256}{\bfseries \go{s12}{Anterior}\quad \go{s14}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  22/03}
+\area{0}{61}{111}{29}{Terça  23/03}
+\area{0}{92}{111}{29}{Quarta  24/03}
+\area{0}{123}{111}{29}{Quinta  25/03}
+\area{0}{154}{111}{29}{Sexta  26/03}
+\area{0}{185}{111}{29}{Sábado  27/03}
+\area{0}{216}{111}{29}{Domingo  28/03}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s14}{Semana 14}{\go{m3}{Março}\quad \go{m4}{Abril}}
+\iftablet\txt{120}{256}{\bfseries \go{s13}{Anterior}\quad \go{s15}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  29/03}
+\area{0}{61}{111}{29}{Terça  30/03}
+\area{0}{92}{111}{29}{Quarta  31/03}
+\area{0}{123}{111}{29}{Quinta  01/04}
+\area{0}{154}{111}{29}{Sexta  02/04}
+\area{0}{185}{111}{29}{Sábado  03/04}
+\area{0}{216}{111}{29}{Domingo  04/04}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m4}{Abril}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s14}{\color{accent}\bfseries S14}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s14}{\bfseries 1}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s14}{\bfseries 2}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s14}{\bfseries 3}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s14}{\bfseries 4}}
+\txt{0}{74}{\go{s15}{\color{accent}\bfseries S15}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s15}{\bfseries 5}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s15}{\bfseries 6}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s15}{\bfseries 7}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s15}{\bfseries 8}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s15}{\bfseries 9}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s15}{\bfseries 10}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s15}{\bfseries 11}}
+\txt{0}{98}{\go{s16}{\color{accent}\bfseries S16}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s16}{\bfseries 12}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s16}{\bfseries 13}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s16}{\bfseries 14}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s16}{\bfseries 15}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s16}{\bfseries 16}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s16}{\bfseries 17}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s16}{\bfseries 18}}
+\txt{0}{122}{\go{s17}{\color{accent}\bfseries S17}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s17}{\bfseries 19}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s17}{\bfseries 20}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s17}{\bfseries 21}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s17}{\bfseries 22}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s17}{\bfseries 23}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s17}{\bfseries 24}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s17}{\bfseries 25}}
+\txt{0}{146}{\go{s18}{\color{accent}\bfseries S18}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s18}{\bfseries 26}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s18}{\bfseries 27}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s18}{\bfseries 28}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s18}{\bfseries 29}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s18}{\bfseries 30}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s15}{Semana 15}{\go{m4}{Abril}}
+\iftablet\txt{120}{256}{\bfseries \go{s14}{Anterior}\quad \go{s16}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  05/04}
+\area{0}{61}{111}{29}{Terça  06/04}
+\area{0}{92}{111}{29}{Quarta  07/04}
+\area{0}{123}{111}{29}{Quinta  08/04}
+\area{0}{154}{111}{29}{Sexta  09/04}
+\area{0}{185}{111}{29}{Sábado  10/04}
+\area{0}{216}{111}{29}{Domingo  11/04}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s16}{Semana 16}{\go{m4}{Abril}}
+\iftablet\txt{120}{256}{\bfseries \go{s15}{Anterior}\quad \go{s17}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  12/04}
+\area{0}{61}{111}{29}{Terça  13/04}
+\area{0}{92}{111}{29}{Quarta  14/04}
+\area{0}{123}{111}{29}{Quinta  15/04}
+\area{0}{154}{111}{29}{Sexta  16/04}
+\area{0}{185}{111}{29}{Sábado  17/04}
+\area{0}{216}{111}{29}{Domingo  18/04}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s17}{Semana 17}{\go{m4}{Abril}}
+\iftablet\txt{120}{256}{\bfseries \go{s16}{Anterior}\quad \go{s18}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  19/04}
+\area{0}{61}{111}{29}{Terça  20/04}
+\area{0}{92}{111}{29}{Quarta  21/04}
+\area{0}{123}{111}{29}{Quinta  22/04}
+\area{0}{154}{111}{29}{Sexta  23/04}
+\area{0}{185}{111}{29}{Sábado  24/04}
+\area{0}{216}{111}{29}{Domingo  25/04}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s18}{Semana 18}{\go{m4}{Abril}\quad \go{m5}{Maio}}
+\iftablet\txt{120}{256}{\bfseries \go{s17}{Anterior}\quad \go{s19}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  26/04}
+\area{0}{61}{111}{29}{Terça  27/04}
+\area{0}{92}{111}{29}{Quarta  28/04}
+\area{0}{123}{111}{29}{Quinta  29/04}
+\area{0}{154}{111}{29}{Sexta  30/04}
+\area{0}{185}{111}{29}{Sábado  01/05}
+\area{0}{216}{111}{29}{Domingo  02/05}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m5}{Maio}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s18}{\color{accent}\bfseries S18}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s18}{\bfseries 1}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s18}{\bfseries 2}}
+\txt{0}{74}{\go{s19}{\color{accent}\bfseries S19}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s19}{\bfseries 3}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s19}{\bfseries 4}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s19}{\bfseries 5}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s19}{\bfseries 6}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s19}{\bfseries 7}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s19}{\bfseries 8}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s19}{\bfseries 9}}
+\txt{0}{98}{\go{s20}{\color{accent}\bfseries S20}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s20}{\bfseries 10}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s20}{\bfseries 11}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s20}{\bfseries 12}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s20}{\bfseries 13}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s20}{\bfseries 14}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s20}{\bfseries 15}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s20}{\bfseries 16}}
+\txt{0}{122}{\go{s21}{\color{accent}\bfseries S21}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s21}{\bfseries 17}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s21}{\bfseries 18}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s21}{\bfseries 19}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s21}{\bfseries 20}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s21}{\bfseries 21}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s21}{\bfseries 22}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s21}{\bfseries 23}}
+\txt{0}{146}{\go{s22}{\color{accent}\bfseries S22}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s22}{\bfseries 24}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s22}{\bfseries 25}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s22}{\bfseries 26}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s22}{\bfseries 27}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s22}{\bfseries 28}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\txt{133}{139}{\go{s22}{\bfseries 29}}
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\txt{156}{139}{\go{s22}{\bfseries 30}}
+\txt{0}{170}{\go{s23}{\color{accent}\bfseries S23}}
+\draw[ink!30] (16,158) rectangle ++(23,24);
+\txt{18}{163}{\go{s23}{\bfseries 31}}
+\draw[ink!30] (39,158) rectangle ++(23,24);
+\draw[ink!30] (62,158) rectangle ++(23,24);
+\draw[ink!30] (85,158) rectangle ++(23,24);
+\draw[ink!30] (108,158) rectangle ++(23,24);
+\draw[ink!30] (131,158) rectangle ++(23,24);
+\draw[ink!30] (154,158) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s19}{Semana 19}{\go{m5}{Maio}}
+\iftablet\txt{120}{256}{\bfseries \go{s18}{Anterior}\quad \go{s20}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  03/05}
+\area{0}{61}{111}{29}{Terça  04/05}
+\area{0}{92}{111}{29}{Quarta  05/05}
+\area{0}{123}{111}{29}{Quinta  06/05}
+\area{0}{154}{111}{29}{Sexta  07/05}
+\area{0}{185}{111}{29}{Sábado  08/05}
+\area{0}{216}{111}{29}{Domingo  09/05}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s20}{Semana 20}{\go{m5}{Maio}}
+\iftablet\txt{120}{256}{\bfseries \go{s19}{Anterior}\quad \go{s21}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  10/05}
+\area{0}{61}{111}{29}{Terça  11/05}
+\area{0}{92}{111}{29}{Quarta  12/05}
+\area{0}{123}{111}{29}{Quinta  13/05}
+\area{0}{154}{111}{29}{Sexta  14/05}
+\area{0}{185}{111}{29}{Sábado  15/05}
+\area{0}{216}{111}{29}{Domingo  16/05}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s21}{Semana 21}{\go{m5}{Maio}}
+\iftablet\txt{120}{256}{\bfseries \go{s20}{Anterior}\quad \go{s22}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  17/05}
+\area{0}{61}{111}{29}{Terça  18/05}
+\area{0}{92}{111}{29}{Quarta  19/05}
+\area{0}{123}{111}{29}{Quinta  20/05}
+\area{0}{154}{111}{29}{Sexta  21/05}
+\area{0}{185}{111}{29}{Sábado  22/05}
+\area{0}{216}{111}{29}{Domingo  23/05}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s22}{Semana 22}{\go{m5}{Maio}}
+\iftablet\txt{120}{256}{\bfseries \go{s21}{Anterior}\quad \go{s23}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  24/05}
+\area{0}{61}{111}{29}{Terça  25/05}
+\area{0}{92}{111}{29}{Quarta  26/05}
+\area{0}{123}{111}{29}{Quinta  27/05}
+\area{0}{154}{111}{29}{Sexta  28/05}
+\area{0}{185}{111}{29}{Sábado  29/05}
+\area{0}{216}{111}{29}{Domingo  30/05}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s23}{Semana 23}{\go{m5}{Maio}\quad \go{m6}{Junho}}
+\iftablet\txt{120}{256}{\bfseries \go{s22}{Anterior}\quad \go{s24}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  31/05}
+\area{0}{61}{111}{29}{Terça  01/06}
+\area{0}{92}{111}{29}{Quarta  02/06}
+\area{0}{123}{111}{29}{Quinta  03/06}
+\area{0}{154}{111}{29}{Sexta  04/06}
+\area{0}{185}{111}{29}{Sábado  05/06}
+\area{0}{216}{111}{29}{Domingo  06/06}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m6}{Junho}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s23}{\color{accent}\bfseries S23}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\txt{41}{43}{\go{s23}{\bfseries 1}}
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s23}{\bfseries 2}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s23}{\bfseries 3}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s23}{\bfseries 4}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s23}{\bfseries 5}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s23}{\bfseries 6}}
+\txt{0}{74}{\go{s24}{\color{accent}\bfseries S24}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s24}{\bfseries 7}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s24}{\bfseries 8}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s24}{\bfseries 9}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s24}{\bfseries 10}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s24}{\bfseries 11}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s24}{\bfseries 12}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s24}{\bfseries 13}}
+\txt{0}{98}{\go{s25}{\color{accent}\bfseries S25}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s25}{\bfseries 14}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s25}{\bfseries 15}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s25}{\bfseries 16}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s25}{\bfseries 17}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s25}{\bfseries 18}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s25}{\bfseries 19}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s25}{\bfseries 20}}
+\txt{0}{122}{\go{s26}{\color{accent}\bfseries S26}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s26}{\bfseries 21}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s26}{\bfseries 22}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s26}{\bfseries 23}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s26}{\bfseries 24}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s26}{\bfseries 25}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s26}{\bfseries 26}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s26}{\bfseries 27}}
+\txt{0}{146}{\go{s27}{\color{accent}\bfseries S27}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s27}{\bfseries 28}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s27}{\bfseries 29}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s27}{\bfseries 30}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s24}{Semana 24}{\go{m6}{Junho}}
+\iftablet\txt{120}{256}{\bfseries \go{s23}{Anterior}\quad \go{s25}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  07/06}
+\area{0}{61}{111}{29}{Terça  08/06}
+\area{0}{92}{111}{29}{Quarta  09/06}
+\area{0}{123}{111}{29}{Quinta  10/06}
+\area{0}{154}{111}{29}{Sexta  11/06}
+\area{0}{185}{111}{29}{Sábado  12/06}
+\area{0}{216}{111}{29}{Domingo  13/06}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s25}{Semana 25}{\go{m6}{Junho}}
+\iftablet\txt{120}{256}{\bfseries \go{s24}{Anterior}\quad \go{s26}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  14/06}
+\area{0}{61}{111}{29}{Terça  15/06}
+\area{0}{92}{111}{29}{Quarta  16/06}
+\area{0}{123}{111}{29}{Quinta  17/06}
+\area{0}{154}{111}{29}{Sexta  18/06}
+\area{0}{185}{111}{29}{Sábado  19/06}
+\area{0}{216}{111}{29}{Domingo  20/06}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s26}{Semana 26}{\go{m6}{Junho}}
+\iftablet\txt{120}{256}{\bfseries \go{s25}{Anterior}\quad \go{s27}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  21/06}
+\area{0}{61}{111}{29}{Terça  22/06}
+\area{0}{92}{111}{29}{Quarta  23/06}
+\area{0}{123}{111}{29}{Quinta  24/06}
+\area{0}{154}{111}{29}{Sexta  25/06}
+\area{0}{185}{111}{29}{Sábado  26/06}
+\area{0}{216}{111}{29}{Domingo  27/06}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s27}{Semana 27}{\go{m6}{Junho}\quad \go{m7}{Julho}}
+\iftablet\txt{120}{256}{\bfseries \go{s26}{Anterior}\quad \go{s28}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  28/06}
+\area{0}{61}{111}{29}{Terça  29/06}
+\area{0}{92}{111}{29}{Quarta  30/06}
+\area{0}{123}{111}{29}{Quinta  01/07}
+\area{0}{154}{111}{29}{Sexta  02/07}
+\area{0}{185}{111}{29}{Sábado  03/07}
+\area{0}{216}{111}{29}{Domingo  04/07}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m7}{Julho}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s27}{\color{accent}\bfseries S27}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s27}{\bfseries 1}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s27}{\bfseries 2}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s27}{\bfseries 3}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s27}{\bfseries 4}}
+\txt{0}{74}{\go{s28}{\color{accent}\bfseries S28}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s28}{\bfseries 5}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s28}{\bfseries 6}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s28}{\bfseries 7}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s28}{\bfseries 8}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s28}{\bfseries 9}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s28}{\bfseries 10}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s28}{\bfseries 11}}
+\txt{0}{98}{\go{s29}{\color{accent}\bfseries S29}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s29}{\bfseries 12}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s29}{\bfseries 13}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s29}{\bfseries 14}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s29}{\bfseries 15}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s29}{\bfseries 16}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s29}{\bfseries 17}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s29}{\bfseries 18}}
+\txt{0}{122}{\go{s30}{\color{accent}\bfseries S30}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s30}{\bfseries 19}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s30}{\bfseries 20}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s30}{\bfseries 21}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s30}{\bfseries 22}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s30}{\bfseries 23}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s30}{\bfseries 24}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s30}{\bfseries 25}}
+\txt{0}{146}{\go{s31}{\color{accent}\bfseries S31}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s31}{\bfseries 26}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s31}{\bfseries 27}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s31}{\bfseries 28}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s31}{\bfseries 29}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s31}{\bfseries 30}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\txt{133}{139}{\go{s31}{\bfseries 31}}
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s28}{Semana 28}{\go{m7}{Julho}}
+\iftablet\txt{120}{256}{\bfseries \go{s27}{Anterior}\quad \go{s29}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  05/07}
+\area{0}{61}{111}{29}{Terça  06/07}
+\area{0}{92}{111}{29}{Quarta  07/07}
+\area{0}{123}{111}{29}{Quinta  08/07}
+\area{0}{154}{111}{29}{Sexta  09/07}
+\area{0}{185}{111}{29}{Sábado  10/07}
+\area{0}{216}{111}{29}{Domingo  11/07}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s29}{Semana 29}{\go{m7}{Julho}}
+\iftablet\txt{120}{256}{\bfseries \go{s28}{Anterior}\quad \go{s30}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  12/07}
+\area{0}{61}{111}{29}{Terça  13/07}
+\area{0}{92}{111}{29}{Quarta  14/07}
+\area{0}{123}{111}{29}{Quinta  15/07}
+\area{0}{154}{111}{29}{Sexta  16/07}
+\area{0}{185}{111}{29}{Sábado  17/07}
+\area{0}{216}{111}{29}{Domingo  18/07}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s30}{Semana 30}{\go{m7}{Julho}}
+\iftablet\txt{120}{256}{\bfseries \go{s29}{Anterior}\quad \go{s31}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  19/07}
+\area{0}{61}{111}{29}{Terça  20/07}
+\area{0}{92}{111}{29}{Quarta  21/07}
+\area{0}{123}{111}{29}{Quinta  22/07}
+\area{0}{154}{111}{29}{Sexta  23/07}
+\area{0}{185}{111}{29}{Sábado  24/07}
+\area{0}{216}{111}{29}{Domingo  25/07}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s31}{Semana 31}{\go{m7}{Julho}\quad \go{m8}{Agosto}}
+\iftablet\txt{120}{256}{\bfseries \go{s30}{Anterior}\quad \go{s32}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  26/07}
+\area{0}{61}{111}{29}{Terça  27/07}
+\area{0}{92}{111}{29}{Quarta  28/07}
+\area{0}{123}{111}{29}{Quinta  29/07}
+\area{0}{154}{111}{29}{Sexta  30/07}
+\area{0}{185}{111}{29}{Sábado  31/07}
+\area{0}{216}{111}{29}{Domingo  01/08}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m8}{Agosto}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s31}{\color{accent}\bfseries S31}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s31}{\bfseries 1}}
+\txt{0}{74}{\go{s32}{\color{accent}\bfseries S32}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s32}{\bfseries 2}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s32}{\bfseries 3}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s32}{\bfseries 4}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s32}{\bfseries 5}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s32}{\bfseries 6}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s32}{\bfseries 7}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s32}{\bfseries 8}}
+\txt{0}{98}{\go{s33}{\color{accent}\bfseries S33}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s33}{\bfseries 9}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s33}{\bfseries 10}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s33}{\bfseries 11}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s33}{\bfseries 12}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s33}{\bfseries 13}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s33}{\bfseries 14}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s33}{\bfseries 15}}
+\txt{0}{122}{\go{s34}{\color{accent}\bfseries S34}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s34}{\bfseries 16}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s34}{\bfseries 17}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s34}{\bfseries 18}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s34}{\bfseries 19}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s34}{\bfseries 20}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s34}{\bfseries 21}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s34}{\bfseries 22}}
+\txt{0}{146}{\go{s35}{\color{accent}\bfseries S35}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s35}{\bfseries 23}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s35}{\bfseries 24}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s35}{\bfseries 25}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s35}{\bfseries 26}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s35}{\bfseries 27}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\txt{133}{139}{\go{s35}{\bfseries 28}}
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\txt{156}{139}{\go{s35}{\bfseries 29}}
+\txt{0}{170}{\go{s36}{\color{accent}\bfseries S36}}
+\draw[ink!30] (16,158) rectangle ++(23,24);
+\txt{18}{163}{\go{s36}{\bfseries 30}}
+\draw[ink!30] (39,158) rectangle ++(23,24);
+\txt{41}{163}{\go{s36}{\bfseries 31}}
+\draw[ink!30] (62,158) rectangle ++(23,24);
+\draw[ink!30] (85,158) rectangle ++(23,24);
+\draw[ink!30] (108,158) rectangle ++(23,24);
+\draw[ink!30] (131,158) rectangle ++(23,24);
+\draw[ink!30] (154,158) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s32}{Semana 32}{\go{m8}{Agosto}}
+\iftablet\txt{120}{256}{\bfseries \go{s31}{Anterior}\quad \go{s33}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  02/08}
+\area{0}{61}{111}{29}{Terça  03/08}
+\area{0}{92}{111}{29}{Quarta  04/08}
+\area{0}{123}{111}{29}{Quinta  05/08}
+\area{0}{154}{111}{29}{Sexta  06/08}
+\area{0}{185}{111}{29}{Sábado  07/08}
+\area{0}{216}{111}{29}{Domingo  08/08}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s33}{Semana 33}{\go{m8}{Agosto}}
+\iftablet\txt{120}{256}{\bfseries \go{s32}{Anterior}\quad \go{s34}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  09/08}
+\area{0}{61}{111}{29}{Terça  10/08}
+\area{0}{92}{111}{29}{Quarta  11/08}
+\area{0}{123}{111}{29}{Quinta  12/08}
+\area{0}{154}{111}{29}{Sexta  13/08}
+\area{0}{185}{111}{29}{Sábado  14/08}
+\area{0}{216}{111}{29}{Domingo  15/08}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s34}{Semana 34}{\go{m8}{Agosto}}
+\iftablet\txt{120}{256}{\bfseries \go{s33}{Anterior}\quad \go{s35}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  16/08}
+\area{0}{61}{111}{29}{Terça  17/08}
+\area{0}{92}{111}{29}{Quarta  18/08}
+\area{0}{123}{111}{29}{Quinta  19/08}
+\area{0}{154}{111}{29}{Sexta  20/08}
+\area{0}{185}{111}{29}{Sábado  21/08}
+\area{0}{216}{111}{29}{Domingo  22/08}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s35}{Semana 35}{\go{m8}{Agosto}}
+\iftablet\txt{120}{256}{\bfseries \go{s34}{Anterior}\quad \go{s36}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  23/08}
+\area{0}{61}{111}{29}{Terça  24/08}
+\area{0}{92}{111}{29}{Quarta  25/08}
+\area{0}{123}{111}{29}{Quinta  26/08}
+\area{0}{154}{111}{29}{Sexta  27/08}
+\area{0}{185}{111}{29}{Sábado  28/08}
+\area{0}{216}{111}{29}{Domingo  29/08}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s36}{Semana 36}{\go{m8}{Agosto}\quad \go{m9}{Setembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s35}{Anterior}\quad \go{s37}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  30/08}
+\area{0}{61}{111}{29}{Terça  31/08}
+\area{0}{92}{111}{29}{Quarta  01/09}
+\area{0}{123}{111}{29}{Quinta  02/09}
+\area{0}{154}{111}{29}{Sexta  03/09}
+\area{0}{185}{111}{29}{Sábado  04/09}
+\area{0}{216}{111}{29}{Domingo  05/09}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m9}{Setembro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s36}{\color{accent}\bfseries S36}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s36}{\bfseries 1}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s36}{\bfseries 2}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s36}{\bfseries 3}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s36}{\bfseries 4}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s36}{\bfseries 5}}
+\txt{0}{74}{\go{s37}{\color{accent}\bfseries S37}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s37}{\bfseries 6}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s37}{\bfseries 7}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s37}{\bfseries 8}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s37}{\bfseries 9}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s37}{\bfseries 10}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s37}{\bfseries 11}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s37}{\bfseries 12}}
+\txt{0}{98}{\go{s38}{\color{accent}\bfseries S38}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s38}{\bfseries 13}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s38}{\bfseries 14}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s38}{\bfseries 15}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s38}{\bfseries 16}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s38}{\bfseries 17}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s38}{\bfseries 18}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s38}{\bfseries 19}}
+\txt{0}{122}{\go{s39}{\color{accent}\bfseries S39}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s39}{\bfseries 20}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s39}{\bfseries 21}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s39}{\bfseries 22}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s39}{\bfseries 23}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s39}{\bfseries 24}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s39}{\bfseries 25}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s39}{\bfseries 26}}
+\txt{0}{146}{\go{s40}{\color{accent}\bfseries S40}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s40}{\bfseries 27}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s40}{\bfseries 28}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s40}{\bfseries 29}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s40}{\bfseries 30}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s37}{Semana 37}{\go{m9}{Setembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s36}{Anterior}\quad \go{s38}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  06/09}
+\area{0}{61}{111}{29}{Terça  07/09}
+\area{0}{92}{111}{29}{Quarta  08/09}
+\area{0}{123}{111}{29}{Quinta  09/09}
+\area{0}{154}{111}{29}{Sexta  10/09}
+\area{0}{185}{111}{29}{Sábado  11/09}
+\area{0}{216}{111}{29}{Domingo  12/09}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s38}{Semana 38}{\go{m9}{Setembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s37}{Anterior}\quad \go{s39}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  13/09}
+\area{0}{61}{111}{29}{Terça  14/09}
+\area{0}{92}{111}{29}{Quarta  15/09}
+\area{0}{123}{111}{29}{Quinta  16/09}
+\area{0}{154}{111}{29}{Sexta  17/09}
+\area{0}{185}{111}{29}{Sábado  18/09}
+\area{0}{216}{111}{29}{Domingo  19/09}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s39}{Semana 39}{\go{m9}{Setembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s38}{Anterior}\quad \go{s40}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  20/09}
+\area{0}{61}{111}{29}{Terça  21/09}
+\area{0}{92}{111}{29}{Quarta  22/09}
+\area{0}{123}{111}{29}{Quinta  23/09}
+\area{0}{154}{111}{29}{Sexta  24/09}
+\area{0}{185}{111}{29}{Sábado  25/09}
+\area{0}{216}{111}{29}{Domingo  26/09}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s40}{Semana 40}{\go{m9}{Setembro}\quad \go{m10}{Outubro}}
+\iftablet\txt{120}{256}{\bfseries \go{s39}{Anterior}\quad \go{s41}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  27/09}
+\area{0}{61}{111}{29}{Terça  28/09}
+\area{0}{92}{111}{29}{Quarta  29/09}
+\area{0}{123}{111}{29}{Quinta  30/09}
+\area{0}{154}{111}{29}{Sexta  01/10}
+\area{0}{185}{111}{29}{Sábado  02/10}
+\area{0}{216}{111}{29}{Domingo  03/10}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m10}{Outubro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s40}{\color{accent}\bfseries S40}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s40}{\bfseries 1}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s40}{\bfseries 2}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s40}{\bfseries 3}}
+\txt{0}{74}{\go{s41}{\color{accent}\bfseries S41}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s41}{\bfseries 4}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s41}{\bfseries 5}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s41}{\bfseries 6}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s41}{\bfseries 7}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s41}{\bfseries 8}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s41}{\bfseries 9}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s41}{\bfseries 10}}
+\txt{0}{98}{\go{s42}{\color{accent}\bfseries S42}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s42}{\bfseries 11}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s42}{\bfseries 12}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s42}{\bfseries 13}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s42}{\bfseries 14}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s42}{\bfseries 15}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s42}{\bfseries 16}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s42}{\bfseries 17}}
+\txt{0}{122}{\go{s43}{\color{accent}\bfseries S43}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s43}{\bfseries 18}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s43}{\bfseries 19}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s43}{\bfseries 20}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s43}{\bfseries 21}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s43}{\bfseries 22}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s43}{\bfseries 23}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s43}{\bfseries 24}}
+\txt{0}{146}{\go{s44}{\color{accent}\bfseries S44}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s44}{\bfseries 25}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s44}{\bfseries 26}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s44}{\bfseries 27}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s44}{\bfseries 28}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s44}{\bfseries 29}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\txt{133}{139}{\go{s44}{\bfseries 30}}
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\txt{156}{139}{\go{s44}{\bfseries 31}}
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s41}{Semana 41}{\go{m10}{Outubro}}
+\iftablet\txt{120}{256}{\bfseries \go{s40}{Anterior}\quad \go{s42}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  04/10}
+\area{0}{61}{111}{29}{Terça  05/10}
+\area{0}{92}{111}{29}{Quarta  06/10}
+\area{0}{123}{111}{29}{Quinta  07/10}
+\area{0}{154}{111}{29}{Sexta  08/10}
+\area{0}{185}{111}{29}{Sábado  09/10}
+\area{0}{216}{111}{29}{Domingo  10/10}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s42}{Semana 42}{\go{m10}{Outubro}}
+\iftablet\txt{120}{256}{\bfseries \go{s41}{Anterior}\quad \go{s43}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  11/10}
+\area{0}{61}{111}{29}{Terça  12/10}
+\area{0}{92}{111}{29}{Quarta  13/10}
+\area{0}{123}{111}{29}{Quinta  14/10}
+\area{0}{154}{111}{29}{Sexta  15/10}
+\area{0}{185}{111}{29}{Sábado  16/10}
+\area{0}{216}{111}{29}{Domingo  17/10}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s43}{Semana 43}{\go{m10}{Outubro}}
+\iftablet\txt{120}{256}{\bfseries \go{s42}{Anterior}\quad \go{s44}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  18/10}
+\area{0}{61}{111}{29}{Terça  19/10}
+\area{0}{92}{111}{29}{Quarta  20/10}
+\area{0}{123}{111}{29}{Quinta  21/10}
+\area{0}{154}{111}{29}{Sexta  22/10}
+\area{0}{185}{111}{29}{Sábado  23/10}
+\area{0}{216}{111}{29}{Domingo  24/10}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s44}{Semana 44}{\go{m10}{Outubro}}
+\iftablet\txt{120}{256}{\bfseries \go{s43}{Anterior}\quad \go{s45}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  25/10}
+\area{0}{61}{111}{29}{Terça  26/10}
+\area{0}{92}{111}{29}{Quarta  27/10}
+\area{0}{123}{111}{29}{Quinta  28/10}
+\area{0}{154}{111}{29}{Sexta  29/10}
+\area{0}{185}{111}{29}{Sábado  30/10}
+\area{0}{216}{111}{29}{Domingo  31/10}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m11}{Novembro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s45}{\color{accent}\bfseries S45}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\txt{18}{43}{\go{s45}{\bfseries 1}}
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\txt{41}{43}{\go{s45}{\bfseries 2}}
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s45}{\bfseries 3}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s45}{\bfseries 4}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s45}{\bfseries 5}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s45}{\bfseries 6}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s45}{\bfseries 7}}
+\txt{0}{74}{\go{s46}{\color{accent}\bfseries S46}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s46}{\bfseries 8}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s46}{\bfseries 9}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s46}{\bfseries 10}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s46}{\bfseries 11}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s46}{\bfseries 12}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s46}{\bfseries 13}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s46}{\bfseries 14}}
+\txt{0}{98}{\go{s47}{\color{accent}\bfseries S47}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s47}{\bfseries 15}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s47}{\bfseries 16}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s47}{\bfseries 17}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s47}{\bfseries 18}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s47}{\bfseries 19}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s47}{\bfseries 20}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s47}{\bfseries 21}}
+\txt{0}{122}{\go{s48}{\color{accent}\bfseries S48}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s48}{\bfseries 22}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s48}{\bfseries 23}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s48}{\bfseries 24}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s48}{\bfseries 25}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s48}{\bfseries 26}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s48}{\bfseries 27}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s48}{\bfseries 28}}
+\txt{0}{146}{\go{s49}{\color{accent}\bfseries S49}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s49}{\bfseries 29}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s49}{\bfseries 30}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s45}{Semana 45}{\go{m11}{Novembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s44}{Anterior}\quad \go{s46}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  01/11}
+\area{0}{61}{111}{29}{Terça  02/11}
+\area{0}{92}{111}{29}{Quarta  03/11}
+\area{0}{123}{111}{29}{Quinta  04/11}
+\area{0}{154}{111}{29}{Sexta  05/11}
+\area{0}{185}{111}{29}{Sábado  06/11}
+\area{0}{216}{111}{29}{Domingo  07/11}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s46}{Semana 46}{\go{m11}{Novembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s45}{Anterior}\quad \go{s47}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  08/11}
+\area{0}{61}{111}{29}{Terça  09/11}
+\area{0}{92}{111}{29}{Quarta  10/11}
+\area{0}{123}{111}{29}{Quinta  11/11}
+\area{0}{154}{111}{29}{Sexta  12/11}
+\area{0}{185}{111}{29}{Sábado  13/11}
+\area{0}{216}{111}{29}{Domingo  14/11}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s47}{Semana 47}{\go{m11}{Novembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s46}{Anterior}\quad \go{s48}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  15/11}
+\area{0}{61}{111}{29}{Terça  16/11}
+\area{0}{92}{111}{29}{Quarta  17/11}
+\area{0}{123}{111}{29}{Quinta  18/11}
+\area{0}{154}{111}{29}{Sexta  19/11}
+\area{0}{185}{111}{29}{Sábado  20/11}
+\area{0}{216}{111}{29}{Domingo  21/11}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s48}{Semana 48}{\go{m11}{Novembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s47}{Anterior}\quad \go{s49}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  22/11}
+\area{0}{61}{111}{29}{Terça  23/11}
+\area{0}{92}{111}{29}{Quarta  24/11}
+\area{0}{123}{111}{29}{Quinta  25/11}
+\area{0}{154}{111}{29}{Sexta  26/11}
+\area{0}{185}{111}{29}{Sábado  27/11}
+\area{0}{216}{111}{29}{Domingo  28/11}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s49}{Semana 49}{\go{m11}{Novembro}\quad \go{m12}{Dezembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s48}{Anterior}\quad \go{s50}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  29/11}
+\area{0}{61}{111}{29}{Terça  30/11}
+\area{0}{92}{111}{29}{Quarta  01/12}
+\area{0}{123}{111}{29}{Quinta  02/12}
+\area{0}{154}{111}{29}{Sexta  03/12}
+\area{0}{185}{111}{29}{Sábado  04/12}
+\area{0}{216}{111}{29}{Domingo  05/12}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{m12}{Dezembro}{Semana / segunda a domingo}
+\txt{18}{32}{\bfseries Seg}
+\txt{41}{32}{\bfseries Ter}
+\txt{64}{32}{\bfseries Qua}
+\txt{87}{32}{\bfseries Qui}
+\txt{110}{32}{\bfseries Sex}
+\txt{133}{32}{\bfseries Sáb}
+\txt{156}{32}{\bfseries Dom}
+\txt{0}{50}{\go{s49}{\color{accent}\bfseries S49}}
+\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30] (62,38) rectangle ++(23,24);
+\txt{64}{43}{\go{s49}{\bfseries 1}}
+\draw[ink!30] (85,38) rectangle ++(23,24);
+\txt{87}{43}{\go{s49}{\bfseries 2}}
+\draw[ink!30] (108,38) rectangle ++(23,24);
+\txt{110}{43}{\go{s49}{\bfseries 3}}
+\draw[ink!30] (131,38) rectangle ++(23,24);
+\txt{133}{43}{\go{s49}{\bfseries 4}}
+\draw[ink!30] (154,38) rectangle ++(23,24);
+\txt{156}{43}{\go{s49}{\bfseries 5}}
+\txt{0}{74}{\go{s50}{\color{accent}\bfseries S50}}
+\draw[ink!30] (16,62) rectangle ++(23,24);
+\txt{18}{67}{\go{s50}{\bfseries 6}}
+\draw[ink!30] (39,62) rectangle ++(23,24);
+\txt{41}{67}{\go{s50}{\bfseries 7}}
+\draw[ink!30] (62,62) rectangle ++(23,24);
+\txt{64}{67}{\go{s50}{\bfseries 8}}
+\draw[ink!30] (85,62) rectangle ++(23,24);
+\txt{87}{67}{\go{s50}{\bfseries 9}}
+\draw[ink!30] (108,62) rectangle ++(23,24);
+\txt{110}{67}{\go{s50}{\bfseries 10}}
+\draw[ink!30] (131,62) rectangle ++(23,24);
+\txt{133}{67}{\go{s50}{\bfseries 11}}
+\draw[ink!30] (154,62) rectangle ++(23,24);
+\txt{156}{67}{\go{s50}{\bfseries 12}}
+\txt{0}{98}{\go{s51}{\color{accent}\bfseries S51}}
+\draw[ink!30] (16,86) rectangle ++(23,24);
+\txt{18}{91}{\go{s51}{\bfseries 13}}
+\draw[ink!30] (39,86) rectangle ++(23,24);
+\txt{41}{91}{\go{s51}{\bfseries 14}}
+\draw[ink!30] (62,86) rectangle ++(23,24);
+\txt{64}{91}{\go{s51}{\bfseries 15}}
+\draw[ink!30] (85,86) rectangle ++(23,24);
+\txt{87}{91}{\go{s51}{\bfseries 16}}
+\draw[ink!30] (108,86) rectangle ++(23,24);
+\txt{110}{91}{\go{s51}{\bfseries 17}}
+\draw[ink!30] (131,86) rectangle ++(23,24);
+\txt{133}{91}{\go{s51}{\bfseries 18}}
+\draw[ink!30] (154,86) rectangle ++(23,24);
+\txt{156}{91}{\go{s51}{\bfseries 19}}
+\txt{0}{122}{\go{s52}{\color{accent}\bfseries S52}}
+\draw[ink!30] (16,110) rectangle ++(23,24);
+\txt{18}{115}{\go{s52}{\bfseries 20}}
+\draw[ink!30] (39,110) rectangle ++(23,24);
+\txt{41}{115}{\go{s52}{\bfseries 21}}
+\draw[ink!30] (62,110) rectangle ++(23,24);
+\txt{64}{115}{\go{s52}{\bfseries 22}}
+\draw[ink!30] (85,110) rectangle ++(23,24);
+\txt{87}{115}{\go{s52}{\bfseries 23}}
+\draw[ink!30] (108,110) rectangle ++(23,24);
+\txt{110}{115}{\go{s52}{\bfseries 24}}
+\draw[ink!30] (131,110) rectangle ++(23,24);
+\txt{133}{115}{\go{s52}{\bfseries 25}}
+\draw[ink!30] (154,110) rectangle ++(23,24);
+\txt{156}{115}{\go{s52}{\bfseries 26}}
+\txt{0}{146}{\go{s53}{\color{accent}\bfseries S53}}
+\draw[ink!30] (16,134) rectangle ++(23,24);
+\txt{18}{139}{\go{s53}{\bfseries 27}}
+\draw[ink!30] (39,134) rectangle ++(23,24);
+\txt{41}{139}{\go{s53}{\bfseries 28}}
+\draw[ink!30] (62,134) rectangle ++(23,24);
+\txt{64}{139}{\go{s53}{\bfseries 29}}
+\draw[ink!30] (85,134) rectangle ++(23,24);
+\txt{87}{139}{\go{s53}{\bfseries 30}}
+\draw[ink!30] (108,134) rectangle ++(23,24);
+\txt{110}{139}{\go{s53}{\bfseries 31}}
+\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30] (154,134) rectangle ++(23,24);
+\area{0}{188}{86}{57}{Provas e entregas}\area{90}{188}{87}{57}{Assuntos para revisar}\end{folha}
+\begin{folha}{s50}{Semana 50}{\go{m12}{Dezembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s49}{Anterior}\quad \go{s51}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  06/12}
+\area{0}{61}{111}{29}{Terça  07/12}
+\area{0}{92}{111}{29}{Quarta  08/12}
+\area{0}{123}{111}{29}{Quinta  09/12}
+\area{0}{154}{111}{29}{Sexta  10/12}
+\area{0}{185}{111}{29}{Sábado  11/12}
+\area{0}{216}{111}{29}{Domingo  12/12}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s51}{Semana 51}{\go{m12}{Dezembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s50}{Anterior}\quad \go{s52}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  13/12}
+\area{0}{61}{111}{29}{Terça  14/12}
+\area{0}{92}{111}{29}{Quarta  15/12}
+\area{0}{123}{111}{29}{Quinta  16/12}
+\area{0}{154}{111}{29}{Sexta  17/12}
+\area{0}{185}{111}{29}{Sábado  18/12}
+\area{0}{216}{111}{29}{Domingo  19/12}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s52}{Semana 52}{\go{m12}{Dezembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s51}{Anterior}\quad \go{s53}{Próxima}}\fi
+\area{0}{30}{111}{29}{Segunda  20/12}
+\area{0}{61}{111}{29}{Terça  21/12}
+\area{0}{92}{111}{29}{Quarta  22/12}
+\area{0}{123}{111}{29}{Quinta  23/12}
+\area{0}{154}{111}{29}{Sexta  24/12}
+\area{0}{185}{111}{29}{Sábado  25/12}
+\area{0}{216}{111}{29}{Domingo  26/12}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{s53}{Semana 53}{\go{m12}{Dezembro}}
+\iftablet\txt{120}{256}{\bfseries \go{s52}{Anterior}}\fi
+\area{0}{30}{111}{29}{Segunda  27/12}
+\area{0}{61}{111}{29}{Terça  28/12}
+\area{0}{92}{111}{29}{Quarta  29/12}
+\area{0}{123}{111}{29}{Quinta  30/12}
+\area{0}{154}{111}{29}{Sexta  31/12}
+\area{0}{185}{111}{29}{Notas}
+\area{0}{216}{111}{29}{Notas}
+\area{115}{30}{62}{51}{Prioridades}
+\area{115}{84}{62}{51}{Exercícios e dúvidas}
+\area{115}{138}{62}{51}{Revisões sem consulta}
+\area{115}{192}{62}{51}{O que já sei explicar}
+\end{folha}
+\begin{folha}{n1}{Anotações}{\go{n1}{1}\quad\go{n2}{2}\quad\go{n3}{3}\quad\go{n4}{4}}
+\area{0}{33}{177}{211}{Tema e data}
+\end{folha}
+\begin{folha}{n2}{Anotações}{\go{n1}{1}\quad\go{n2}{2}\quad\go{n3}{3}\quad\go{n4}{4}}
+\area{0}{33}{177}{211}{Tema e data}
+\end{folha}
+\begin{folha}{n3}{Anotações}{\go{n1}{1}\quad\go{n2}{2}\quad\go{n3}{3}\quad\go{n4}{4}}
+\area{0}{33}{177}{211}{Tema e data}
+\end{folha}
+\begin{folha}{n4}{Anotações}{\go{n1}{1}\quad\go{n2}{2}\quad\go{n3}{3}\quad\go{n4}{4}}
+\area{0}{33}{177}{211}{Tema e data}
+\end{folha}
+\end{document}

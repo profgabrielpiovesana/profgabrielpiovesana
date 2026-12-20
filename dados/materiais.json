@@ -1287,6 +1287,41 @@
           ]
         }
       ]
+    },
+    {
+      "id": "planners",
+      "nome": "Planners",
+      "niveis": [
+        {
+          "id": "planners-2027",
+          "nome": "2027",
+          "unidades": [
+            {
+              "id": "organizacao",
+              "nome": "Organização e estudos",
+              "materiais": [
+                {
+                  "titulo": "Planners 2027 • Acadêmico e docente",
+                  "arquivo": "planners/index.html",
+                  "tags": [
+                    "planner",
+                    "professor",
+                    "agenda",
+                    "calendário",
+                    "pdf",
+                    "latex",
+                    "código-fonte",
+                    "tablet",
+                    "impressão",
+                    "estudante",
+                    "planejamento"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
