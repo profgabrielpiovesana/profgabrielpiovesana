@@ -13,36 +13,47 @@
 \pagestyle{empty}
 \definecolor{ink}{HTML}{142446}
 \definecolor{accent}{HTML}{126351}
+% Para o PDF escuro, use \escurotrue junto com \tablettrue.
+\newif\ifescuro
+\escurofalse
+\colorlet{paper}{white}
+\colorlet{banner}{accent}
+\iftablet\ifescuro
+  \definecolor{paper}{HTML}{111827}
+  \definecolor{ink}{HTML}{F1F5F9}
+  \definecolor{accent}{HTML}{79E4C4}
+  \pagecolor{paper}
+\fi\fi
 \color{ink}
 \newcommand\go[2]{\iftablet\hyperlink{#1}{#2}\else#2\fi}
 \newcommand\txt[3]{\node[anchor=west,inner sep=0pt] at (#1,#2) {#3};}
-\newcommand\area[5]{\draw[ink!40,rounded corners=2mm] (#1,#2) rectangle ++(#3,#4);
+\newcommand\area[5]{\draw[ink!40!paper,rounded corners=2mm] (#1,#2) rectangle ++(#3,#4);
 \txt{#1+3}{#2+6}{\bfseries\color{accent}#5}
 \pgfmathtruncatemacro{\countlines}{(#4-6)/8}
-\foreach \i in {1,...,\countlines}{\draw[ink!19] (#1+3,#2+6+8*\i)--++(#3-6,0);}}
+\foreach \i in {1,...,\countlines}{\draw[ink!19!paper] (#1+3,#2+6+8*\i)--++(#3-6,0);}}
 \newenvironment{folha}[3]{\noindent\hypertarget{#1}{}\begin{tikzpicture}[overlay,x=1mm,y=-1mm]
 \txt{0}{2}{\small\bfseries\color{accent} PLANNER 2027\quad /\quad DOCENTE}
 \iftablet
 \foreach \mes [count=\k] in {Jan,Fev,Mar,Abr,Mai,Jun,Jul,Ago,Set,Out,Nov,Dez}{
-\node[rounded corners=1mm,fill=accent!12,text=accent,font=\bfseries] at (186,20*\k-3) {\hyperlink{m\k}{\rule[-4mm]{0pt}{11mm}\mes}};}
+\node[rounded corners=1mm,fill=accent!12!paper,text=accent,font=\bfseries] at (186,20*\k-3) {\hyperlink{m\k}{\rule[-4mm]{0pt}{11mm}\mes}};}
 \txt{75}{2}{\go{guia}{Guia}\quad\go{habitos}{Hábitos}\quad\go{n1}{Notas}}
 \fi
 \txt{137}{2}{\go{ano}{\bfseries Ano}\quad\go{metas}{\bfseries Metas}}
 \txt{0}{15}{\Huge\bfseries #2}
 \node[anchor=east] at (178,16){\color{accent}#3};
 \draw[accent,thick](0,24)--(177,24);
-\draw[ink!40](0,250)--(177,250);
+\draw[ink!40!paper](0,250)--(177,250);
 \txt{0}{256}{\small @bruxodolatex\quad /\quad @prof.gabrielpiovesana}
 \node[anchor=east] at (177,256){\small\thepage};
 }{\end{tikzpicture}\null\clearpage}
 \newcommand{\qrsite}[3]{
-\node at (#1,226){\qrcode[height=25mm,nolink]{#2}};
+\node[fill=white,inner sep=3mm] at (#1,226){\color{black}\qrcode[height=25mm,nolink]{#2}};
 \node at (#1,244){{\small\href{#2}{#3}}};}
 \begin{document}
 % Capa e guia de uso
 \begin{folha}{guia}{Planner Docente}{}
-\fill[accent,rounded corners=4mm] (0,32) rectangle (177,108);
-\foreach \r in {8,14,...,34}{\draw[white!55!accent,thick] (137,70) circle (\r mm);}
+\fill[banner,rounded corners=4mm] (0,32) rectangle (177,108);
+\foreach \r in {8,14,...,34}{\draw[white!55!banner,thick] (137,70) circle (\r mm);}
 \txt{8}{62}{\color{white}\fontsize{66}{70}\selectfont\bfseries 2027}
 \txt{10}{89}{\color{white}\Large Aulas, turmas e avaliações}
 \txt{0}{125}{\Large\bfseries Como usar}
@@ -73,9 +84,9 @@
 \pgfmathtruncatemacro{\days}{\k==2 ? 28 : (\k==4 || \k==6 || \k==9 || \k==11 ? 30 : 31)}
 \begin{scope}[shift={(0,17*\k+26)}]
 \txt{0}{0}{\bfseries\color{accent}\mes}
-\draw[ink!40](16,2)--(135,2);
+\draw[ink!40!paper](16,2)--(135,2);
 \txt{141}{0}{Total\quad\rule{9mm}{.3pt} / \days}
-\foreach \d in {1,...,\days}{\node[draw=ink!35,minimum width=5.6mm,minimum height=6mm,font=\scriptsize,text=ink!75] at (5.6*\d-2.8,8){\d};}
+\foreach \d in {1,...,\days}{\node[draw=ink!35!paper,minimum width=5.6mm,minimum height=6mm,font=\scriptsize,text=ink!75!paper] at (5.6*\d-2.8,8){\d};}
 \end{scope}}
 \end{folha}
 \begin{folha}{ano}{Meu ano de 2027}{\iftablet Selecione um mês\fi}
@@ -559,75 +570,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s1}{\color{accent}\bfseries S01}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s1}{\bfseries 1}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s1}{\bfseries 2}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s1}{\bfseries 3}}
 \txt{0}{74}{\go{s2}{\color{accent}\bfseries S02}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s2}{\bfseries 4}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s2}{\bfseries 5}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s2}{\bfseries 6}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s2}{\bfseries 7}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s2}{\bfseries 8}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s2}{\bfseries 9}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s2}{\bfseries 10}}
 \txt{0}{98}{\go{s3}{\color{accent}\bfseries S03}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s3}{\bfseries 11}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s3}{\bfseries 12}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s3}{\bfseries 13}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s3}{\bfseries 14}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s3}{\bfseries 15}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s3}{\bfseries 16}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s3}{\bfseries 17}}
 \txt{0}{122}{\go{s4}{\color{accent}\bfseries S04}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s4}{\bfseries 18}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s4}{\bfseries 19}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s4}{\bfseries 20}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s4}{\bfseries 21}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s4}{\bfseries 22}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s4}{\bfseries 23}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s4}{\bfseries 24}}
 \txt{0}{146}{\go{s5}{\color{accent}\bfseries S05}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s5}{\bfseries 25}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s5}{\bfseries 26}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s5}{\bfseries 27}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s5}{\bfseries 28}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s5}{\bfseries 29}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
 \txt{133}{139}{\go{s5}{\bfseries 30}}
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \txt{156}{139}{\go{s5}{\bfseries 31}}
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s1}{Semana 01}{\go{m1}{Janeiro}}
@@ -709,64 +720,64 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s6}{\color{accent}\bfseries S06}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
 \txt{18}{43}{\go{s6}{\bfseries 1}}
-\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
 \txt{41}{43}{\go{s6}{\bfseries 2}}
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s6}{\bfseries 3}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s6}{\bfseries 4}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s6}{\bfseries 5}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s6}{\bfseries 6}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s6}{\bfseries 7}}
 \txt{0}{74}{\go{s7}{\color{accent}\bfseries S07}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s7}{\bfseries 8}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s7}{\bfseries 9}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s7}{\bfseries 10}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s7}{\bfseries 11}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s7}{\bfseries 12}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s7}{\bfseries 13}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s7}{\bfseries 14}}
 \txt{0}{98}{\go{s8}{\color{accent}\bfseries S08}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s8}{\bfseries 15}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s8}{\bfseries 16}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s8}{\bfseries 17}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s8}{\bfseries 18}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s8}{\bfseries 19}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s8}{\bfseries 20}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s8}{\bfseries 21}}
 \txt{0}{122}{\go{s9}{\color{accent}\bfseries S09}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s9}{\bfseries 22}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s9}{\bfseries 23}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s9}{\bfseries 24}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s9}{\bfseries 25}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s9}{\bfseries 26}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s9}{\bfseries 27}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s9}{\bfseries 28}}
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s6}{Semana 06}{\go{m2}{Fevereiro}}
@@ -834,76 +845,76 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s10}{\color{accent}\bfseries S10}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
 \txt{18}{43}{\go{s10}{\bfseries 1}}
-\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
 \txt{41}{43}{\go{s10}{\bfseries 2}}
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s10}{\bfseries 3}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s10}{\bfseries 4}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s10}{\bfseries 5}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s10}{\bfseries 6}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s10}{\bfseries 7}}
 \txt{0}{74}{\go{s11}{\color{accent}\bfseries S11}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s11}{\bfseries 8}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s11}{\bfseries 9}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s11}{\bfseries 10}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s11}{\bfseries 11}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s11}{\bfseries 12}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s11}{\bfseries 13}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s11}{\bfseries 14}}
 \txt{0}{98}{\go{s12}{\color{accent}\bfseries S12}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s12}{\bfseries 15}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s12}{\bfseries 16}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s12}{\bfseries 17}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s12}{\bfseries 18}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s12}{\bfseries 19}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s12}{\bfseries 20}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s12}{\bfseries 21}}
 \txt{0}{122}{\go{s13}{\color{accent}\bfseries S13}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s13}{\bfseries 22}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s13}{\bfseries 23}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s13}{\bfseries 24}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s13}{\bfseries 25}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s13}{\bfseries 26}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s13}{\bfseries 27}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s13}{\bfseries 28}}
 \txt{0}{146}{\go{s14}{\color{accent}\bfseries S14}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s14}{\bfseries 29}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s14}{\bfseries 30}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s14}{\bfseries 31}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
-\draw[ink!30] (108,134) rectangle ++(23,24);
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s10}{Semana 10}{\go{m3}{Março}}
 \iftablet\txt{120}{256}{\bfseries \go{s9}{Anterior}\quad \go{s11}{Próxima}}\fi
@@ -984,75 +995,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s14}{\color{accent}\bfseries S14}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s14}{\bfseries 1}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s14}{\bfseries 2}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s14}{\bfseries 3}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s14}{\bfseries 4}}
 \txt{0}{74}{\go{s15}{\color{accent}\bfseries S15}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s15}{\bfseries 5}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s15}{\bfseries 6}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s15}{\bfseries 7}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s15}{\bfseries 8}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s15}{\bfseries 9}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s15}{\bfseries 10}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s15}{\bfseries 11}}
 \txt{0}{98}{\go{s16}{\color{accent}\bfseries S16}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s16}{\bfseries 12}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s16}{\bfseries 13}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s16}{\bfseries 14}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s16}{\bfseries 15}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s16}{\bfseries 16}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s16}{\bfseries 17}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s16}{\bfseries 18}}
 \txt{0}{122}{\go{s17}{\color{accent}\bfseries S17}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s17}{\bfseries 19}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s17}{\bfseries 20}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s17}{\bfseries 21}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s17}{\bfseries 22}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s17}{\bfseries 23}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s17}{\bfseries 24}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s17}{\bfseries 25}}
 \txt{0}{146}{\go{s18}{\color{accent}\bfseries S18}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s18}{\bfseries 26}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s18}{\bfseries 27}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s18}{\bfseries 28}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s18}{\bfseries 29}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s18}{\bfseries 30}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s15}{Semana 15}{\go{m4}{Abril}}
 \iftablet\txt{120}{256}{\bfseries \go{s14}{Anterior}\quad \go{s16}{Próxima}}\fi
@@ -1119,84 +1130,84 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s18}{\color{accent}\bfseries S18}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
-\draw[ink!30] (108,38) rectangle ++(23,24);
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s18}{\bfseries 1}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s18}{\bfseries 2}}
 \txt{0}{74}{\go{s19}{\color{accent}\bfseries S19}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s19}{\bfseries 3}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s19}{\bfseries 4}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s19}{\bfseries 5}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s19}{\bfseries 6}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s19}{\bfseries 7}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s19}{\bfseries 8}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s19}{\bfseries 9}}
 \txt{0}{98}{\go{s20}{\color{accent}\bfseries S20}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s20}{\bfseries 10}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s20}{\bfseries 11}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s20}{\bfseries 12}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s20}{\bfseries 13}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s20}{\bfseries 14}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s20}{\bfseries 15}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s20}{\bfseries 16}}
 \txt{0}{122}{\go{s21}{\color{accent}\bfseries S21}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s21}{\bfseries 17}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s21}{\bfseries 18}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s21}{\bfseries 19}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s21}{\bfseries 20}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s21}{\bfseries 21}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s21}{\bfseries 22}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s21}{\bfseries 23}}
 \txt{0}{146}{\go{s22}{\color{accent}\bfseries S22}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s22}{\bfseries 24}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s22}{\bfseries 25}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s22}{\bfseries 26}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s22}{\bfseries 27}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s22}{\bfseries 28}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
 \txt{133}{139}{\go{s22}{\bfseries 29}}
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \txt{156}{139}{\go{s22}{\bfseries 30}}
 \txt{0}{170}{\go{s23}{\color{accent}\bfseries S23}}
-\draw[ink!30] (16,158) rectangle ++(23,24);
+\draw[ink!30!paper] (16,158) rectangle ++(23,24);
 \txt{18}{163}{\go{s23}{\bfseries 31}}
-\draw[ink!30] (39,158) rectangle ++(23,24);
-\draw[ink!30] (62,158) rectangle ++(23,24);
-\draw[ink!30] (85,158) rectangle ++(23,24);
-\draw[ink!30] (108,158) rectangle ++(23,24);
-\draw[ink!30] (131,158) rectangle ++(23,24);
-\draw[ink!30] (154,158) rectangle ++(23,24);
+\draw[ink!30!paper] (39,158) rectangle ++(23,24);
+\draw[ink!30!paper] (62,158) rectangle ++(23,24);
+\draw[ink!30!paper] (85,158) rectangle ++(23,24);
+\draw[ink!30!paper] (108,158) rectangle ++(23,24);
+\draw[ink!30!paper] (131,158) rectangle ++(23,24);
+\draw[ink!30!paper] (154,158) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s19}{Semana 19}{\go{m5}{Maio}}
 \iftablet\txt{120}{256}{\bfseries \go{s18}{Anterior}\quad \go{s20}{Próxima}}\fi
@@ -1277,75 +1288,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s23}{\color{accent}\bfseries S23}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
 \txt{41}{43}{\go{s23}{\bfseries 1}}
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s23}{\bfseries 2}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s23}{\bfseries 3}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s23}{\bfseries 4}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s23}{\bfseries 5}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s23}{\bfseries 6}}
 \txt{0}{74}{\go{s24}{\color{accent}\bfseries S24}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s24}{\bfseries 7}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s24}{\bfseries 8}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s24}{\bfseries 9}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s24}{\bfseries 10}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s24}{\bfseries 11}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s24}{\bfseries 12}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s24}{\bfseries 13}}
 \txt{0}{98}{\go{s25}{\color{accent}\bfseries S25}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s25}{\bfseries 14}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s25}{\bfseries 15}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s25}{\bfseries 16}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s25}{\bfseries 17}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s25}{\bfseries 18}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s25}{\bfseries 19}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s25}{\bfseries 20}}
 \txt{0}{122}{\go{s26}{\color{accent}\bfseries S26}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s26}{\bfseries 21}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s26}{\bfseries 22}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s26}{\bfseries 23}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s26}{\bfseries 24}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s26}{\bfseries 25}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s26}{\bfseries 26}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s26}{\bfseries 27}}
 \txt{0}{146}{\go{s27}{\color{accent}\bfseries S27}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s27}{\bfseries 28}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s27}{\bfseries 29}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s27}{\bfseries 30}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
-\draw[ink!30] (108,134) rectangle ++(23,24);
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s24}{Semana 24}{\go{m6}{Junho}}
 \iftablet\txt{120}{256}{\bfseries \go{s23}{Anterior}\quad \go{s25}{Próxima}}\fi
@@ -1412,76 +1423,76 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s27}{\color{accent}\bfseries S27}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s27}{\bfseries 1}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s27}{\bfseries 2}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s27}{\bfseries 3}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s27}{\bfseries 4}}
 \txt{0}{74}{\go{s28}{\color{accent}\bfseries S28}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s28}{\bfseries 5}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s28}{\bfseries 6}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s28}{\bfseries 7}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s28}{\bfseries 8}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s28}{\bfseries 9}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s28}{\bfseries 10}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s28}{\bfseries 11}}
 \txt{0}{98}{\go{s29}{\color{accent}\bfseries S29}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s29}{\bfseries 12}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s29}{\bfseries 13}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s29}{\bfseries 14}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s29}{\bfseries 15}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s29}{\bfseries 16}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s29}{\bfseries 17}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s29}{\bfseries 18}}
 \txt{0}{122}{\go{s30}{\color{accent}\bfseries S30}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s30}{\bfseries 19}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s30}{\bfseries 20}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s30}{\bfseries 21}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s30}{\bfseries 22}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s30}{\bfseries 23}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s30}{\bfseries 24}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s30}{\bfseries 25}}
 \txt{0}{146}{\go{s31}{\color{accent}\bfseries S31}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s31}{\bfseries 26}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s31}{\bfseries 27}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s31}{\bfseries 28}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s31}{\bfseries 29}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s31}{\bfseries 30}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
 \txt{133}{139}{\go{s31}{\bfseries 31}}
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s28}{Semana 28}{\go{m7}{Julho}}
 \iftablet\txt{120}{256}{\bfseries \go{s27}{Anterior}\quad \go{s29}{Próxima}}\fi
@@ -1548,84 +1559,84 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s31}{\color{accent}\bfseries S31}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
-\draw[ink!30] (108,38) rectangle ++(23,24);
-\draw[ink!30] (131,38) rectangle ++(23,24);
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s31}{\bfseries 1}}
 \txt{0}{74}{\go{s32}{\color{accent}\bfseries S32}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s32}{\bfseries 2}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s32}{\bfseries 3}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s32}{\bfseries 4}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s32}{\bfseries 5}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s32}{\bfseries 6}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s32}{\bfseries 7}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s32}{\bfseries 8}}
 \txt{0}{98}{\go{s33}{\color{accent}\bfseries S33}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s33}{\bfseries 9}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s33}{\bfseries 10}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s33}{\bfseries 11}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s33}{\bfseries 12}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s33}{\bfseries 13}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s33}{\bfseries 14}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s33}{\bfseries 15}}
 \txt{0}{122}{\go{s34}{\color{accent}\bfseries S34}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s34}{\bfseries 16}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s34}{\bfseries 17}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s34}{\bfseries 18}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s34}{\bfseries 19}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s34}{\bfseries 20}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s34}{\bfseries 21}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s34}{\bfseries 22}}
 \txt{0}{146}{\go{s35}{\color{accent}\bfseries S35}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s35}{\bfseries 23}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s35}{\bfseries 24}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s35}{\bfseries 25}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s35}{\bfseries 26}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s35}{\bfseries 27}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
 \txt{133}{139}{\go{s35}{\bfseries 28}}
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \txt{156}{139}{\go{s35}{\bfseries 29}}
 \txt{0}{170}{\go{s36}{\color{accent}\bfseries S36}}
-\draw[ink!30] (16,158) rectangle ++(23,24);
+\draw[ink!30!paper] (16,158) rectangle ++(23,24);
 \txt{18}{163}{\go{s36}{\bfseries 30}}
-\draw[ink!30] (39,158) rectangle ++(23,24);
+\draw[ink!30!paper] (39,158) rectangle ++(23,24);
 \txt{41}{163}{\go{s36}{\bfseries 31}}
-\draw[ink!30] (62,158) rectangle ++(23,24);
-\draw[ink!30] (85,158) rectangle ++(23,24);
-\draw[ink!30] (108,158) rectangle ++(23,24);
-\draw[ink!30] (131,158) rectangle ++(23,24);
-\draw[ink!30] (154,158) rectangle ++(23,24);
+\draw[ink!30!paper] (62,158) rectangle ++(23,24);
+\draw[ink!30!paper] (85,158) rectangle ++(23,24);
+\draw[ink!30!paper] (108,158) rectangle ++(23,24);
+\draw[ink!30!paper] (131,158) rectangle ++(23,24);
+\draw[ink!30!paper] (154,158) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s32}{Semana 32}{\go{m8}{Agosto}}
 \iftablet\txt{120}{256}{\bfseries \go{s31}{Anterior}\quad \go{s33}{Próxima}}\fi
@@ -1706,75 +1717,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s36}{\color{accent}\bfseries S36}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s36}{\bfseries 1}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s36}{\bfseries 2}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s36}{\bfseries 3}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s36}{\bfseries 4}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s36}{\bfseries 5}}
 \txt{0}{74}{\go{s37}{\color{accent}\bfseries S37}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s37}{\bfseries 6}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s37}{\bfseries 7}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s37}{\bfseries 8}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s37}{\bfseries 9}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s37}{\bfseries 10}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s37}{\bfseries 11}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s37}{\bfseries 12}}
 \txt{0}{98}{\go{s38}{\color{accent}\bfseries S38}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s38}{\bfseries 13}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s38}{\bfseries 14}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s38}{\bfseries 15}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s38}{\bfseries 16}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s38}{\bfseries 17}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s38}{\bfseries 18}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s38}{\bfseries 19}}
 \txt{0}{122}{\go{s39}{\color{accent}\bfseries S39}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s39}{\bfseries 20}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s39}{\bfseries 21}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s39}{\bfseries 22}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s39}{\bfseries 23}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s39}{\bfseries 24}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s39}{\bfseries 25}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s39}{\bfseries 26}}
 \txt{0}{146}{\go{s40}{\color{accent}\bfseries S40}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s40}{\bfseries 27}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s40}{\bfseries 28}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s40}{\bfseries 29}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s40}{\bfseries 30}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s37}{Semana 37}{\go{m9}{Setembro}}
 \iftablet\txt{120}{256}{\bfseries \go{s36}{Anterior}\quad \go{s38}{Próxima}}\fi
@@ -1841,75 +1852,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s40}{\color{accent}\bfseries S40}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
-\draw[ink!30] (85,38) rectangle ++(23,24);
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s40}{\bfseries 1}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s40}{\bfseries 2}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s40}{\bfseries 3}}
 \txt{0}{74}{\go{s41}{\color{accent}\bfseries S41}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s41}{\bfseries 4}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s41}{\bfseries 5}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s41}{\bfseries 6}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s41}{\bfseries 7}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s41}{\bfseries 8}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s41}{\bfseries 9}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s41}{\bfseries 10}}
 \txt{0}{98}{\go{s42}{\color{accent}\bfseries S42}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s42}{\bfseries 11}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s42}{\bfseries 12}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s42}{\bfseries 13}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s42}{\bfseries 14}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s42}{\bfseries 15}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s42}{\bfseries 16}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s42}{\bfseries 17}}
 \txt{0}{122}{\go{s43}{\color{accent}\bfseries S43}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s43}{\bfseries 18}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s43}{\bfseries 19}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s43}{\bfseries 20}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s43}{\bfseries 21}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s43}{\bfseries 22}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s43}{\bfseries 23}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s43}{\bfseries 24}}
 \txt{0}{146}{\go{s44}{\color{accent}\bfseries S44}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s44}{\bfseries 25}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s44}{\bfseries 26}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s44}{\bfseries 27}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s44}{\bfseries 28}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s44}{\bfseries 29}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
 \txt{133}{139}{\go{s44}{\bfseries 30}}
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \txt{156}{139}{\go{s44}{\bfseries 31}}
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s41}{Semana 41}{\go{m10}{Outubro}}
@@ -1977,75 +1988,75 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s45}{\color{accent}\bfseries S45}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
 \txt{18}{43}{\go{s45}{\bfseries 1}}
-\draw[ink!30] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
 \txt{41}{43}{\go{s45}{\bfseries 2}}
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s45}{\bfseries 3}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s45}{\bfseries 4}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s45}{\bfseries 5}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s45}{\bfseries 6}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s45}{\bfseries 7}}
 \txt{0}{74}{\go{s46}{\color{accent}\bfseries S46}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s46}{\bfseries 8}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s46}{\bfseries 9}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s46}{\bfseries 10}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s46}{\bfseries 11}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s46}{\bfseries 12}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s46}{\bfseries 13}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s46}{\bfseries 14}}
 \txt{0}{98}{\go{s47}{\color{accent}\bfseries S47}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s47}{\bfseries 15}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s47}{\bfseries 16}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s47}{\bfseries 17}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s47}{\bfseries 18}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s47}{\bfseries 19}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s47}{\bfseries 20}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s47}{\bfseries 21}}
 \txt{0}{122}{\go{s48}{\color{accent}\bfseries S48}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s48}{\bfseries 22}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s48}{\bfseries 23}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s48}{\bfseries 24}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s48}{\bfseries 25}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s48}{\bfseries 26}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s48}{\bfseries 27}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s48}{\bfseries 28}}
 \txt{0}{146}{\go{s49}{\color{accent}\bfseries S49}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s49}{\bfseries 29}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s49}{\bfseries 30}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
-\draw[ink!30] (85,134) rectangle ++(23,24);
-\draw[ink!30] (108,134) rectangle ++(23,24);
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s45}{Semana 45}{\go{m11}{Novembro}}
 \iftablet\txt{120}{256}{\bfseries \go{s44}{Anterior}\quad \go{s46}{Próxima}}\fi
@@ -2126,76 +2137,76 @@
 \txt{133}{32}{\bfseries Sáb}
 \txt{156}{32}{\bfseries Dom}
 \txt{0}{50}{\go{s49}{\color{accent}\bfseries S49}}
-\draw[ink!30] (16,38) rectangle ++(23,24);
-\draw[ink!30] (39,38) rectangle ++(23,24);
-\draw[ink!30] (62,38) rectangle ++(23,24);
+\draw[ink!30!paper] (16,38) rectangle ++(23,24);
+\draw[ink!30!paper] (39,38) rectangle ++(23,24);
+\draw[ink!30!paper] (62,38) rectangle ++(23,24);
 \txt{64}{43}{\go{s49}{\bfseries 1}}
-\draw[ink!30] (85,38) rectangle ++(23,24);
+\draw[ink!30!paper] (85,38) rectangle ++(23,24);
 \txt{87}{43}{\go{s49}{\bfseries 2}}
-\draw[ink!30] (108,38) rectangle ++(23,24);
+\draw[ink!30!paper] (108,38) rectangle ++(23,24);
 \txt{110}{43}{\go{s49}{\bfseries 3}}
-\draw[ink!30] (131,38) rectangle ++(23,24);
+\draw[ink!30!paper] (131,38) rectangle ++(23,24);
 \txt{133}{43}{\go{s49}{\bfseries 4}}
-\draw[ink!30] (154,38) rectangle ++(23,24);
+\draw[ink!30!paper] (154,38) rectangle ++(23,24);
 \txt{156}{43}{\go{s49}{\bfseries 5}}
 \txt{0}{74}{\go{s50}{\color{accent}\bfseries S50}}
-\draw[ink!30] (16,62) rectangle ++(23,24);
+\draw[ink!30!paper] (16,62) rectangle ++(23,24);
 \txt{18}{67}{\go{s50}{\bfseries 6}}
-\draw[ink!30] (39,62) rectangle ++(23,24);
+\draw[ink!30!paper] (39,62) rectangle ++(23,24);
 \txt{41}{67}{\go{s50}{\bfseries 7}}
-\draw[ink!30] (62,62) rectangle ++(23,24);
+\draw[ink!30!paper] (62,62) rectangle ++(23,24);
 \txt{64}{67}{\go{s50}{\bfseries 8}}
-\draw[ink!30] (85,62) rectangle ++(23,24);
+\draw[ink!30!paper] (85,62) rectangle ++(23,24);
 \txt{87}{67}{\go{s50}{\bfseries 9}}
-\draw[ink!30] (108,62) rectangle ++(23,24);
+\draw[ink!30!paper] (108,62) rectangle ++(23,24);
 \txt{110}{67}{\go{s50}{\bfseries 10}}
-\draw[ink!30] (131,62) rectangle ++(23,24);
+\draw[ink!30!paper] (131,62) rectangle ++(23,24);
 \txt{133}{67}{\go{s50}{\bfseries 11}}
-\draw[ink!30] (154,62) rectangle ++(23,24);
+\draw[ink!30!paper] (154,62) rectangle ++(23,24);
 \txt{156}{67}{\go{s50}{\bfseries 12}}
 \txt{0}{98}{\go{s51}{\color{accent}\bfseries S51}}
-\draw[ink!30] (16,86) rectangle ++(23,24);
+\draw[ink!30!paper] (16,86) rectangle ++(23,24);
 \txt{18}{91}{\go{s51}{\bfseries 13}}
-\draw[ink!30] (39,86) rectangle ++(23,24);
+\draw[ink!30!paper] (39,86) rectangle ++(23,24);
 \txt{41}{91}{\go{s51}{\bfseries 14}}
-\draw[ink!30] (62,86) rectangle ++(23,24);
+\draw[ink!30!paper] (62,86) rectangle ++(23,24);
 \txt{64}{91}{\go{s51}{\bfseries 15}}
-\draw[ink!30] (85,86) rectangle ++(23,24);
+\draw[ink!30!paper] (85,86) rectangle ++(23,24);
 \txt{87}{91}{\go{s51}{\bfseries 16}}
-\draw[ink!30] (108,86) rectangle ++(23,24);
+\draw[ink!30!paper] (108,86) rectangle ++(23,24);
 \txt{110}{91}{\go{s51}{\bfseries 17}}
-\draw[ink!30] (131,86) rectangle ++(23,24);
+\draw[ink!30!paper] (131,86) rectangle ++(23,24);
 \txt{133}{91}{\go{s51}{\bfseries 18}}
-\draw[ink!30] (154,86) rectangle ++(23,24);
+\draw[ink!30!paper] (154,86) rectangle ++(23,24);
 \txt{156}{91}{\go{s51}{\bfseries 19}}
 \txt{0}{122}{\go{s52}{\color{accent}\bfseries S52}}
-\draw[ink!30] (16,110) rectangle ++(23,24);
+\draw[ink!30!paper] (16,110) rectangle ++(23,24);
 \txt{18}{115}{\go{s52}{\bfseries 20}}
-\draw[ink!30] (39,110) rectangle ++(23,24);
+\draw[ink!30!paper] (39,110) rectangle ++(23,24);
 \txt{41}{115}{\go{s52}{\bfseries 21}}
-\draw[ink!30] (62,110) rectangle ++(23,24);
+\draw[ink!30!paper] (62,110) rectangle ++(23,24);
 \txt{64}{115}{\go{s52}{\bfseries 22}}
-\draw[ink!30] (85,110) rectangle ++(23,24);
+\draw[ink!30!paper] (85,110) rectangle ++(23,24);
 \txt{87}{115}{\go{s52}{\bfseries 23}}
-\draw[ink!30] (108,110) rectangle ++(23,24);
+\draw[ink!30!paper] (108,110) rectangle ++(23,24);
 \txt{110}{115}{\go{s52}{\bfseries 24}}
-\draw[ink!30] (131,110) rectangle ++(23,24);
+\draw[ink!30!paper] (131,110) rectangle ++(23,24);
 \txt{133}{115}{\go{s52}{\bfseries 25}}
-\draw[ink!30] (154,110) rectangle ++(23,24);
+\draw[ink!30!paper] (154,110) rectangle ++(23,24);
 \txt{156}{115}{\go{s52}{\bfseries 26}}
 \txt{0}{146}{\go{s53}{\color{accent}\bfseries S53}}
-\draw[ink!30] (16,134) rectangle ++(23,24);
+\draw[ink!30!paper] (16,134) rectangle ++(23,24);
 \txt{18}{139}{\go{s53}{\bfseries 27}}
-\draw[ink!30] (39,134) rectangle ++(23,24);
+\draw[ink!30!paper] (39,134) rectangle ++(23,24);
 \txt{41}{139}{\go{s53}{\bfseries 28}}
-\draw[ink!30] (62,134) rectangle ++(23,24);
+\draw[ink!30!paper] (62,134) rectangle ++(23,24);
 \txt{64}{139}{\go{s53}{\bfseries 29}}
-\draw[ink!30] (85,134) rectangle ++(23,24);
+\draw[ink!30!paper] (85,134) rectangle ++(23,24);
 \txt{87}{139}{\go{s53}{\bfseries 30}}
-\draw[ink!30] (108,134) rectangle ++(23,24);
+\draw[ink!30!paper] (108,134) rectangle ++(23,24);
 \txt{110}{139}{\go{s53}{\bfseries 31}}
-\draw[ink!30] (131,134) rectangle ++(23,24);
-\draw[ink!30] (154,134) rectangle ++(23,24);
+\draw[ink!30!paper] (131,134) rectangle ++(23,24);
+\draw[ink!30!paper] (154,134) rectangle ++(23,24);
 \area{0}{188}{86}{57}{Avaliações e reuniões}\area{90}{188}{87}{57}{Materiais a preparar}\end{folha}
 \begin{folha}{s50}{Semana 50}{\go{m12}{Dezembro}}
 \iftablet\txt{120}{256}{\bfseries \go{s49}{Anterior}\quad \go{s51}{Próxima}}\fi

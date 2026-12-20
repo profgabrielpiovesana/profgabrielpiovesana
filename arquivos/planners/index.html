@@ -5,12 +5,20 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Planners gratuitos 2027 | Prof. Gabriel Piovesana</title>
   <meta name="description" content="Baixe planners acadêmico e docente de 2027 em PDF para tablet, impressão A4 ou código LaTeX. Sem cadastro.">
+  <script src="../../scripts/tema.js"></script>
   <link rel="stylesheet" href="planners.css">
 </head>
 <body>
   <nav aria-label="Navegação principal">
     <a href="../../"><img src="../../imagem/C%C3%B3pia%20de%20Logo%20ig.png" width="40" height="40" alt="">Prof. Gabriel Piovesana</a>
     <a href="../../#materiais">Biblioteca gratuita</a>
+    <label>Tema
+      <select id="theme-preference">
+        <option value="auto">Automático</option>
+        <option value="light">Claro</option>
+        <option value="dark">Escuro</option>
+      </select>
+    </label>
   </nav>
   <main>
     <div class="intro">
@@ -18,32 +26,43 @@
       <h1>Planners 2027</h1>
       <p>Escolha seu planner e baixe sem cadastro. Cada versão tem 74 páginas com calendário, metas trimestrais, hábitos e espaço para anotações.</p>
     </div>
+    <p class="hint">O tema escolhido acima define a versão para tablet. Depois de baixar, a cor do PDF é fixa. Suas anotações ficam no arquivo que você usou.</p>
     <div class="cards">
       <article class="academico" aria-labelledby="academico">
-        <a class="preview" href="academico-tablet.pdf" aria-label="Abrir prévia do planner Acadêmico">
+        <a class="preview light" href="academico-tablet.pdf" aria-label="Abrir prévia do planner Acadêmico">
           <img src="academico.png" width="440" height="623" alt="Capa do planner Acadêmico de 2027">
+          <span>Ver páginas ↗</span>
+        </a>
+        <a class="preview dark" href="academico-tablet-escuro.pdf" aria-label="Abrir prévia do planner Acadêmico">
+          <img src="academico-escuro.png" width="440" height="623" alt="Capa do planner Acadêmico de 2027">
           <span>Ver páginas ↗</span>
         </a>
         <div class="info">
           <h2 id="academico">Acadêmico</h2>
           <p>Organize provas e entregas, anote dúvidas e planeje revisões semanais.</p>
           <div class="files">
-            <a href="academico-tablet.pdf" download>PDF para tablet <span aria-hidden="true">↓</span></a>
+            <a class="light" href="academico-tablet.pdf" download>Tablet · PDF claro <span aria-hidden="true">↓</span></a>
+            <a class="dark" href="academico-tablet-escuro.pdf" download>Tablet · PDF escuro <span aria-hidden="true">↓</span></a>
             <a href="academico-impressao.pdf" download>PDF para imprimir <span aria-hidden="true">↓</span></a>
             <a href="academico.tex" download>Código LaTeX (.tex) <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </article>
       <article class="docente" aria-labelledby="docente">
-        <a class="preview" href="docente-tablet.pdf" aria-label="Abrir prévia do planner Docente">
+        <a class="preview light" href="docente-tablet.pdf" aria-label="Abrir prévia do planner Docente">
           <img src="docente.png" width="440" height="623" alt="Capa do planner Docente de 2027">
+          <span>Ver páginas ↗</span>
+        </a>
+        <a class="preview dark" href="docente-tablet-escuro.pdf" aria-label="Abrir prévia do planner Docente">
+          <img src="docente-escuro.png" width="440" height="623" alt="Capa do planner Docente de 2027">
           <span>Ver páginas ↗</span>
         </a>
         <div class="info">
           <h2 id="docente">Docente</h2>
           <p>Distribua conteúdos por turma e acompanhe avaliações, correções e devolutivas.</p>
           <div class="files">
-            <a href="docente-tablet.pdf" download>PDF para tablet <span aria-hidden="true">↓</span></a>
+            <a class="light" href="docente-tablet.pdf" download>Tablet · PDF claro <span aria-hidden="true">↓</span></a>
+            <a class="dark" href="docente-tablet-escuro.pdf" download>Tablet · PDF escuro <span aria-hidden="true">↓</span></a>
             <a href="docente-impressao.pdf" download>PDF para imprimir <span aria-hidden="true">↓</span></a>
             <a href="docente.tex" download>Código LaTeX (.tex) <span aria-hidden="true">↓</span></a>
           </div>
@@ -54,7 +73,7 @@
       <h2>Como usar</h2>
       <details><summary>No tablet</summary>Abra o PDF em um aplicativo com suporte a links e anotações. Toque na aba do mês e depois na data para abrir a semana. Se a caneta estiver ativa, volte ao modo de leitura para navegar.</details>
       <details><summary>No papel</summary>Escolha o PDF para imprimir, em formato A4. Você pode imprimir só o mês atual e as semanas que quiser usar.</details>
-      <details><summary>No LaTeX</summary>Abra o arquivo .tex em uma instalação completa do TeX Live e compile duas vezes com pdfLaTeX. Para gerar a versão de impressão, troque <code>\tablettrue</code> por <code>\tabletfalse</code> no preâmbulo.</details>
+      <details><summary>No LaTeX</summary>Abra o arquivo .tex em uma instalação completa do TeX Live e compile duas vezes com pdfLaTeX. Para gerar a versão de impressão, troque <code>\tablettrue</code> por <code>\tabletfalse</code> no preâmbulo. Para o tablet escuro, mantenha <code>\tablettrue</code> e troque <code>\escurofalse</code> por <code>\escurotrue</code>.</details>
     </section>
     <footer>
       <a href="https://lnk.bio/prof.gabrielpiovesana">Aulas particulares ↗</a>

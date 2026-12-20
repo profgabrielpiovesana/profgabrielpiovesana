@@ -75,3 +75,30 @@ test('widget de depoimentos alterna entre URL clara e escura junto com o tema', 
   assert.equal(embedAttrs.get('data-url'), lightUrl);
   assert.equal(iframe.src, lightUrl);
 });
+
+test('planners seguem o sistema até a escolha manual e podem voltar ao automático', () => {
+  const root = { dataset: {} };
+  const select = { tagName: 'SELECT', addEventListener(_, fn) { this.change = fn; } };
+  const system = { matches: true, addEventListener(_, fn) { this.change = fn; } };
+  const document = {
+    documentElement: root,
+    querySelector: selector => selector === 'select#theme-preference' ? select : null,
+    addEventListener: (_, fn) => fn(),
+  };
+  const values = new Map();
+  const localStorage = { getItem: k => values.get(k), setItem: (k,v) => values.set(k,v) };
+  runInNewContext(source, { document, localStorage, matchMedia: () => system });
+  assert.equal(root.dataset.theme, 'dark');
+  system.matches = false;
+  system.change();
+  assert.equal(root.dataset.theme, 'light');
+  select.value = 'light';
+  select.change();
+  system.matches = true;
+  system.change();
+  assert.equal(root.dataset.theme, 'light');
+  select.value = 'auto';
+  select.change();
+  assert.equal(root.dataset.theme, 'dark');
+  assert.equal(values.get('site-tema'), 'auto');
+});

@@ -2,7 +2,13 @@
   const key = 'site-tema';
   let saved;
   try { saved = localStorage.getItem(key); } catch { /* preference is optional */ }
-  document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+  const system = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  let preference = ['dark', 'light'].includes(saved) ? saved : 'auto';
+  const root = document.documentElement;
+  const apply = () => {
+    root.dataset.theme = preference === 'auto' ? (system?.matches ? 'dark' : 'light') : preference;
+  };
+  apply();
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.querySelector('#theme-toggle');
     const syncEmbed = () => {
@@ -26,13 +32,26 @@
       }
       syncEmbed();
     };
+    const select = document.querySelector('select#theme-preference');
+    const choose = value => {
+      preference = value;
+      try { localStorage.setItem(key, value); } catch { /* session only */ }
+      apply();
+      update();
+    };
+    if (select?.tagName === 'SELECT') {
+      select.value = preference;
+      select.addEventListener('change', () => choose(select.value));
+    }
+    system?.addEventListener?.('change', () => {
+      if (preference === 'auto') { apply(); update(); }
+    });
+    apply();
     update();
     if (!button) return;
     button.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem(key, next); } catch { /* keep this page usable */ }
-      update();
+      choose(next);
     });
   });
 })();

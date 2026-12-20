@@ -24,7 +24,7 @@ article {--accent:#583e9d;background:white;border:1px solid #dbe4ef;border-radiu
 .info p {padding-bottom:22px}
 .files {margin-top:auto;gap:8px}
 .files a {min-height:46px;font-size:.95rem;font-weight:650;text-decoration:none;color:var(--accent);border:1px solid;border-radius:10px;padding:9px 12px}
-.files a:first-child,.files a:hover {background:var(--accent);color:white}
+.files a[class],.files a:hover {background:var(--accent);color:white}
 .files a:hover {text-decoration:underline}
 section {margin:40px 0}
 details {border-bottom:1px solid #cedae7;padding:14px 0}
@@ -39,3 +39,15 @@ footer {padding-bottom:44px;color:#176591}
   .info {padding:18px}
   nav {font-size:.85rem}
 }
+select {font:inherit;color:inherit;background:Canvas;border:1px solid currentColor;padding:9px;border-radius:9px;margin-left:6px}
+.hint {margin:0 0 20px;font-size:.95rem}
+:root:not([data-theme="dark"]) .dark, [data-theme="dark"] .light {display:none}
+[data-theme="dark"] {color-scheme:dark}
+[data-theme="dark"] body {background:#0b1220;color:#f1f5f9}
+[data-theme="dark"] article {background:#162237;--accent:#c9b8ff}
+[data-theme="dark"] .docente {--accent:#79e4c4}
+[data-theme="dark"] .preview {background:color-mix(in srgb,var(--accent) 12%,#111827)}
+[data-theme="dark"] p {color:#ced9ec}
+[data-theme="dark"] :is(footer,small) {color:#88d1ff}
+[data-theme="dark"] :is(nav,article,details) {border-color:#40516b}
+[data-theme="dark"] .files a:is([class],:hover) {color:#111827}
