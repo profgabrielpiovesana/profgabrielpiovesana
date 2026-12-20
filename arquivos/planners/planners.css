@@ -39,7 +39,14 @@ footer {padding-bottom:44px;color:#176591}
   .info {padding:18px}
   nav {font-size:.85rem}
 }
-select {font:inherit;color:inherit;background:Canvas;border:1px solid currentColor;padding:9px;border-radius:9px;margin-left:6px}
+button {font-family:inherit}
+.theme-toggle{flex-shrink:0;min-height:44px;padding:.45rem .7rem;border:1px solid #a8bac8;border-radius:8px;background:transparent;color:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.theme-toggle:hover{background:#edf7ff}
+.theme-toggle span{font-size:1rem}
+html[data-theme="dark"] .theme-toggle{border-color:#60738b;color:#edf6fa}
+html[data-theme="dark"] .theme-toggle:hover{background:#253852}
+@media(max-width:680px){.theme-toggle{font-size:.75rem;padding:.4rem .5rem}nav{gap:.5rem}}
+.theme-toggle > span[aria-hidden="true"] { font-size: 1.25rem; line-height: 1; vertical-align: -.04em; }
 .hint {margin:0 0 20px;font-size:.95rem}
 :root:not([data-theme="dark"]) .dark, [data-theme="dark"] .light {display:none}
 [data-theme="dark"] {color-scheme:dark}
