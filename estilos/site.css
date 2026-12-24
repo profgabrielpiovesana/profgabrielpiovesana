@@ -71,3 +71,21 @@ html[data-theme="dark"] .btn:not(.dark):not(.outline){color:#0f172a}
 
 /* Ajuste apenas do símbolo do seletor de tema */
 .theme-toggle > span[aria-hidden="true"] { font-size: 1.25rem; line-height: 1; vertical-align: -.04em; }
+
+/* Contato público e agenda de aulas avulsas */
+#aulas {scroll-margin-top:6rem}
+.lesson-actions {margin-top:1.5rem;align-items:flex-start}
+.btn.whatsapp {gap:.55rem;background:#087348;color:#fff;text-align:center}
+.btn.whatsapp svg,.cta-inner .whatsapp {flex-shrink:0}
+.navlinks a.btn.whatsapp:hover,.btn.whatsapp:hover {background:#065b3a;color:white;box-shadow:0 6px 18px #04774935}
+html[data-theme="dark"] .btn.whatsapp:not(.outline) {background:#64e7aa;color:#082d20}
+html[data-theme="dark"] .btn.whatsapp:not(.outline):hover {background:#91f4c6;color:#082d20}
+.cta .whatsapp {border-color:currentColor}
+@media(max-width:1150px){
+  .navlinks a.btn.whatsapp {display:inline-flex;min-width:44px;min-height:44px;padding:0}
+  .navlinks .whatsapp span {display:none}
+}
+@media(max-width:680px){
+  .navlinks {gap:.5rem}
+  .lesson-actions .btn,.cta-inner .whatsapp {width:100%;text-align:center}
+}
