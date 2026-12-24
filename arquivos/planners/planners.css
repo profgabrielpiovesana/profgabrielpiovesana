@@ -69,3 +69,33 @@ html[data-theme="dark"] .theme-toggle:hover{background:#253852}
 .files .tablet a {justify-content:center;gap:6px;padding:9px 4px;border-color:var(--accent)}
 .files .tablet a:first-child {background:#f8fafc;color:#172239}
 .files .tablet a:last-child {background:#172239;color:white}
+
+.aulas {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  margin-top:24px;
+  padding:clamp(20px,3vw,36px);
+  border-radius:22px;
+  background:#e1f2ff;
+}
+.aulas h2 {margin-top:0;font-size:clamp(1.5rem,2.6vw,2rem);text-wrap:balance}
+.aulas p {max-width:65ch}
+.aulas a {
+  flex:none;
+  padding:13px 20px;
+  border-radius:28px;
+  background:#0f172a;
+  color:white;
+  font-weight:700;
+  text-align:center;
+  text-decoration:none;
+}
+.aulas a:hover {text-decoration:underline}
+[data-theme="dark"] .aulas {background:#15304a}
+[data-theme="dark"] .aulas a {background:#60c1ff;color:#0f172a}
+@media(max-width:850px){
+  .aulas {flex-direction:column;align-items:stretch;gap:16px}
+  .aulas a {padding-inline:10px}
+}
