@@ -50,6 +50,110 @@ let carregandoTurmasPromise = null;
 let ultimaAtualizacaoMs = 0;
 let usuarioAlterouModalidade = false;
 const INTERVALO_ATUALIZACAO_MS = 30_000;
+const CHAVE_STORAGE_CLIENT_REQUEST = 'campanhas27.clientRequest';
+let tentativaEnvioAtual = { assinatura: null, clientRequestId: null };
+
+export function gerarClientRequestId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function assinaturaPayloadInteresse(payload = {}) {
+  const turnos = Array.isArray(payload.turmasInteresseIds)
+    ? [...new Set(payload.turmasInteresseIds.map((t) => String(t ?? '').trim()).filter(Boolean))].sort()
+    : [];
+  const norm = {
+    nome: String(payload.nome ?? '').trim().replace(/\s+/g, ' ').toLowerCase(),
+    whatsapp: String(payload.whatsapp ?? '').replace(/\D+/g, '').replace(/^55(?=\d{10,11}$)/, ''),
+    email: String(payload.email ?? '').trim().toLowerCase(),
+    serie: String(payload.serie ?? '').trim().replace(/\s+/g, ' ').toLowerCase(),
+    disciplina: String(payload.disciplina ?? ''),
+    modalidade: String(payload.modalidade ?? ''),
+    formatoPreferido: String(payload.formatoPreferido ?? ''),
+    origem: String(payload.origem ?? 'site').toLowerCase(),
+    turmasInteresseIds: turnos,
+    disponibilidade: String(payload.disponibilidade ?? '').trim(),
+    ehMenor: Boolean(payload.ehMenor),
+    responsavelNome: payload.ehMenor ? String(payload.responsavelNome ?? '').trim().replace(/\s+/g, ' ').toLowerCase() : '',
+    responsavelWhatsapp: payload.ehMenor ? String(payload.responsavelWhatsapp ?? '').replace(/\D+/g, '').replace(/^55(?=\d{10,11}$)/, '') : '',
+    observacoes: String(payload.observacoes ?? '').trim(),
+  };
+  return JSON.stringify(norm);
+}
+
+function lerTentativaStorage() {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(CHAVE_STORAGE_CLIENT_REQUEST);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (/^[a-f0-9]{64}$/.test(parsed?.assinatura) && parsed.expira > Date.now() && typeof parsed.clientRequestId === 'string' && parsed.clientRequestId) {
+      return parsed;
+    }
+  } catch {
+    // Ambiente sem sessionStorage (Node/privado)
+  }
+  return null;
+}
+
+// Descarta também formatos antigos com dados do formulário em claro.
+let timerTentativa;
+function agendarLimpeza(tentativa) {
+  clearTimeout(timerTentativa);
+  if (tentativa && typeof window !== 'undefined') {
+    timerTentativa = setTimeout(limparClientRequestId, Math.max(0, tentativa.expira - Date.now()));
+  }
+}
+const tentativaSalva = lerTentativaStorage();
+if (tentativaSalva) agendarLimpeza(tentativaSalva);
+else salvarTentativaStorage(null);
+function salvarTentativaStorage(tentativa) {
+  agendarLimpeza(tentativa);
+  try {
+    if (!tentativa) {
+      globalThis.sessionStorage?.removeItem(CHAVE_STORAGE_CLIENT_REQUEST);
+    } else {
+      globalThis.sessionStorage?.setItem(CHAVE_STORAGE_CLIENT_REQUEST, JSON.stringify(tentativa));
+    }
+  } catch {
+    // Ignora falha de storage
+  }
+}
+
+const validadeTentativa = 30 * 60 * 1000;
+export async function obterOuCriarClientRequestId(payload) {
+  const bytes = new TextEncoder().encode(assinaturaPayloadInteresse(payload));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const assinatura = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+  if (!tentativaEnvioAtual.clientRequestId) {
+    const salvo = lerTentativaStorage();
+    if (salvo) tentativaEnvioAtual = salvo;
+  }
+  if (tentativaEnvioAtual.expira > Date.now() && tentativaEnvioAtual.assinatura === assinatura && tentativaEnvioAtual.clientRequestId) {
+    return tentativaEnvioAtual.clientRequestId;
+  }
+  const clientRequestId = gerarClientRequestId();
+  tentativaEnvioAtual = { assinatura, clientRequestId, expira: Date.now()+validadeTentativa };
+  salvarTentativaStorage(tentativaEnvioAtual);
+  return clientRequestId;
+}
+
+export function limparClientRequestId() {
+  tentativaEnvioAtual = { assinatura: null, clientRequestId: null };
+  salvarTentativaStorage(null);
+}
 
 function mostrarToast(msg) {
   const el = document.querySelector('#camp-toast');
@@ -110,7 +214,7 @@ export function obterIndicadorDisponibilidade({
     };
   }
   if (filaAtiva) {
-    const base = n === 1 ? '1 vaga sem reserva' : `${n} vagas sem reserva`;
+    const base = n === 1 ? 'Última vaga sem reserva' : `${n} vagas sem reserva`;
     return {
       classe: 'camp-status-yellow',
       cor: '#d97706',
@@ -170,19 +274,24 @@ export function textoProcuraSecundario({
   }
   const n = vagasDisponiveis === null || vagasDisponiveis === undefined ? null : Math.max(0, Number(vagasDisponiveis));
   const disputada = n !== null && n > 0 && q >= n;
-  const procuraBase = q === 1
-    ? '1 pessoa demonstrou interesse'
-    : `${q} pessoas demonstraram interesse`;
   if (escopo === 'modalidade') {
     if (disputada) {
-      return `${procuraBase} (fila com prioridade sobre as vagas).`;
+      return q === 1
+        ? '1 pessoa na fila com prioridade sobre a vaga.'
+        : `${q} pessoas na fila com prioridade sobre as vagas.`;
     }
-    return `${procuraBase} (fila com prioridade nesta modalidade).`;
+    return q === 1
+      ? '1 pessoa na fila com prioridade nesta modalidade.'
+      : `${q} pessoas na fila com prioridade nesta modalidade.`;
   }
   if (disputada) {
-    return `${procuraBase} (fila com prioridade sobre esta vaga).`;
+    return q === 1
+      ? '1 pessoa na fila com prioridade sobre esta vaga.'
+      : `${q} pessoas na fila com prioridade sobre esta vaga.`;
   }
-  return `${procuraBase} (fila com prioridade nesta turma).`;
+  return q === 1
+    ? '1 pessoa na fila com prioridade nesta turma.'
+    : `${q} pessoas na fila com prioridade nesta turma.`;
 }
 
 export function normalizarResumoOfertas27(dados) {
@@ -557,7 +666,7 @@ async function enviarFormulario(ev) {
   const btn = document.querySelector('#btn-enviar-interesse');
   const turmasMarcadas = [...form.querySelectorAll('input[name="turmasInteresseIds"]:checked')].map((el) => el.value);
 
-  const payload = {
+  const payloadBase = {
     nome: form.nome.value.trim(),
     whatsapp: form.whatsapp.value.trim(),
     email: form.email.value.trim(),
@@ -575,24 +684,36 @@ async function enviarFormulario(ev) {
     website: form.website.value,
   };
 
-  if (payload.modalidade.startsWith('turma-') && !turmasMarcadas.length) {
+  if (payloadBase.modalidade.startsWith('turma-') && !turmasMarcadas.length) {
     renderizarFeedback('wait', 'Selecione pelo menos um turno para entrar na fila.');
     return;
   }
+
 
   enviandoFormulario = true;
   if (btn) btn.disabled = true;
   let registrado = false;
   try {
     const db = await getSessionClient();
+    const clientRequestId = await obterOuCriarClientRequestId(payloadBase);
+    const payload = { ...payloadBase, clientRequestId };
     const { data, error } = await db.rpc('inscrever27', { p: payload });
-    if (error || data !== true) {
-      const errMsg = String(error?.message || '').trim();
-      const erroRede = /fetch|network|offline|timeout|abort|load failed/i.test(errMsg) && !error?.code;
+    const sucesso = !error && (data === true || data?.ok === true);
+    if (!sucesso) {
+      const errMsg = String(error?.message || '');
+      const erroRede = /fetch|network|offline|timeout|abort/i.test(errMsg) && !error?.code;
       if (erroRede) {
         renderizarFeedback(
           'error',
-          '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados não criam outro pedido).</p>'
+          '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados mantêm a mesma chave de envio e não criam outro pedido).</p>'
+        );
+        return;
+      }
+      if (errMsg === 'CLIENT_REQUEST_ID_DIVERGENTE') {
+        limparClientRequestId();
+        renderizarFeedback(
+          'error',
+          'Os dados foram alterados em relação à tentativa anterior. Clique em enviar novamente para registrar o pedido atualizado.'
         );
         return;
       }
@@ -605,6 +726,7 @@ async function enviarFormulario(ev) {
       return;
     }
     registrado = true;
+    limparClientRequestId();
     const nomeMod = MODALIDADE_POR_ID[payload.modalidade]?.nome || 'aulas';
     const wa = montarLinkWhatsApp('Olá, professor Gabriel! Enviei meu interesse em ' + nomeMod + '. Podemos conversar sobre os horários?');
     renderizarFeedback(
@@ -619,7 +741,7 @@ async function enviarFormulario(ev) {
     if (!registrado) {
       renderizarFeedback(
         'error',
-        '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados não criam outro pedido).</p>'
+        '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados mantêm a mesma chave de envio e não criam outro pedido).</p>'
       );
       return;
     }
@@ -644,87 +766,88 @@ async function enviarFormulario(ev) {
 }
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', async () => {
-    const yearEl = document.querySelector('#year');
-    if (yearEl) yearEl.textContent = `© ${new Date().getFullYear()}`;
+document.addEventListener('DOMContentLoaded', async () => {
+  const yearEl = document.querySelector('#year');
+  if (yearEl) yearEl.textContent = `© ${new Date().getFullYear()}`;
 
-    renderizarModalidades();
-    aplicarParametrosUrl();
-    sincronizarBlocoMenor();
-    document.querySelector('#interesse-form').addEventListener('submit', enviarFormulario);
-    carregarTurmas().then((ok) => {
-      if (ok && !usuarioAlterouModalidade && new URLSearchParams(location.search).has('turma')) {
-        aplicarParametrosUrl();
-      }
-    });
+  renderizarModalidades();
+  aplicarParametrosUrl();
+  sincronizarBlocoMenor();
+  document.querySelector('#interesse-form').addEventListener('submit', enviarFormulario);
+  carregarTurmas().then((ok) => {
+    if (ok && !usuarioAlterouModalidade && new URLSearchParams(location.search).has('turma')) {
+      aplicarParametrosUrl();
+    }
+  });
 
-    document.querySelector('#btn-atualizar-vagas')?.addEventListener('click', () => {
-      carregarTurmas({ preservarSelecao: true, notificarFalha: true }).then((ok) => {
-        if (ok) mostrarToast('Disponibilidade atualizada!');
-      });
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && Date.now() - ultimaAtualizacaoMs >= INTERVALO_ATUALIZACAO_MS) {
-        carregarTurmas({ preservarSelecao: true });
-      }
-    });
-    window.addEventListener('pageshow', (e) => {
-      if (e.persisted) carregarTurmas({ preservarSelecao: true });
-    });
-
-    document.querySelector('#f-menor')?.addEventListener('change', sincronizarBlocoMenor);
-    document.querySelector('#f-modalidade')?.addEventListener('change', (ev) => {
-      usuarioAlterouModalidade = true;
-      destacarCardModalidade(ev.target.value);
-      renderizarCheckboxesTurmas({ preservarSelecao: false });
-    });
-    document.querySelector('#btn-copiar-link-atual')?.addEventListener('click', () => {
-      const mod = document.querySelector('#f-modalidade')?.value || '';
-      const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
-      compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
-    });
-
-    // Delegação de eventos para cards de modalidades e turmas (zero handlers inline)
-    document.addEventListener('click', (ev) => {
-      const btn = ev.target.closest('[data-action]');
-      if (!btn) return;
-      const acao = btn.dataset.action;
-
-      if (acao === 'selecionar-modalidade') {
-        const mod = btn.dataset.modalidade || '';
-        const selectMod = document.querySelector('#f-modalidade');
-        if (selectMod && MODALIDADE_POR_ID[mod]) {
-          usuarioAlterouModalidade = true;
-          selectMod.value = mod;
-          destacarCardModalidade(mod);
-          renderizarCheckboxesTurmas({ preservarSelecao: false });
-        }
-        document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
-        document.querySelector('#f-nome')?.focus({ preventScroll: true });
-      }
-
-      if (acao === 'copiar-link') {
-        const mod = btn.dataset.modalidade || '';
-        const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
-        compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
-      }
-
-      if (acao === 'escolher-turma') {
-        const turmaId = btn.dataset.turmaId || '';
-        const mod = btn.dataset.modalidade || '';
-        const selectMod = document.querySelector('#f-modalidade');
-        if (selectMod && MODALIDADE_POR_ID[mod]) {
-          usuarioAlterouModalidade = true;
-          selectMod.value = mod;
-          destacarCardModalidade(mod);
-        }
-        renderizarCheckboxesTurmas({ preservarSelecao: false });
-        const chk = document.querySelector(`input[name="turmasInteresseIds"][value="${CSS.escape(turmaId)}"]`);
-        if (chk) chk.checked = true;
-        document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
-        document.querySelector('#f-nome')?.focus({ preventScroll: true });
-      }
+  document.querySelector('#btn-atualizar-vagas')?.addEventListener('click', () => {
+    carregarTurmas({ preservarSelecao: true, notificarFalha: true }).then((ok) => {
+      if (ok) mostrarToast('Disponibilidade atualizada!');
     });
   });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - ultimaAtualizacaoMs >= INTERVALO_ATUALIZACAO_MS) {
+      carregarTurmas({ preservarSelecao: true });
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) carregarTurmas({ preservarSelecao: true });
+  });
+
+  document.querySelector('#f-menor')?.addEventListener('change', sincronizarBlocoMenor);
+  document.querySelector('#f-modalidade')?.addEventListener('change', (ev) => {
+    usuarioAlterouModalidade = true;
+    destacarCardModalidade(ev.target.value);
+    renderizarCheckboxesTurmas({ preservarSelecao: false });
+  });
+  document.querySelector('#btn-copiar-link-atual')?.addEventListener('click', () => {
+    const mod = document.querySelector('#f-modalidade')?.value || '';
+    const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
+    compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
+  });
+
+
+  // Delegação de eventos para cards de modalidades e turmas (zero handlers inline)
+  document.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-action]');
+    if (!btn) return;
+    const acao = btn.dataset.action;
+
+    if (acao === 'selecionar-modalidade') {
+      const mod = btn.dataset.modalidade || '';
+      const selectMod = document.querySelector('#f-modalidade');
+      if (selectMod && MODALIDADE_POR_ID[mod]) {
+        usuarioAlterouModalidade = true;
+        selectMod.value = mod;
+        destacarCardModalidade(mod);
+        renderizarCheckboxesTurmas({ preservarSelecao: false });
+      }
+      document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
+      document.querySelector('#f-nome')?.focus({ preventScroll: true });
+    }
+
+    if (acao === 'copiar-link') {
+      const mod = btn.dataset.modalidade || '';
+      const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
+      compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
+    }
+
+    if (acao === 'escolher-turma') {
+      const turmaId = btn.dataset.turmaId || '';
+      const mod = btn.dataset.modalidade || '';
+      const selectMod = document.querySelector('#f-modalidade');
+      if (selectMod && MODALIDADE_POR_ID[mod]) {
+        usuarioAlterouModalidade = true;
+        selectMod.value = mod;
+        destacarCardModalidade(mod);
+      }
+      renderizarCheckboxesTurmas({ preservarSelecao: false });
+      const chk = document.querySelector(`input[name="turmasInteresseIds"][value="${CSS.escape(turmaId)}"]`);
+      if (chk) chk.checked = true;
+      document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
+      document.querySelector('#f-nome')?.focus({ preventScroll: true });
+    }
+  });
+});
 }
