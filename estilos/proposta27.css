@@ -1,0 +1,11 @@
+.proposta27{width:min(680px,96vw);max-height:92dvh;margin:auto;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--dark);padding:clamp(16px,4vw,32px);overflow-wrap:anywhere;overscroll-behavior:contain}
+.proposta27::backdrop{background:#081225aa}
+.proposta27 .topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.proposta27 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px}
+.proposta27 output,.proposta27 details p{display:block;white-space:pre-line;line-height:1.65}
+.proposta27 output{border-left:4px solid var(--blue);padding:12px 16px;background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.proposta27 details{margin:18px 0}
+.proposta27 summary{cursor:pointer;font-weight:700}
+.proposta27 h2{margin:10px 0}
+.proposta27 .camp-field input{min-width:0}
+html[data-theme="dark"] .proposta27{color:#eff7ff}

@@ -1,3 +1,4 @@
+import {abrirProposta,limparPropostas} from './editar-proposta27.mjs'
 import {getSessionClient} from '../portal/client.mjs'
 import {MODALIDADE_POR_ID, montarLinkWhatsApp, normalizarTelefone} from './dados-oficiais.mjs'
 
@@ -351,6 +352,7 @@ function mostrar(mensagemFixa = null){
       wa.target='_blank'
       wa.rel='noopener noreferrer'
     }
+    if(['novo','atendimento','reserva'].includes(r.estado) && ['individual','turma-enem','turma-ifmg','turma-serie'].includes(r.modalidade)) incluir(a,'button','Preparar proposta','btn outline').onclick=()=>abrirProposta(r,nomeAluno)
     function botao(label,acao,turno=null){
       incluir(a,'button',label,'btn outline').onclick=()=>{
         if(confirm(label+' — '+nomeAluno+'?')) carregar({p_id:r.id,acao,turno})
@@ -420,6 +422,7 @@ function mostrar(mensagemFixa = null){
 }
 
 function limparPorAcessoNegado(){
+  limparPropostas()
   registros=[]
   acoesPendentes.clear()
   formulariosAbertos.clear()
@@ -523,7 +526,7 @@ async function carregar(args={}){
 if (typeof document !== 'undefined') {
   $('filtro').onchange=$('busca').oninput=()=>mostrar()
   $('atualizar').onclick=()=>carregar()
-  window.addEventListener('pagehide',()=>{registros=[];acoesPendentes.clear();formulariosAbertos.clear();$('lista').replaceChildren();$('resumo-turnos')?.replaceChildren()})
+  window.addEventListener('pagehide',()=>{limparPropostas();registros=[];acoesPendentes.clear();formulariosAbertos.clear();$('lista').replaceChildren();$('resumo-turnos')?.replaceChildren()})
   window.addEventListener('pageshow',e=>{if(e.persisted)carregar()})
   carregar()
 }
