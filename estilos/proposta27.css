@@ -9,3 +9,6 @@
 .proposta27 h2{margin:10px 0}
 .proposta27 .camp-field input{min-width:0}
 html[data-theme="dark"] .proposta27{color:#eff7ff}
+.proposta27 [hidden]{display:none!important}
+.proposta27 section .camp-field{margin:12px 0}
+.proposta27 hr{border:0;border-top:1px solid var(--line);margin:24px 0}

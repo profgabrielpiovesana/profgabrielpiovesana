@@ -16,7 +16,7 @@ export function abrirProposta(r,nome){
  d.innerHTML=`<form>
  <div class="topo"><span class="eyebrow">Proposta mensal</span><button type="button" class="btn outline" id="fechar">Fechar</button></div>
  <h2 id="titulo-proposta"></h2>
- <p>Rascunho para conferência. Nenhuma vaga ou cobrança será criada.</p>
+ <p>Confira os valores. A reserva só será criada ao gerar o link.</p>
  <div class="campos">
  <label class="camp-field">Início das aulas<input required name="inicio" type="date" min="2027-01-01" max="2027-12-31"></label>
  <label class="camp-field">Encontros por semana<select name="frequencia"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
@@ -41,7 +41,9 @@ export function abrirProposta(r,nome){
  f.onsubmit=ev=>ev.preventDefault()
  for(const [k,v] of Object.entries(rascunhos.get(r.id)||{}))e.namedItem(k).value=v
  if(!individual){e.frequencia.value='2';e.frequencia.disabled=true}
+ let atual
  function atualizar(){
+  atual=null
   const dados=Object.fromEntries(new FormData(f))
   rascunhos.set(r.id,dados)
   aviso.textContent=''
@@ -55,6 +57,7 @@ export function abrirProposta(r,nome){
    const calculo=cotar(plano,{irmaos:+dados.irmaos,indicadosPagos:ids(dados.indicacoes),organizadosEmDia:ids(dados.organizados)})
    out.textContent=resumo(plano,calculo)
    copiar.disabled=baixar.disabled=!dados.horario.trim()
+   if(!copiar.disabled)atual={...calculo,inicio:plano.inicio,resumo:out.textContent}
    if(copiar.disabled)aviso.textContent='Informe o horário e o formato para concluir.'
   }catch(err){out.textContent=err.message}
  }
@@ -71,4 +74,5 @@ export function abrirProposta(r,nome){
  d.onclose=()=>d.remove()
  atualizar()
  d.showModal()
+ import('./liberar27.mjs').then(({liberar27})=>liberar27(d,r,nome,()=>atual)).catch(()=>{aviso.textContent='Atualize para carregar a matrícula.'})
 }

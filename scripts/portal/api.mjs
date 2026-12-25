@@ -250,6 +250,7 @@ export function createPortalApi(client) {
         ...identity,
         billing: billing.habilitada,
         hasInvoices: billing.tem_faturas,
+        ...(billing.somente_enviados ? { somenteEnviados: true } : {}),
         manualSuspension: !aluno.ativo,
         accessUntil: billing?.acesso_ate,
       };

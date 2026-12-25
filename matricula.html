@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Matrícula • Aulas 2027</title>
+<script src="scripts/tema.js"></script>
+<link rel="stylesheet" href="estilos/site.css"><link rel="stylesheet" href="estilos/campanhas.css">
+<link rel="stylesheet" href="estilos/matricula27.css">
+</head><body>
+<header><nav class="container"><strong>Prof. Gabriel Piovesana</strong><button class="theme-toggle" id="theme-toggle">Modo escuro</button></nav></header>
+<main class="container camp-section">
+<p class="eyebrow">Matemática e Física • 2027</p><h1>Confirme sua matrícula</h1>
+<form id="identificar"><label class="camp-field">E-mail do contratante combinado com o professor<input type="email" autocomplete="email" required maxlength="254" id="email"></label><button class="btn">Consultar proposta</button></form>
+<section id="proposta" hidden>
+<h2 id="aluno"></h2><strong id="prazo"></strong>
+<article id="texto"></article>
+<form id="aceitar">
+<label class="camp-field">Nome completo do contratante adulto<input id="nome" required minlength="5" maxlength="150" autocomplete="name"></label>
+<label><input type="checkbox" required> Li e aceito o termo e o valor da proposta. Sou o aluno maior de idade ou o responsável legal do aluno menor.</label>
+<button class="btn">Aceitar e continuar para o Pix</button>
+</form>
+<p id="recibo"></p>
+<div class="actions"><a hidden class="btn" id="pix">Abrir pagamento Pix</a>
+<button hidden class="btn outline" id="baixar">Baixar cópia do aceite</button>
+<button class="btn outline" id="atualizar">Atualizar situação</button></div>
+</section>
+<p id="mensagem" role="status"></p>
+<p>Em caso de divergência, fale com o professor antes de aceitar. O pagador pode ser outra pessoa. Informe o CPF somente na etapa de pagamento.</p>
+<a href="privacidade.html">Privacidade</a>
+</main><script type="module" src="scripts/campanhas/matricula27.mjs"></script></body></html>

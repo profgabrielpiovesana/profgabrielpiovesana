@@ -4,7 +4,7 @@ import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes'
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=20261215-links';
+import { createPortalApi } from './api.mjs?v=matricula34';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
@@ -475,11 +475,12 @@ try {
         access.status === 'expired' ? 'Sua sessão terminou. Entre novamente.' : 'Não foi possível consultar o acesso. Tente novamente.');
       return;
     }
-    const topicsRequest = api.listTopics().then(topics => ({ topics }), () => ({ topics: [], failed: true }));
+    const topicsRequest = access.somenteEnviados ? Promise.resolve({topics:[]}) : api.listTopics().then(topics => ({ topics }), () => ({ topics: [], failed: true }));
     const [result, catalogResult] = await Promise.all([library.refresh(), topicsRequest]);
     if (result.status === 'cancelled') return;
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
+    for (const id of ['matematica','fisica']) $('#subject-' + id).hidden = !!access.somenteEnviados;
     studentId = access.studentId;
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
@@ -495,7 +496,7 @@ try {
       render();
     }
     message(catalogResult.failed ? 'Não foi possível carregar as videoaulas. Os PDFs continuam disponíveis.' : '');
-    tour.offer(studentId);
+    if (!access.somenteEnviados) tour.offer(studentId);
     if (!catalogResult.failed) $('#student-title').focus();
   };
   const scheduleAccessCheck = access => {

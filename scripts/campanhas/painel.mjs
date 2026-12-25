@@ -1,4 +1,4 @@
-import {abrirProposta,limparPropostas} from './editar-proposta27.mjs'
+import {abrirProposta,limparPropostas} from './editar-proposta27.mjs?v=34'
 import {getSessionClient} from '../portal/client.mjs'
 import {MODALIDADE_POR_ID, montarLinkWhatsApp, normalizarTelefone} from './dados-oficiais.mjs'
 
@@ -352,7 +352,7 @@ function mostrar(mensagemFixa = null){
       wa.target='_blank'
       wa.rel='noopener noreferrer'
     }
-    if(['novo','atendimento','reserva'].includes(r.estado) && ['individual','turma-enem','turma-ifmg','turma-serie'].includes(r.modalidade)) incluir(a,'button','Preparar proposta','btn outline').onclick=()=>abrirProposta(r,nomeAluno)
+    if(['novo','atendimento','reserva','confirmado','expirada'].includes(r.estado) && ['individual','turma-enem','turma-ifmg','turma-serie'].includes(r.modalidade)) incluir(a,'button',['confirmado','expirada'].includes(r.estado)?'Consultar matrícula':'Preparar proposta','btn outline').onclick=()=>abrirProposta(r,nomeAluno)
     function botao(label,acao,turno=null){
       incluir(a,'button',label,'btn outline').onclick=()=>{
         if(confirm(label+' — '+nomeAluno+'?')) carregar({p_id:r.id,acao,turno})
@@ -389,7 +389,7 @@ function mostrar(mensagemFixa = null){
           })
         }
       }
-      botao('Confirmar vaga após pagamento','confirmado')
+      botao('Confirmar pagamento manual (sem link de matrícula)','confirmado')
     }
     if(r.estado==='expirada'){
       incluir(a, 'button', 'Confirmar pagamento tardio', 'btn outline').onclick = () => {

@@ -1,0 +1,10 @@
+main.container{max-width:760px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+main h1{font-size:clamp(1.8rem,5vw,3rem)}
+main article,main form{border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px);margin:22px 0;background:var(--paper)}
+main article{white-space:pre-line;line-height:1.65}
+main form{display:grid;gap:20px}
+main .actions{flex-wrap:wrap}
+main .btn{white-space:normal;text-align:center}
+main input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#mensagem{font-weight:650}
