@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aulas de Física e Matemática 2027: tabela oficial, planos individuais, turmas por série, preparatórios IFMG e ENEM e contato direto pelo WhatsApp com o Prof. Gabriel Piovesana.">
+  <meta name="theme-color" content="#0f172a">
+  <title>Aulas e Planos 2027 | Prof. Gabriel Piovesana</title>
+  <link rel="icon" href="imagem/C%C3%B3pia%20de%20Logo%20ig.png">
+  <script src="scripts/tema.js"></script>
+  <link rel="stylesheet" href="estilos/site.css?v=contato-azul">
+  <style>
+    /* Estilos locais da versão estática (plano B sem formulários nem contadores dinâmicos). */
+    .est-wide { width: min(1360px, 94vw); margin: auto; }
+    .est-hero {
+      background: radial-gradient(circle at 12% 10%, #39aaf433, transparent 36%), var(--paper);
+      padding: clamp(3rem, 7vw, 5rem) 0 clamp(2.5rem, 5vw, 4rem);
+      border-bottom: 1px solid var(--line);
+    }
+    .est-hero-inner { max-width: 52rem; }
+    .est-hero h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); margin-bottom: 1rem; }
+    .est-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem 1.2rem;
+      margin-top: 1.5rem;
+      font-size: .92rem;
+      color: var(--muted);
+    }
+    .est-hero-meta span::before { content: "✓ "; color: #176ca6; font-weight: 800; }
+    .est-section { padding: clamp(3rem, 6vw, 4.75rem) 0; }
+    .est-section-alt { background: var(--paper); border-block: 1px solid var(--line); }
+
+    /* Grade com os 5 cartões na mesma linha em telas largas */
+    .est-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      align-items: stretch;
+    }
+    @media (min-width: 1180px) {
+      .est-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .est-card {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+      padding: 1.3rem;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 28px #0f172a0b;
+      transition: border-color .16s, box-shadow .16s;
+      scroll-margin-top: 96px;
+    }
+    .est-card.is-selected {
+      border: 2px solid var(--blue);
+      box-shadow: 0 14px 36px #39aaf438;
+    }
+    .est-card-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: .4rem;
+    }
+    .est-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: .18rem .6rem;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 750;
+      background: #edf5fc;
+      color: #176ca6;
+      white-space: nowrap;
+    }
+    .est-card h3 { font-family: var(--sans); font-size: 1.12rem; margin: 0; line-height: 1.25; }
+    .est-price { font-size: 1.45rem; font-weight: 800; color: var(--dark); margin: .15rem 0 0; line-height: 1.2; }
+    .est-price-note { margin: 0; font-size: .84rem; color: var(--muted); }
+    .est-desc { margin: 0; font-size: .9rem; color: var(--muted); }
+    .est-list { margin: .15rem 0 .35rem; padding-inline-start: 1.1rem; font-size: .84rem; color: var(--muted); display: grid; gap: .25rem; }
+    .est-freq {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: .45rem .65rem;
+      background: var(--paper);
+      font-size: .82rem;
+    }
+    .est-freq summary { cursor: pointer; font-weight: 700; color: #176ca6; }
+    .est-freq ul { margin: .45rem 0 0; padding-inline-start: 1.1rem; display: grid; gap: .2rem; color: var(--dark); }
+    .est-card-actions { margin-top: auto; padding-top: .5rem; }
+    .est-card-actions .btn { width: 100%; min-height: 44px; padding: .55rem .85rem; font-size: .86rem; }
+
+    .est-table-wrap {
+      overflow-x: auto;
+      margin-top: 2rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    .est-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .est-table th, .est-table td {
+      text-align: left;
+      padding: .85rem 1rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .est-table th { background: #edf5fa; font-weight: 750; }
+    .est-table tr:last-child td { border-bottom: 0; }
+
+    .est-rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .est-rule-card {
+      padding: 1.2rem;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .est-rule-card h3 { font-family: var(--sans); font-size: 1.02rem; margin: 0 0 .35rem; }
+    .est-rule-card p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+    .est-faq { display: grid; gap: .75rem; max-width: 54rem; }
+    .est-faq details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: .9rem 1.1rem;
+    }
+    .est-faq summary { cursor: pointer; font-weight: 700; }
+    .est-faq details p { margin: .65rem 0 0; color: var(--muted); font-size: .94rem; }
+
+    html[data-theme="dark"] .est-hero-meta span::before,
+    html[data-theme="dark"] .est-freq summary { color: #80d7fa; }
+    html[data-theme="dark"] .est-card,
+    html[data-theme="dark"] .est-table-wrap,
+    html[data-theme="dark"] .est-rule-card,
+    html[data-theme="dark"] .est-faq details { background: #18253a; color: #edf6fa; }
+    html[data-theme="dark"] .est-table th { background: #131d30; }
+    html[data-theme="dark"] .est-price,
+    html[data-theme="dark"] .est-freq ul { color: #edf6fa; }
+    html[data-theme="dark"] .est-tag { background: #22354f; color: #80d7fa; }
+    html[data-theme="dark"] .est-freq { background: #0f172a; }
+    html[data-theme="dark"] .btn.outline { color: #edf6fa; border-color: #80d7fa; }
+    html[data-theme="dark"] .btn.outline:hover { background: #253852; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header>
+    <nav class="container" aria-label="Navegação principal">
+      <a class="brand" href="index.html">
+        <img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt="">
+        <span>Prof. Gabriel Piovesana</span>
+      </a>
+      <div class="navlinks">
+        <a href="index.html#sobre">Sobre</a>
+        <a href="index.html#materiais">Materiais</a>
+        <a href="#modalidades">Modalidades</a>
+        <a href="#regras">Regras</a>
+        <a href="#faq">Dúvidas</a>
+        <a class="student-nav" href="entrar.html">Área do aluno</a>
+        <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Vi%20a%20tabela%20de%20aulas%20e%20planos%20e%20gostaria%20de%20consultar%20hor%C3%A1rios%20e%20vagas." target="_blank" rel="noopener" aria-label="Fale comigo pelo WhatsApp">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 17a9.5 9.5 0 1 1 3 3L2 22z"/><path d="M8 7q-1 6 8 10l2-2-4-2-1 1q-2-1-3-3l1-1-2-4z" fill="currentColor" stroke-width="1"/></svg>
+          <span>Fale comigo</span>
+        </a>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Modo escuro</button>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="est-hero">
+      <div class="container est-hero-inner">
+        <p class="eyebrow">Aulas de Física e Matemática · Tabela 2027</p>
+        <h1>Planos claros, <span>turmas pequenas</span> e acompanhamento de verdade</h1>
+        <p class="lead">Atendimento para Fundamental II e Ensino Médio, presencial no Jardim Profeta (Congonhas/MG) ou on-line, pelo mesmo valor. Matemática e Física incluídas dentro da carga horária contratada, em encontros de 1h.</p>
+        <div class="actions">
+          <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Gostaria%20de%20consultar%20hor%C3%A1rios%20e%20disponibilidade%20para%20as%20aulas." target="_blank" rel="noopener">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 17a9.5 9.5 0 1 1 3 3L2 22z"/><path d="M8 7q-1 6 8 10l2-2-4-2-1 1q-2-1-3-3l1-1-2-4z" fill="currentColor" stroke-width="1"/></svg>
+            Consultar horários no WhatsApp
+          </a>
+          <a class="btn outline" href="#modalidades">Ver planos e valores</a>
+        </div>
+        <div class="est-hero-meta">
+          <span>Presencial (Jardim Profeta, Congonhas/MG) ou on-line</span>
+          <span>Encontros de 1h · Matemática e Física incluídas</span>
+          <span>Atendimento direto pelo WhatsApp (31) 99992-9813</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="est-section" id="modalidades">
+      <div class="est-wide">
+        <div class="head">
+          <p class="eyebrow">Tabela 2027 · novos contratos</p>
+          <h2>Modalidades e valores-base</h2>
+          <p>Escolha a modalidade desejada para conversar diretamente com o professor pelo WhatsApp e confirmar horários e vagas disponíveis.</p>
+          <p>Acompanhamento por série, IFMG e ENEM têm uma turma em formação pela manhã e outra à tarde, com 3 a 5 alunos cada. Dias e horários a combinar. Informe sua série e o turno de preferência pelo WhatsApp.</p>
+        </div>
+
+        <div class="est-cards">
+          <article class="est-card" id="card-avulsa" data-modalidade="avulsa">
+            <div class="est-card-top">
+              <span class="est-tag">Avulsa</span>
+              <h3>Aula avulsa individual</h3>
+            </div>
+            <p class="est-price">R$ 60</p>
+            <p class="est-price-note">antecipados por encontro (1h)</p>
+            <p class="est-desc">Ideal para tirar dúvidas pontuais ou revisar uma prova específica.</p>
+            <ul class="est-list">
+              <li>Matemática ou Física</li>
+              <li>Fundamental II e Médio</li>
+              <li>Presencial ou on-line</li>
+              <li>Sem acesso mensal ao portal</li>
+            </ul>
+            <div class="est-card-actions">
+              <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Gostaria%20de%20agendar%20uma%20aula%20avulsa%20individual%20%28R%24%2060%20antecipados%29." target="_blank" rel="noopener">Consultar aula avulsa</a>
+            </div>
+          </article>
+
+          <article class="est-card" id="card-individual" data-modalidade="individual">
+            <div class="est-card-top">
+              <span class="est-tag">Individual</span>
+              <h3>Individual mensal</h3>
+            </div>
+            <p class="est-price">R$ 220 a R$ 880/mês</p>
+            <p class="est-price-note">1 a 5 encontros por semana (1h)</p>
+            <details class="est-freq">
+              <summary>Ver valores por frequência</summary>
+              <ul>
+                <li>1× por semana — R$ 220/mês</li>
+                <li>2× por semana — R$ 400/mês</li>
+                <li>3× por semana — R$ 570/mês</li>
+                <li>4× por semana — R$ 720/mês</li>
+                <li>5× por semana — R$ 880/mês</li>
+              </ul>
+            </details>
+            <p class="est-desc">Acesso à biblioteca de videoaulas, listas de exercícios e materiais disponibilizados pelo professor.</p>
+            <ul class="est-list">
+              <li>Matemática e Física incluídas</li>
+              <li>Fundamental II e Médio</li>
+              <li>Presencial ou on-line</li>
+            </ul>
+            <div class="est-card-actions">
+              <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Tenho%20interesse%20no%20plano%20Individual%20mensal%20e%20gostaria%20de%20consultar%20hor%C3%A1rios%20e%20frequ%C3%AAncia." target="_blank" rel="noopener">Consultar plano individual</a>
+            </div>
+          </article>
+
+          <article class="est-card" id="card-turma-serie" data-modalidade="turma-serie">
+            <div class="est-card-top">
+              <span class="est-tag">Turma 3–5 alunos</span>
+              <h3>Acompanhamento por série</h3>
+            </div>
+            <p class="est-price">R$ 250</p>
+            <p class="est-price-note">por aluno/mês · 2 encontros/semana (1h)</p>
+            <p class="est-desc">Acesso ao portal com materiais exclusivos da turma, disponibilizados pelo professor.</p>
+            <ul class="est-list">
+              <li>Matemática e Física incluídas</li>
+              <li>Mesma série (escolas distintas aceitas)</li>
+              <li>Presencial ou on-line</li>
+            </ul>
+            <div class="est-card-actions">
+              <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Tenho%20interesse%20na%20turma%20de%20Acompanhamento%20por%20s%C3%A9rie%20%28R%24%20250%2Faluno%2Fm%C3%AAs%29." target="_blank" rel="noopener">Consultar turma por série</a>
+            </div>
+          </article>
+
+          <article class="est-card" id="card-turma-ifmg" data-modalidade="turma-ifmg">
+            <div class="est-card-top">
+              <span class="est-tag">Turma 3–5 alunos</span>
+              <h3>Preparatório IFMG</h3>
+            </div>
+            <p class="est-price">R$ 250</p>
+            <p class="est-price-note">por aluno/mês · 2 encontros/semana (1h)</p>
+            <p class="est-desc">Acesso ao portal com materiais selecionados para a preparação, disponibilizados pelo professor.</p>
+            <ul class="est-list">
+              <li>Matemática e Física incluídas</li>
+              <li>Foco no processo seletivo do IFMG</li>
+              <li>Presencial ou on-line</li>
+            </ul>
+            <div class="est-card-actions">
+              <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Tenho%20interesse%20na%20turma%20Preparat%C3%B3rio%20IFMG%20%28R%24%20250%2Faluno%2Fm%C3%AAs%29." target="_blank" rel="noopener">Consultar Preparatório IFMG</a>
+            </div>
+          </article>
+
+          <article class="est-card" id="card-turma-enem" data-modalidade="turma-enem">
+            <div class="est-card-top">
+              <span class="est-tag">Turma 3–5 alunos</span>
+              <h3>Preparatório ENEM</h3>
+            </div>
+            <p class="est-price">R$ 250</p>
+            <p class="est-price-note">por aluno/mês · 2 encontros/semana (1h)</p>
+            <p class="est-desc">Acesso ao portal com materiais selecionados para a preparação, disponibilizados pelo professor.</p>
+            <ul class="est-list">
+              <li>Matemática e Física incluídas</li>
+              <li>Ensino Médio e vestibulandos</li>
+              <li>Presencial ou on-line</li>
+            </ul>
+            <div class="est-card-actions">
+              <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Tenho%20interesse%20na%20turma%20Preparat%C3%B3rio%20ENEM%20%28R%24%20250%2Faluno%2Fm%C3%AAs%29." target="_blank" rel="noopener">Consultar Preparatório ENEM</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="container" style="width:100%;max-width:none;padding:0">
+          <div class="est-table-wrap">
+            <table class="est-table" aria-label="Tabela comparativa das modalidades 2027">
+              <thead>
+                <tr>
+                  <th>Modalidade</th>
+                  <th>Valor-base</th>
+                  <th>Encontros</th>
+                  <th>Disciplinas</th>
+                  <th>Acesso ao portal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Aula avulsa individual</strong></td>
+                  <td>R$ 60 antecipados</td>
+                  <td>1 encontro independente (1h)</td>
+                  <td>Matemática ou Física</td>
+                  <td>Sem acesso mensal ao portal</td>
+                </tr>
+                <tr>
+                  <td><strong>Individual mensal</strong></td>
+                  <td>R$ 220 a R$ 880/mês<br><small>1× R$ 220 · 2× R$ 400 · 3× R$ 570 · 4× R$ 720 · 5× R$ 880</small></td>
+                  <td>1 a 5 encontros/semana (1h)</td>
+                  <td>Matemática e Física incluídas</td>
+                  <td>Acesso à biblioteca de videoaulas, listas de exercícios e materiais disponibilizados pelo professor.</td>
+                </tr>
+                <tr>
+                  <td><strong>Acompanhamento por série</strong></td>
+                  <td>R$ 250/aluno/mês<br><small>turma de 3 a 5 alunos</small></td>
+                  <td>2 encontros/semana (1h)</td>
+                  <td>Matemática e Física incluídas</td>
+                  <td>Acesso ao portal com materiais exclusivos da turma, disponibilizados pelo professor.</td>
+                </tr>
+                <tr>
+                  <td><strong>Preparatório IFMG</strong></td>
+                  <td>R$ 250/aluno/mês<br><small>turma de 3 a 5 alunos</small></td>
+                  <td>2 encontros/semana (1h)</td>
+                  <td>Matemática e Física incluídas</td>
+                  <td>Acesso ao portal com materiais selecionados para a preparação, disponibilizados pelo professor.</td>
+                </tr>
+                <tr>
+                  <td><strong>Preparatório ENEM</strong></td>
+                  <td>R$ 250/aluno/mês<br><small>turma de 3 a 5 alunos</small></td>
+                  <td>2 encontros/semana (1h)</td>
+                  <td>Matemática e Física incluídas</td>
+                  <td>Acesso ao portal com materiais selecionados para a preparação, disponibilizados pelo professor.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="est-rules-grid" id="regras">
+            <div class="est-rule-card">
+              <h3>Confirmação e reserva de 48h</h3>
+              <p>Após o oferecimento da vaga pelo atendimento, a reserva vale por <strong>48 horas corridas</strong> (prazo distinto da tolerância de 3 dias de mensalidades recorrentes). A vaga é confirmada com o recebimento da <strong>primeira mensalidade integral</strong> acordada (não há sinal de 50%).</p>
+            </div>
+            <div class="est-rule-card">
+              <h3>Descontos (não cumulativos)</h3>
+              <p>Apenas mensalistas, sempre o maior benefício sobre a base: indicação comum (10% por novo aluno pago, teto de 50%), organizador de turma (5/10/15% recorrentes por 2/3/4 indicados na mesma turma e em dia) ou irmãos (5% dois; 10% três ou mais).</p>
+            </div>
+            <div class="est-rule-card">
+              <h3>Julho e recesso</h3>
+              <p>Em julho não há aula nem mensalidade regular. Quem desejar manter o horário pode optar pela reserva facultativa de 20% da mensalidade-base (R$ 50 na turma), sem crédito em agosto.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="est-section est-section-alt" id="faq">
+      <div class="container">
+        <div class="head">
+          <p class="eyebrow">Perguntas frequentes</p>
+          <h2>Como funciona na prática</h2>
+        </div>
+        <div class="est-faq">
+          <details>
+            <summary>Como consulto horários e confirmo minha vaga?</summary>
+            <p>Clique no botão da modalidade desejada para enviar uma mensagem direta pelo WhatsApp (31) 99992-9813. Após o alinhamento de horário, a reserva de vaga fica aberta por 48 horas corridas e é confirmada com o pagamento da primeira mensalidade integral acordada (não existe sinal de 50%).</p>
+          </details>
+          <details>
+            <summary>A reserva de 48 horas é igual à tolerância de mensalidade?</summary>
+            <p>Não. A reserva inicial de vaga dura 48 horas corridas para confirmar a entrada. Depois de matriculado, as mensalidades recorrentes seguem a tolerância regular de 3 dias após o vencimento.</p>
+          </details>
+          <details>
+            <summary>E se a turma não formar ou ficar com menos de 3 alunos?</summary>
+            <p>As turmas funcionam com 3 a 5 alunos. Se não formar, devolvemos integralmente. Se ficar com 2 alunos, reorganizamos por acordo. Se ficar com apenas 1, encerramos e devolvemos proporcionalmente as aulas não prestadas.</p>
+          </details>
+          <details>
+            <summary>Como funcionam faltas, feriados e reposições?</summary>
+            <p>A mensalidade é fixa conforme calendário letivo. Feriados previstos não têm aula nem reposição. Faltas do aluno não geram reposição automática (aviso preferencial de 24h; exceções por disponibilidade). A turma continua normalmente se alguém faltar. Quando o professor precisa ausentar-se, há reposição ou compensação proporcional.</p>
+          </details>
+          <details>
+            <summary>Existe aula ou cobrança em julho?</summary>
+            <p>Julho não tem aula nem mensalidade regular. Quem desejar manter o horário pode optar pela reserva facultativa de 20% da mensalidade-base (R$ 50 na turma), sem crédito em agosto. Sem reserva, o horário é liberado sem multa.</p>
+          </details>
+          <details>
+            <summary>Os descontos de indicação e irmãos podem ser somados?</summary>
+            <p>Não. Apenas mensalistas participam dos benefícios, aplicando-se sempre o maior desconto sobre a mensalidade-base, sem acumular programas: indicação comum (10% por novo aluno pago, teto de 50%), organizador de turma (5/10/15% recorrentes por 2/3/4 indicados na mesma turma e em dia) ou irmãos (5% para dois; 10% para três ou mais).</p>
+          </details>
+          <details>
+            <summary>Quais são as formas de pagamento?</summary>
+            <p>Pix e dinheiro mantêm o preço-base da tabela 2027. No cartão, a taxa e o valor total são informados explicitamente antes do aceite.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="cta-inner container">
+        <div>
+          <h2>Pronto para consultar horários?</h2>
+          <p>Envie uma mensagem pelo WhatsApp ou acompanhe novidades no Instagram @prof.gabrielpiovesana.</p>
+        </div>
+        <a class="btn whatsapp" href="https://wa.me/5531999929813?text=Ol%C3%A1%2C%20professor%20Gabriel%21%20Vi%20a%20p%C3%A1gina%20de%20aulas%20e%20planos%20e%20quero%20consultar%20hor%C3%A1rios%20e%20vagas." target="_blank" rel="noopener">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 17a9.5 9.5 0 1 1 3 3L2 22z"/><path d="M8 7q-1 6 8 10l2-2-4-2-1 1q-2-1-3-3l1-1-2-4z" fill="currentColor" stroke-width="1"/></svg>
+          Conversar pelo WhatsApp
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer container">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt="Logo GP">
+        <p>Prof. Gabriel Piovesana<br>Física e Matemática · Jardim Profeta, Congonhas/MG<br><small id="year">© 2027</small></p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Início</a>
+        <a href="index.html#materiais">Materiais</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="https://instagram.com/prof.gabrielpiovesana" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const yearEl = document.querySelector('#year');
+      if (yearEl) yearEl.textContent = `© ${new Date().getFullYear()}`;
+      const params = new URLSearchParams(window.location.search);
+      const mod = (params.get('modalidade') || '').trim().toLowerCase();
+      if (!mod) return;
+      const card = document.querySelector(`.est-card[data-modalidade="${CSS.escape(mod)}"]`);
+      if (!card) return;
+      card.classList.add('is-selected');
+      const details = card.querySelector('details.est-freq');
+      if (details) details.open = true;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    })();
+  </script>
+</body>
+</html>

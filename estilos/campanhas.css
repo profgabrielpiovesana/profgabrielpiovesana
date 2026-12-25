@@ -1,0 +1,975 @@
+/* Estilos compartilhados entre aulas.html e campanhas-admin.html.
+   Reaproveita integralmente os tokens de estilos/site.css e estilos/portal.css. */
+
+/* Cabeçalho sem quebras excessivas no desktop e sem sobreposição no painel admin */
+header {
+  position: static;
+}
+@media (min-width: 1024px) {
+  header .brand,
+  header .navlinks a,
+  header .theme-toggle {
+    white-space: nowrap;
+  }
+  header nav {
+    gap: .85rem;
+  }
+  header .navlinks {
+    gap: .95rem;
+    flex-wrap: nowrap;
+  }
+}
+
+.camp-hero {
+  background: radial-gradient(circle at 12% 10%, #39aaf433, transparent 36%), var(--paper);
+  padding: clamp(2.8rem, 6vw, 4.5rem) 0 clamp(2.2rem, 5vw, 3.6rem);
+  border-bottom: 1px solid var(--line);
+}
+.camp-hero-inner {
+  max-width: 50rem;
+}
+.camp-hero h1 {
+  font-size: clamp(2.1rem, 4.8vw, 3.6rem);
+  margin-bottom: 1rem;
+}
+.camp-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 1.25rem;
+  margin-top: 1.4rem;
+  font-size: .92rem;
+  color: var(--muted);
+}
+.camp-hero-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.camp-inline-ico {
+  color: #176ca6;
+  flex-shrink: 0;
+}
+html[data-theme="dark"] .camp-inline-ico {
+  color: #80d7fa;
+}
+
+.camp-section {
+  padding: clamp(2.75rem, 5.5vw, 4.25rem) 0;
+}
+.camp-section-alt {
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+}
+
+/* Grade ampliada exclusivamente para os 5 cartões de modalidades */
+.camp-cards-shell {
+  width: min(1320px, 94vw);
+  margin-inline: auto;
+}
+.camp-cards,
+.camp-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .9rem;
+  align-items: stretch;
+}
+.camp-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: 1.15rem 1.05rem;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 26px #0f172a0b;
+  transition: border-color .16s, box-shadow .16s;
+  min-width: 0;
+}
+.camp-card.is-selected {
+  border: 2px solid var(--blue);
+  box-shadow: 0 14px 34px #39aaf438;
+}
+.camp-card-status-row {
+  display: flex;
+  align-items: center;
+  min-height: 1.6rem;
+}
+.camp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 750;
+  line-height: 1.25;
+  border: 1px solid transparent;
+}
+.camp-status-dot {
+  flex-shrink: 0;
+}
+.camp-status-green  { background: #ecfdf3; color: #14532d; border-color: #86efac; }
+.camp-status-yellow { background: #fffbeb; color: #78350f; border-color: #fcd34d; }
+.camp-status-orange { background: #fff7ed; color: #7c2d12; border-color: #fdba74; }
+.camp-status-red    { background: #fef2f2; color: #7f1d1d; border-color: #fca5a5; }
+.camp-status-blue   { background: #eff6ff; color: #1e3a8a; border-color: #93c5fd; }
+
+.camp-procura {
+  margin: -.15rem 0 0;
+  font-size: .78rem;
+  line-height: 1.3;
+  color: var(--muted);
+  font-weight: 600;
+}
+.camp-card-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+}
+.camp-card h3 {
+  font-family: var(--sans);
+  font-size: 1.06rem;
+  line-height: 1.25;
+  margin: 0;
+}
+.camp-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: .16rem .58rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 750;
+  background: #edf5fc;
+  color: #176ca6;
+  white-space: nowrap;
+}
+.camp-price {
+  font-size: 1.48rem;
+  font-weight: 800;
+  color: var(--dark);
+  margin: .15rem 0 0;
+  line-height: 1.15;
+}
+.camp-price-range {
+  font-size: 1.26rem;
+}
+.camp-price-unit {
+  font-size: .88rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.camp-price-note {
+  margin: 0;
+  font-size: .81rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.camp-faixas-details {
+  margin: .1rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: .4rem .6rem;
+  font-size: .8rem;
+}
+.camp-faixas-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #176ca6;
+  list-style-position: inside;
+  line-height: 1.35;
+}
+.camp-faixas-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: .4rem;
+  font-size: .8rem;
+}
+.camp-faixas-table th,
+.camp-faixas-table td {
+  padding: .24rem .2rem;
+  border-top: 1px solid var(--line);
+}
+.camp-faixas-table th {
+  text-align: left;
+  font-weight: 650;
+  color: var(--muted);
+}
+.camp-faixas-table td {
+  text-align: right;
+  font-weight: 750;
+  color: var(--dark);
+}
+.camp-card p.camp-desc {
+  margin: 0;
+  font-size: .87rem;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.camp-card-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding-top: .55rem;
+}
+.camp-card-actions .camp-card-cta {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.18;
+  padding: .45rem .6rem;
+}
+.camp-btn-sm {
+  min-height: 40px;
+  padding: .45rem .9rem;
+  font-size: .84rem;
+}
+.camp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.camp-form-actions .camp-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.btn:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+  background: #475569;
+  color: #f8fafc;
+  border-color: #475569;
+}
+.camp-form-actions {
+  align-items: center;
+}
+
+.camp-table-hint {
+  display: none;
+  margin: 1.5rem 0 .4rem;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.camp-table-wrap {
+  overflow-x: auto;
+  margin-top: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.camp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+.camp-table th,
+.camp-table td {
+  text-align: left;
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.camp-table th {
+  background: #edf5fa;
+  font-weight: 750;
+}
+.camp-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.camp-turmas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+.camp-turma-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.camp-turma-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: center;
+}
+.camp-turma-card h3 {
+  font-family: var(--sans);
+  font-size: 1.08rem;
+  margin: 0;
+}
+.camp-turma-actions {
+  margin-top: auto;
+  padding-top: .45rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.camp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  width: fit-content;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  font-size: .76rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.camp-badge-ok       { background: #dcfce7; color: #166534; }
+.camp-badge-warn     { background: #fef3c7; color: #92400e; }
+.camp-badge-full     { background: #fee2e2; color: #991b1b; }
+.camp-badge-demo     { background: #e2e8f0; color: #334155; }
+.camp-badge-azul     { background: #dbeafe; color: #1e40af; }
+.camp-badge-celeste  { background: #e0f2fe; color: #075985; }
+.camp-badge-ambar    { background: #fef3c7; color: #92400e; }
+.camp-badge-roxo     { background: #f3e8ff; color: #6b21a8; }
+.camp-badge-turquesa { background: #ccfbf1; color: #115e59; }
+.camp-badge-laranja  { background: #ffedd5; color: #9a3412; }
+.camp-badge-verde    { background: #dcfce7; color: #166534; }
+.camp-badge-vermelho { background: #fee2e2; color: #991b1b; }
+.camp-badge-cinza    { background: #e2e8f0; color: #334155; }
+.camp-badge-ocupa    { background: #ffedd5; color: #7c2d12; border: 1px solid #fdba74; }
+.camp-badge-livre    { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+.camp-form-box {
+  max-width: 52rem;
+  padding: clamp(1.3rem, 3vw, 2.2rem);
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 40px #0f172a0d;
+}
+.camp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.camp-field {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+.camp-field[hidden] {
+  display: none;
+}
+.camp-field-full {
+  grid-column: 1 / -1;
+}
+.camp-field label {
+  font-weight: 700;
+  font-size: .92rem;
+}
+.camp-field small,
+.camp-help {
+  color: var(--muted);
+  font-size: .84rem;
+}
+.camp-field input,
+.camp-field select,
+.camp-field textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: .65rem .8rem;
+  border: 1px solid #8a9bad;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--dark);
+  font: inherit;
+}
+.camp-field textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+.camp-checkline {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  font-weight: 500;
+  font-size: .94rem;
+}
+.camp-checkline input[type="checkbox"],
+.camp-checkline input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin-top: .2rem;
+  flex-shrink: 0;
+}
+.camp-fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .9rem 1rem;
+  margin: 0;
+  display: grid;
+  gap: .55rem;
+}
+.camp-fieldset legend {
+  font-weight: 750;
+  padding-inline: .35rem;
+  font-size: .92rem;
+}
+.camp-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.camp-feedback {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.camp-feedback.is-ok {
+  border-color: #22c55e;
+  background: #f0fdf4;
+  color: #14532d;
+}
+.camp-feedback.is-error {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.camp-feedback.is-wait {
+  border-color: #a855f7;
+  background: #faf5ff;
+  color: #581c87;
+}
+.camp-feedback .actions {
+  margin-top: .85rem;
+}
+
+.camp-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.camp-rule-card {
+  padding: 1.2rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.camp-rule-card h3 {
+  font-family: var(--sans);
+  font-size: 1.02rem;
+  margin: 0 0 .35rem;
+}
+.camp-rule-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .91rem;
+}
+
+.camp-faq {
+  display: grid;
+  gap: .75rem;
+  max-width: 52rem;
+}
+.camp-faq details {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: .9rem 1.1rem;
+}
+.camp-faq summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.camp-faq details p {
+  margin: .65rem 0 0;
+  color: var(--muted);
+  font-size: .94rem;
+}
+
+.camp-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  background: var(--dark);
+  color: #fff;
+  padding: .75rem 1.1rem;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px #0004;
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+/* Painel administrativo (campanhas-admin.html) */
+.adm-wrap {
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.adm-stat {
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.adm-stat strong {
+  display: block;
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+.adm-stat span {
+  color: var(--muted);
+  font-size: .82rem;
+}
+.adm-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) repeat(4, minmax(140px, 1fr));
+  gap: .65rem;
+  align-items: end;
+}
+.adm-list {
+  display: grid;
+  gap: .85rem;
+}
+.adm-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.1rem;
+  background: #fff;
+  display: grid;
+  gap: .72rem;
+}
+.adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .75rem;
+}
+.adm-card-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1.12rem;
+}
+.adm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  font-size: .87rem;
+  color: var(--muted);
+}
+.adm-reserva-box {
+  border: 1px solid #5eead4;
+  background: #f0fdfa;
+  color: #134e4a;
+  border-radius: 10px;
+  padding: .65rem .85rem;
+  font-size: .85rem;
+  display: grid;
+  gap: .25rem;
+}
+.adm-reserva-box.is-expirada {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+.adm-opcoes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  align-items: center;
+  font-size: .82rem;
+}
+.adm-opcao-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .22rem .55rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--dark);
+}
+.adm-card-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.adm-card-controls label {
+  min-width: 0;
+  max-width: 100%;
+}
+.adm-card-controls select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: .4rem .6rem;
+  border: 1px solid #8a9bad;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--dark);
+}
+.adm-turmas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  margin-bottom: 1rem;
+}
+.adm-config-prazo {
+  display: grid;
+  gap: .4rem;
+}
+.adm-config-prazo label {
+  font-weight: 700;
+  font-size: .88rem;
+}
+.adm-config-prazo-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.adm-config-prazo-row input {
+  width: 96px;
+  min-height: 40px;
+  padding: .35rem .6rem;
+  border: 1px solid #8a9bad;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--dark);
+  font: inherit;
+}
+html[data-theme="dark"] .adm-config-prazo-row input {
+  background: #0f172a;
+  color: #edf6fa;
+  border-color: #60738b;
+}
+.adm-history {
+  border-top: 1px solid var(--line);
+  padding-top: .7rem;
+  font-size: .86rem;
+}
+.adm-history ul {
+  margin: .4rem 0 0;
+  padding-inline-start: 1.1rem;
+  color: var(--muted);
+}
+.adm-obs-item {
+  background: var(--paper);
+  border-left: 3px solid var(--blue);
+  padding: .45rem .7rem;
+  border-radius: 6px;
+  margin-top: .35rem;
+}
+.adm-session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.adm-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: end;
+}
+.adm-dialog {
+  width: min(38rem, 92vw);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 1.25rem;
+  background: var(--paper);
+  color: var(--dark);
+}
+.adm-dialog::backdrop {
+  background: #0f172a88;
+}
+.adm-ambiguidade-opcoes {
+  display: grid;
+  gap: .5rem;
+  margin-block: .75rem;
+}
+.adm-ambiguidade-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .65rem .8rem;
+  background: #fff;
+}
+.adm-perm-cell {
+  text-align: center !important;
+  white-space: nowrap;
+}
+.adm-perm-sim {
+  color: #166534;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.adm-perm-nao {
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.adm-perm-futuro {
+  color: #92400e;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+/* Tema escuro */
+html[data-theme="dark"] .camp-card,
+html[data-theme="dark"] .camp-turma-card,
+html[data-theme="dark"] .camp-form-box,
+html[data-theme="dark"] .camp-rule-card,
+html[data-theme="dark"] .camp-faq details,
+html[data-theme="dark"] .camp-table-wrap,
+html[data-theme="dark"] .adm-card,
+html[data-theme="dark"] .adm-ambiguidade-item {
+  background: #18253a;
+  color: #edf6fa;
+}
+html[data-theme="dark"] .camp-faixas-details {
+  background: #131d30;
+  border-color: #334155;
+}
+html[data-theme="dark"] .camp-faixas-details summary {
+  color: #80d7fa;
+}
+html[data-theme="dark"] .camp-faixas-table td {
+  color: #edf6fa;
+}
+html[data-theme="dark"] .camp-status-green  { background: #0c2919; color: #bbf7d0; border-color: #16a34a; }
+html[data-theme="dark"] .camp-status-yellow { background: #2d2007; color: #fde68a; border-color: #d97706; }
+html[data-theme="dark"] .camp-status-orange { background: #311709; color: #fed7aa; border-color: #ea580c; }
+html[data-theme="dark"] .camp-status-red    { background: #331215; color: #fecaca; border-color: #dc2626; }
+html[data-theme="dark"] .camp-status-blue   { background: #10263f; color: #bfdbfe; border-color: #3b82f6; }
+
+html[data-theme="dark"] .camp-badge-ocupa {
+  background: #3b1908;
+  color: #fed7aa;
+  border-color: #ea580c;
+}
+html[data-theme="dark"] .camp-badge-livre {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #475569;
+}
+html[data-theme="dark"] .adm-reserva-box {
+  background: #0d2a2a;
+  border-color: #14b8a6;
+  color: #ccfbf1;
+}
+html[data-theme="dark"] .adm-reserva-box.is-expirada {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .adm-opcao-chip {
+  background: #131d30;
+  color: #edf6fa;
+}
+html[data-theme="dark"] .adm-dialog {
+  background: #131d30;
+  color: #edf6fa;
+}
+html[data-theme="dark"] .adm-perm-sim { color: #86efac; }
+html[data-theme="dark"] .adm-perm-nao { color: #94a3b8; }
+html[data-theme="dark"] .adm-perm-futuro { color: #fcd34d; }
+
+html[data-theme="dark"] .btn.outline {
+  color: #edf6fa;
+  border-color: #80d7fa;
+}
+html[data-theme="dark"] .btn.outline:hover {
+  background: #253852;
+}
+html[data-theme="dark"] .camp-table th {
+  background: #131d30;
+}
+html[data-theme="dark"] .camp-price {
+  color: #edf6fa;
+}
+html[data-theme="dark"] .camp-tag {
+  background: #22354f;
+  color: #80d7fa;
+}
+html[data-theme="dark"] .camp-field input,
+html[data-theme="dark"] .camp-field select,
+html[data-theme="dark"] .camp-field textarea,
+html[data-theme="dark"] .adm-card-controls select {
+  background: #0f172a;
+  color: #edf6fa;
+  border-color: #60738b;
+}
+html[data-theme="dark"] .camp-feedback.is-ok {
+  background: #0d2b1c;
+  color: #bbf7d0;
+  border-color: #16a34a;
+}
+html[data-theme="dark"] .camp-feedback.is-error {
+  background: #331318;
+  color: #fecaca;
+  border-color: #dc2626;
+}
+html[data-theme="dark"] .camp-feedback.is-wait {
+  background: #261436;
+  color: #e9d5ff;
+  border-color: #9333ea;
+}
+
+/* Responsividade dos 5 cartões:
+   >= 1200px (1280px e 1440px): 5 na mesma linha
+   641px..1199px (tablet 768px): 2 colunas equilibradas (5º sem órfão)
+   <= 640px (390px e 360px): 1 coluna */
+@media (max-width: 1199px) {
+  .camp-cards,
+  .camp-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .camp-cards-grid > .camp-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: min(100%, calc(50% - .5rem));
+    justify-self: center;
+  }
+  .camp-table-hint {
+    display: block;
+  }
+  .camp-table-wrap {
+    margin-top: .5rem;
+  }
+}
+@media (max-width: 900px) {
+  .adm-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .camp-table-hint {
+    display: none;
+  }
+  .camp-table-wrap {
+    margin-top: 1.5rem;
+    border: 0;
+    background: transparent;
+    overflow-x: visible;
+  }
+  .camp-table-responsive thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .camp-table-responsive,
+  .camp-table-responsive tbody,
+  .camp-table-responsive tr,
+  .camp-table-responsive td {
+    display: block;
+    width: 100%;
+  }
+  .camp-table-responsive tr {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    padding: .75rem .9rem;
+    margin-bottom: .75rem;
+  }
+  html[data-theme="dark"] .camp-table-responsive tr {
+    background: #18253a;
+  }
+  .camp-table-responsive td {
+    border-bottom: 1px solid var(--line);
+    padding: .42rem 0;
+  }
+  .camp-table-responsive td:last-child {
+    border-bottom: 0;
+  }
+  .camp-table-responsive td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: .72rem;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    margin-bottom: .12rem;
+  }
+}
+@media (max-width: 680px) {
+  .camp-form-grid,
+  .adm-filters {
+    grid-template-columns: 1fr;
+  }
+  .adm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .camp-cards,
+  .camp-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .camp-cards-grid > .camp-card:last-child:nth-child(odd) {
+    grid-column: auto;
+    width: 100%;
+  }
+  .camp-cards-shell {
+    width: min(100%, 92vw);
+  }
+  .adm-opcao-chip {
+    flex: 1 1 100%;
+  }
+  .camp-toast {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    top: auto;
+    text-align: center;
+  }
+}
