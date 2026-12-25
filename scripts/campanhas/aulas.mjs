@@ -45,6 +45,11 @@ function formatarDataHora(iso) {
 let turmasAtuais = [];
 let resumoModalidadesAtual = [];
 let toastTimer = null;
+let enviandoFormulario = false;
+let carregandoTurmasPromise = null;
+let ultimaAtualizacaoMs = 0;
+let usuarioAlterouModalidade = false;
+const INTERVALO_ATUALIZACAO_MS = 30_000;
 
 function mostrarToast(msg) {
   const el = document.querySelector('#camp-toast');
@@ -57,7 +62,15 @@ function mostrarToast(msg) {
   }, 3000);
 }
 
-function obterIndicadorDisponibilidade({ tipo, vagasDisponiveis, statusDisponibilidade }) {
+export function obterIndicadorDisponibilidade({
+  tipo,
+  vagasDisponiveis,
+  statusDisponibilidade,
+  interessados = 0,
+  emEspera = 0,
+  possuiFilaDisputada = undefined,
+  possuiFilaAtiva = false,
+}) {
   if (tipo !== 'turma' || statusDisponibilidade === 'consultar' || vagasDisponiveis === null || vagasDisponiveis === undefined) {
     return {
       classe: 'camp-status-blue',
@@ -65,9 +78,12 @@ function obterIndicadorDisponibilidade({ tipo, vagasDisponiveis, statusDisponibi
       texto: 'Consultar disponibilidade',
       cta: 'Consultar disponibilidade',
       lotada: false,
+      disputada: false,
+      filaAtiva: false,
     };
   }
-  const n = Number(vagasDisponiveis);
+  const n = Math.max(0, Number(vagasDisponiveis));
+  const fila = Math.max(0, Number(emEspera || interessados || 0));
   if (n <= 0) {
     return {
       classe: 'camp-status-red',
@@ -75,53 +91,132 @@ function obterIndicadorDisponibilidade({ tipo, vagasDisponiveis, statusDisponibi
       texto: 'Turma lotada',
       cta: 'Entrar na lista de espera',
       lotada: true,
+      disputada: true,
+      filaAtiva: fila > 0,
+    };
+  }
+  const disputada = possuiFilaDisputada ?? (fila >= n);
+  const filaAtiva = Boolean(possuiFilaAtiva) || fila > 0;
+  if (disputada) {
+    const base = n === 1 ? '1 vaga sem reserva' : `${n} vagas sem reserva`;
+    return {
+      classe: 'camp-status-orange',
+      cor: '#ea580c',
+      texto: `${base} · disputada pela fila`,
+      cta: 'Entrar na fila de prioridade',
+      lotada: false,
+      disputada: true,
+      filaAtiva: true,
+    };
+  }
+  if (filaAtiva) {
+    const base = n === 1 ? '1 vaga sem reserva' : `${n} vagas sem reserva`;
+    return {
+      classe: 'camp-status-yellow',
+      cor: '#d97706',
+      texto: `${base} · fila ativa`,
+      cta: possuiFilaDisputada === false ? 'Escolher turno' : 'Entrar na fila de prioridade',
+      lotada: false,
+      disputada: false,
+      filaAtiva: true,
     };
   }
   if (n === 1) {
     return {
       classe: 'camp-status-orange',
       cor: '#ea580c',
-      texto: 'Última vaga disponível',
+      texto: 'Última vaga sem reserva',
       cta: 'Tenho interesse',
       lotada: false,
+      disputada: false,
+      filaAtiva: false,
     };
   }
   if (n === 2) {
     return {
       classe: 'camp-status-yellow',
       cor: '#d97706',
-      texto: 'Restam 2 vagas',
+      texto: 'Restam 2 vagas sem reserva',
       cta: 'Tenho interesse',
       lotada: false,
+      disputada: false,
+      filaAtiva: false,
     };
   }
   return {
     classe: 'camp-status-green',
     cor: '#16a34a',
-    texto: `${n} vagas disponíveis`,
+    texto: `${n} vagas sem reserva`,
     cta: 'Tenho interesse',
     lotada: false,
+    disputada: false,
+    filaAtiva: false,
   };
 }
 
-function textoProcuraSecundario({ lotada, interessados = 0, emEspera = 0, escopo = 'turma' }) {
+export function textoProcuraSecundario({
+  lotada,
+  vagasDisponiveis = null,
+  interessados = 0,
+  emEspera = 0,
+  escopo = 'turma',
+}) {
+  const q = Math.max(0, Number(lotada ? (emEspera || interessados || 0) : (interessados || emEspera || 0)));
+  if (q <= 0) return '';
   if (lotada) {
-    const q = Number(emEspera || 0);
-    if (q <= 0) return '';
     return q === 1
       ? '1 pessoa na lista de espera.'
       : `${q} pessoas na lista de espera.`;
   }
-  const q = Number(interessados || 0);
-  if (q <= 0) return '';
+  const n = vagasDisponiveis === null || vagasDisponiveis === undefined ? null : Math.max(0, Number(vagasDisponiveis));
+  const disputada = n !== null && n > 0 && q >= n;
+  const procuraBase = q === 1
+    ? '1 pessoa demonstrou interesse'
+    : `${q} pessoas demonstraram interesse`;
   if (escopo === 'modalidade') {
-    return q === 1
-      ? '1 pessoa demonstrou interesse.'
-      : `${q} pessoas demonstraram interesse.`;
+    if (disputada) {
+      return `${procuraBase} (fila com prioridade sobre as vagas).`;
+    }
+    return `${procuraBase} (fila com prioridade nesta modalidade).`;
   }
-  return q === 1
-    ? '1 pessoa demonstrou interesse nesta turma.'
-    : `${q} pessoas demonstraram interesse nesta turma.`;
+  if (disputada) {
+    return `${procuraBase} (fila com prioridade sobre esta vaga).`;
+  }
+  return `${procuraBase} (fila com prioridade nesta turma).`;
+}
+
+export function normalizarResumoOfertas27(dados) {
+  const turmas = Array.isArray(dados?.turmas)
+    ? dados.turmas.map((t) => ({
+        ...t,
+        vagasDisponiveis: Math.max(0, Number(t.vagasDisponiveis ?? 0)),
+        interessadosDistintosAtivos: Math.max(0, Number(t.interessadosDistintosAtivos ?? t.emEspera ?? 0)),
+        emEspera: Math.max(0, Number(t.emEspera ?? t.interessadosDistintosAtivos ?? 0)),
+        lotada: Boolean(t.lotada) || Number(t.vagasDisponiveis ?? 0) <= 0,
+        nome: `${MODALIDADE_POR_ID[t.modalidade]?.nomeCurto || t.modalidade} · ${t.turno}`,
+        horario: 'A combinar',
+      }))
+    : [];
+  const totais = dados?.totais && typeof dados.totais === 'object' ? dados.totais : {};
+  const resumoModalidades = MODALIDADES.map(({ id, tipo }) => {
+    const ts = turmas.filter((t) => t.modalidade === id);
+    const n = Math.max(0, Number(totais[id] || 0));
+    const totalVagas = ts.reduce((acc, t) => acc + t.vagasDisponiveis, 0);
+    const turnosComVaga = ts.filter((t) => t.vagasDisponiveis > 0);
+    const possuiFilaAtiva = tipo === 'turma' && (n > 0 || ts.some((t) => t.emEspera > 0));
+    const possuiFilaDisputada = tipo === 'turma' && totalVagas > 0 && (
+      (turnosComVaga.length > 0 && turnosComVaga.every((t) => t.emEspera >= t.vagasDisponiveis))
+    );
+    return {
+      modalidade: id,
+      interessadosDistintosAtivos: n,
+      emEspera: n,
+      vagasDisponiveisParaNovos: totalVagas,
+      possuiFilaAtiva,
+      possuiFilaDisputada,
+    };
+  });
+  return { turmas, resumoModalidades };
 }
 
 function linkCompartilhavelModalidade(modalidadeId) {
@@ -181,10 +276,15 @@ function renderizarModalidades(modalidadeSelecionada = '') {
         tipo: m.tipo,
         vagasDisponiveis: resumoMod ? resumoMod.vagasDisponiveisParaNovos : null,
         statusDisponibilidade: resumoMod ? resumoMod.statusDisponibilidade : 'consultar',
+        interessados: resumoMod ? resumoMod.interessadosDistintosAtivos : 0,
+        emEspera: resumoMod ? resumoMod.emEspera : 0,
+        possuiFilaDisputada: Boolean(resumoMod?.possuiFilaDisputada),
+        possuiFilaAtiva: Boolean(resumoMod?.possuiFilaAtiva),
       });
       const procura = resumoMod
         ? textoProcuraSecundario({
             lotada: indicador.lotada,
+            vagasDisponiveis: m.tipo === 'turma' ? resumoMod.vagasDisponiveisParaNovos : null,
             interessados: resumoMod.interessadosDistintosAtivos,
             emEspera: resumoMod.emEspera,
             escopo: 'modalidade',
@@ -224,7 +324,7 @@ function renderizarModalidades(modalidadeSelecionada = '') {
           ${precoHtml}
           <p class="camp-desc">${escapeHtml(m.resumo)}</p>
           <div class="camp-card-actions">
-            <button type="button" class="btn ${indicador.lotada ? 'outline' : 'dark'} camp-btn-sm camp-card-cta" data-action="selecionar-modalidade" data-modalidade="${escapeHtml(m.id)}">${escapeHtml(indicador.cta)}</button>
+            <button type="button" class="btn ${indicador.lotada || indicador.disputada ? 'outline' : 'dark'} camp-btn-sm camp-card-cta" data-action="selecionar-modalidade" data-modalidade="${escapeHtml(m.id)}">${escapeHtml(indicador.cta)}</button>
             <button type="button" class="btn outline camp-icon-btn" data-action="copiar-link" data-modalidade="${escapeHtml(m.id)}" aria-label="Compartilhar link de ${escapeHtml(m.nome)}" title="Compartilhar link">
               ${SVG_SHARE_ICON}
             </button>
@@ -288,8 +388,20 @@ function renderizarCheckboxesTurmas({ preservarSelecao = true } = {}) {
         tipo: 'turma',
         vagasDisponiveis: t.vagasDisponiveis,
         statusDisponibilidade: t.statusDisponibilidade,
+        interessados: t.interessadosDistintosAtivos,
+        emEspera: t.emEspera,
       });
-      const status = t.lotada ? ' (lotada — lista de espera)' : ` (${indicador.texto})`;
+      const fila = Math.max(0, Number(t.emEspera || t.interessadosDistintosAtivos || 0));
+      let status = '';
+      if (t.lotada) {
+        status = fila > 0 ? ` (lotada — ${fila} na lista de espera)` : ' (lotada — lista de espera)';
+      } else if (indicador.disputada) {
+        status = ` (${indicador.texto} — ${fila} na fila com prioridade)`;
+      } else if (indicador.filaAtiva) {
+        status = ` (${t.vagasDisponiveis === 1 ? '1 vaga sem reserva' : `${t.vagasDisponiveis} vagas sem reserva`} — ${fila} na fila com prioridade)`;
+      } else {
+        status = ` (${indicador.texto})`;
+      }
       return `
         <label class="camp-checkline">
           <input type="checkbox" name="turmasInteresseIds" value="${escapeHtml(t.id)}"${checked}>
@@ -313,14 +425,17 @@ function renderizarTurmas(turmas, { preservarSelecao = true } = {}) {
             tipo: 'turma',
             vagasDisponiveis: t.vagasDisponiveis,
             statusDisponibilidade: t.statusDisponibilidade,
+            interessados: t.interessadosDistintosAtivos,
+            emEspera: t.emEspera,
           });
           const procura = textoProcuraSecundario({
             lotada: indicador.lotada,
+            vagasDisponiveis: t.vagasDisponiveis,
             interessados: t.interessadosDistintosAtivos,
             emEspera: t.emEspera,
             escopo: 'turma',
           });
-          const btnTexto = t.lotada ? 'Entrar na lista de espera' : 'Tenho interesse';
+          const btnTexto = indicador.cta;
           return `
             <article class="camp-turma-card" data-turma-card="${escapeHtml(t.id)}">
               <div class="camp-turma-badges">
@@ -337,7 +452,7 @@ function renderizarTurmas(turmas, { preservarSelecao = true } = {}) {
               </p>
               ${t.observacao ? `<p class="camp-help" style="margin:0;">${escapeHtml(t.observacao)}</p>` : ''}
               <div class="camp-turma-actions">
-                <button type="button" class="btn ${t.lotada ? 'outline' : 'dark'} camp-btn-sm" data-action="escolher-turma" data-turma-id="${escapeHtml(t.id)}" data-modalidade="${escapeHtml(t.modalidade)}">
+                <button type="button" class="btn ${indicador.lotada || indicador.disputada ? 'outline' : 'dark'} camp-btn-sm" data-action="escolher-turma" data-turma-id="${escapeHtml(t.id)}" data-modalidade="${escapeHtml(t.modalidade)}">
                   ${escapeHtml(btnTexto)}
                 </button>
               </div>
@@ -350,30 +465,36 @@ function renderizarTurmas(turmas, { preservarSelecao = true } = {}) {
   renderizarCheckboxesTurmas({ preservarSelecao });
 }
 
-async function carregarTurmas({ preservarSelecao = true } = {}) {
-  try {
-    const db = await getSessionClient()
-    const {data:dados,error} = await db.rpc('ofertas27')
-    if(error || dados?.turmas?.length !== 6) throw Error('agenda')
-    for(const t of dados.turmas){
-      t.nome = MODALIDADE_POR_ID[t.modalidade].nomeCurto + ' · ' + t.turno
-      t.horario = 'A combinar'
+async function carregarTurmas({ preservarSelecao = true, notificarFalha = false } = {}) {
+  if (carregandoTurmasPromise) return carregandoTurmasPromise;
+  carregandoTurmasPromise = (async () => {
+    try {
+      const db = await getSessionClient();
+      const { data: dados, error } = await db.rpc('ofertas27');
+      if (error || dados?.turmas?.length !== 6) throw Error('agenda');
+      const { turmas, resumoModalidades } = normalizarResumoOfertas27(dados);
+      resumoModalidadesAtual = resumoModalidades;
+      renderizarModalidades(document.querySelector('#f-modalidade')?.value || '');
+      renderizarTurmas(turmas, { preservarSelecao });
+      const btnEnviar = document.querySelector('#btn-enviar-interesse');
+      if (btnEnviar && !enviandoFormulario) btnEnviar.disabled = false;
+      ultimaAtualizacaoMs = Date.now();
+      return true;
+    } catch {
+      if (turmasAtuais.length === 0) {
+        const grid = document.querySelector('#turmas-grid');
+        if (grid) {
+          grid.innerHTML = '<p class="camp-help">Não foi possível atualizar a agenda. <a href="aulas-estatico.html">Consultar os planos e falar pelo WhatsApp</a>.</p>';
+        }
+      } else if (notificarFalha) {
+        mostrarToast('Não foi possível atualizar os contadores agora. Exibindo a última consulta.');
+      }
+      return false;
+    } finally {
+      carregandoTurmasPromise = null;
     }
-    resumoModalidadesAtual = MODALIDADES.map(({id})=>{
-      const ts = dados.turmas.filter(t=>t.modalidade===id)
-      const n = dados.totais[id] || 0
-      return { modalidade:id, interessadosDistintosAtivos:n, emEspera:n,
-        vagasDisponiveisParaNovos:ts.reduce((n,t)=>n+t.vagasDisponiveis,0) }
-    })
-    renderizarModalidades(document.querySelector('#f-modalidade')?.value || '');
-    renderizarTurmas(dados.turmas || [], { preservarSelecao });
-    document.querySelector('#btn-enviar-interesse').disabled=false;
-  } catch {
-    const grid = document.querySelector('#turmas-grid');
-    if (grid) {
-      grid.innerHTML = '<p class="camp-help">Não foi possível atualizar a agenda. <a href="aulas-estatico.html">Consultar os planos e falar pelo WhatsApp</a>.</p>';
-    }
-  }
+  })();
+  return carregandoTurmasPromise;
 }
 
 function sincronizarBlocoMenor() {
@@ -431,6 +552,7 @@ function renderizarFeedback(tipo, htmlConteudo) {
 
 async function enviarFormulario(ev) {
   ev.preventDefault();
+  if (enviandoFormulario) return;
   const form = ev.currentTarget;
   const btn = document.querySelector('#btn-enviar-interesse');
   const turmasMarcadas = [...form.querySelectorAll('input[name="turmasInteresseIds"]:checked')].map((el) => el.value);
@@ -453,93 +575,156 @@ async function enviarFormulario(ev) {
     website: form.website.value,
   };
 
+  if (payload.modalidade.startsWith('turma-') && !turmasMarcadas.length) {
+    renderizarFeedback('wait', 'Selecione pelo menos um turno para entrar na fila.');
+    return;
+  }
+
+  enviandoFormulario = true;
   if (btn) btn.disabled = true;
+  let registrado = false;
   try {
-    if(payload.modalidade.startsWith('turma-') && !turmasMarcadas.length){
-      renderizarFeedback('wait','Selecione pelo menos um turno para entrar na fila.')
-      return
+    const db = await getSessionClient();
+    const { data, error } = await db.rpc('inscrever27', { p: payload });
+    if (error || data !== true) {
+      const errMsg = String(error?.message || '').trim();
+      const erroRede = /fetch|network|offline|timeout|abort|load failed/i.test(errMsg) && !error?.code;
+      if (erroRede) {
+        renderizarFeedback(
+          'error',
+          '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados não criam outro pedido).</p>'
+        );
+        return;
+      }
+      const msg = errMsg === 'LIMITE'
+        ? 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente — seus dados continuam preenchidos.'
+        : errMsg === 'TURNO_INVALIDO'
+          ? 'Confira o turno selecionado para esta modalidade e tente novamente.'
+          : 'Não foi possível registrar. Confira o telefone com DDD e os dados do responsável ou fale pelo WhatsApp.';
+      renderizarFeedback('error', escapeHtml(msg));
+      return;
     }
-    const db = await getSessionClient()
-    const {data,error} = await db.rpc('inscrever27',{p:payload})
-    if(error || data!==true){
-      renderizarFeedback('error','Não foi possível registrar. Confira o telefone com DDD e os dados do responsável ou fale pelo WhatsApp.')
-      return
-    }
-    const wa = montarLinkWhatsApp('Olá, professor Gabriel! Enviei meu interesse em ' + MODALIDADE_POR_ID[payload.modalidade].nome + '. Podemos conversar sobre os horários?')
-    renderizarFeedback('ok', '<strong>Interesse registrado!</strong><p>Se você já tinha enviado, mantive o pedido anterior. Vou falar com você pelo WhatsApp. A vaga ainda não está reservada.</p><a class="btn whatsapp" href="'+escapeHtml(wa)+'">Falar pelo WhatsApp</a>')
+    registrado = true;
+    const nomeMod = MODALIDADE_POR_ID[payload.modalidade]?.nome || 'aulas';
+    const wa = montarLinkWhatsApp('Olá, professor Gabriel! Enviei meu interesse em ' + nomeMod + '. Podemos conversar sobre os horários?');
+    renderizarFeedback(
+      'ok',
+      '<strong>Interesse registrado!</strong><p>Se você já tinha enviado, mantive o pedido anterior. Vou falar com você pelo WhatsApp. A vaga ainda não está reservada.</p><a class="btn whatsapp" href="' + escapeHtml(wa) + '" target="_blank" rel="noopener noreferrer">Falar pelo WhatsApp</a>'
+    );
     form.reset();
+    usuarioAlterouModalidade = false;
     sincronizarBlocoMenor();
     aplicarParametrosUrl();
-    await carregarTurmas({ preservarSelecao: false });
   } catch {
-    renderizarFeedback(
-      'error',
-      '<strong>Erro de conexão</strong><p>Não foi possível falar com o site agora. Tente novamente em instantes.</p>'
-    );
+    if (!registrado) {
+      renderizarFeedback(
+        'error',
+        '<strong>Erro de conexão</strong><p>Não foi possível confirmar o envio agora. Seus dados continuam no formulário; você pode tentar novamente em instantes (reenvios duplicados não criam outro pedido).</p>'
+      );
+      return;
+    }
   } finally {
+    enviandoFormulario = false;
     if (btn) btn.disabled = false;
+  }
+
+  if (registrado) {
+    const atualizado = await carregarTurmas({ preservarSelecao: false });
+    if (!atualizado) {
+      const box = document.querySelector('#interesse-feedback');
+      if (box && !box.hidden) {
+        const aviso = document.createElement('p');
+        aviso.className = 'camp-help';
+        aviso.style.marginTop = '.5rem';
+        aviso.textContent = 'Seu pedido já foi salvo. Não foi possível atualizar os contadores agora.';
+        box.append(aviso);
+      }
+    }
   }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const yearEl = document.querySelector('#year');
-  if (yearEl) yearEl.textContent = `© ${new Date().getFullYear()}`;
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', async () => {
+    const yearEl = document.querySelector('#year');
+    if (yearEl) yearEl.textContent = `© ${new Date().getFullYear()}`;
 
-  renderizarModalidades();
-  aplicarParametrosUrl();
-  sincronizarBlocoMenor();
-  document.querySelector('#interesse-form').addEventListener('submit', enviarFormulario);
-  carregarTurmas().then(()=>{if(new URLSearchParams(location.search).has('turma')) aplicarParametrosUrl()});
-
-  document.querySelector('#f-menor')?.addEventListener('change', sincronizarBlocoMenor);
-  document.querySelector('#f-modalidade')?.addEventListener('change', (ev) => {
-    destacarCardModalidade(ev.target.value);
-    renderizarCheckboxesTurmas({ preservarSelecao: false });
-  });
-  document.querySelector('#btn-copiar-link-atual')?.addEventListener('click', () => {
-    const mod = document.querySelector('#f-modalidade')?.value || '';
-    const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
-    compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
-  });
-
-
-  // Delegação de eventos para cards de modalidades e turmas (zero handlers inline)
-  document.addEventListener('click', (ev) => {
-    const btn = ev.target.closest('[data-action]');
-    if (!btn) return;
-    const acao = btn.dataset.action;
-
-    if (acao === 'selecionar-modalidade') {
-      const mod = btn.dataset.modalidade || '';
-      const selectMod = document.querySelector('#f-modalidade');
-      if (selectMod && MODALIDADE_POR_ID[mod]) {
-        selectMod.value = mod;
-        destacarCardModalidade(mod);
-        renderizarCheckboxesTurmas({ preservarSelecao: false });
+    renderizarModalidades();
+    aplicarParametrosUrl();
+    sincronizarBlocoMenor();
+    document.querySelector('#interesse-form').addEventListener('submit', enviarFormulario);
+    carregarTurmas().then((ok) => {
+      if (ok && !usuarioAlterouModalidade && new URLSearchParams(location.search).has('turma')) {
+        aplicarParametrosUrl();
       }
-      document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
-      document.querySelector('#f-nome')?.focus({ preventScroll: true });
-    }
+    });
 
-    if (acao === 'copiar-link') {
-      const mod = btn.dataset.modalidade || '';
+    document.querySelector('#btn-atualizar-vagas')?.addEventListener('click', () => {
+      carregarTurmas({ preservarSelecao: true, notificarFalha: true }).then((ok) => {
+        if (ok) mostrarToast('Disponibilidade atualizada!');
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultimaAtualizacaoMs >= INTERVALO_ATUALIZACAO_MS) {
+        carregarTurmas({ preservarSelecao: true });
+      }
+    });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) carregarTurmas({ preservarSelecao: true });
+    });
+
+    document.querySelector('#f-menor')?.addEventListener('change', sincronizarBlocoMenor);
+    document.querySelector('#f-modalidade')?.addEventListener('change', (ev) => {
+      usuarioAlterouModalidade = true;
+      destacarCardModalidade(ev.target.value);
+      renderizarCheckboxesTurmas({ preservarSelecao: false });
+    });
+    document.querySelector('#btn-copiar-link-atual')?.addEventListener('click', () => {
+      const mod = document.querySelector('#f-modalidade')?.value || '';
       const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
       compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
-    }
+    });
 
-    if (acao === 'escolher-turma') {
-      const turmaId = btn.dataset.turmaId || '';
-      const mod = btn.dataset.modalidade || '';
-      const selectMod = document.querySelector('#f-modalidade');
-      if (selectMod && MODALIDADE_POR_ID[mod]) {
-        selectMod.value = mod;
-        destacarCardModalidade(mod);
+    // Delegação de eventos para cards de modalidades e turmas (zero handlers inline)
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-action]');
+      if (!btn) return;
+      const acao = btn.dataset.action;
+
+      if (acao === 'selecionar-modalidade') {
+        const mod = btn.dataset.modalidade || '';
+        const selectMod = document.querySelector('#f-modalidade');
+        if (selectMod && MODALIDADE_POR_ID[mod]) {
+          usuarioAlterouModalidade = true;
+          selectMod.value = mod;
+          destacarCardModalidade(mod);
+          renderizarCheckboxesTurmas({ preservarSelecao: false });
+        }
+        document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
+        document.querySelector('#f-nome')?.focus({ preventScroll: true });
       }
-      renderizarCheckboxesTurmas({ preservarSelecao: false });
-      const chk = document.querySelector(`input[name="turmasInteresseIds"][value="${CSS.escape(turmaId)}"]`);
-      if (chk) chk.checked = true;
-      document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
-      document.querySelector('#f-nome')?.focus({ preventScroll: true });
-    }
+
+      if (acao === 'copiar-link') {
+        const mod = btn.dataset.modalidade || '';
+        const nome = MODALIDADE_POR_ID[mod]?.nome || 'Aulas';
+        compartilharOuCopiarLink(linkCompartilhavelModalidade(mod), `${nome} — Prof. Gabriel Piovesana`);
+      }
+
+      if (acao === 'escolher-turma') {
+        const turmaId = btn.dataset.turmaId || '';
+        const mod = btn.dataset.modalidade || '';
+        const selectMod = document.querySelector('#f-modalidade');
+        if (selectMod && MODALIDADE_POR_ID[mod]) {
+          usuarioAlterouModalidade = true;
+          selectMod.value = mod;
+          destacarCardModalidade(mod);
+        }
+        renderizarCheckboxesTurmas({ preservarSelecao: false });
+        const chk = document.querySelector(`input[name="turmasInteresseIds"][value="${CSS.escape(turmaId)}"]`);
+        if (chk) chk.checked = true;
+        document.querySelector('#solicitar')?.scrollIntoView({ behavior: 'smooth' });
+        document.querySelector('#f-nome')?.focus({ preventScroll: true });
+      }
+    });
   });
-});
+}

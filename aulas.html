@@ -119,7 +119,10 @@
         <div class="head">
           <p class="eyebrow">Agenda e vagas</p>
           <h2>Turmas e disponibilidade</h2>
-          <p>Cada turma terá de 3 a 5 alunos. No acompanhamento, reunimos alunos da mesma série. Os horários serão definidos conforme a disponibilidade do grupo. Quem já está na fila tem prioridade.</p>
+          <p>Cada turma terá de 3 a 5 alunos. No acompanhamento, reunimos alunos da mesma série. Os horários serão definidos conforme a disponibilidade do grupo. Diferenciamos <strong>vagas sem reserva</strong> de vagas já <strong>disputadas pela fila</strong> — quem já está na fila tem prioridade.</p>
+          <p class="camp-help" style="margin-top:.55rem;">
+            <button type="button" class="btn outline camp-btn-sm" id="btn-atualizar-vagas">Atualizar disponibilidade</button>
+          </p>
         </div>
         <div class="camp-turmas-grid" id="turmas-grid" aria-live="polite">
           <p class="camp-help">Consultando a agenda… <a href="aulas-estatico.html">Prefere falar pelo WhatsApp?</a></p>
@@ -331,6 +334,6 @@
   </footer>
 
   <div id="camp-toast" class="camp-toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="scripts/campanhas/aulas.mjs"></script>
+  <script type="module" src="scripts/campanhas/aulas.mjs?v=publicar-27"></script>
 </body>
 </html>
