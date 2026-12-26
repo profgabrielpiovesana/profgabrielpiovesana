@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f172a">
+<title>Meus benefícios e mensalidade | Área do aluno</title>
+<script src="scripts/tema.js?v=20261203-aluno"></script>
+<link rel="stylesheet" href="estilos/site.css?v=20261204-unidades">
+<link rel="stylesheet" href="estilos/portal.css?v=20261215-pdfs">
+<link rel="stylesheet" href="estilos/indicacoes.css?v=36">
+</head><body class="ind-page">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header><nav class="container ind-header-nav" aria-label="Navegação principal">
+  <a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana">
+    <img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt="">
+    <span>Prof. Gabriel Piovesana</span>
+  </a>
+  <div class="ind-header-links">
+    <a class="ind-back-link" href="entrar.html">← Área do aluno</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> <span data-theme-action>Modo escuro</span></button>
+  </div>
+</nav></header>
+
+<main id="conteudo" class="ind-student-shell" data-ind-aluno>
+  <section class="ind-student-hero">
+    <p class="eyebrow" style="margin:0 0 .35rem">Área do aluno</p>
+    <h1>Benefícios da sua mensalidade</h1>
+    <p>Acompanhe a composição da sua própria mensalidade, o histórico de benefícios aplicados e avisos de atualização. Nenhum dado de terceiros é exibido aqui.</p>
+    <div class="ind-actions">
+      <a class="btn outline" href="entrar.html">Voltar à biblioteca</a>
+      <button type="button" class="btn outline" id="ben-refresh">Atualizar extrato</button>
+    </div>
+  </section>
+
+  <p id="ben-status" class="ind-status-bar" role="status" aria-live="polite">Carregando seu extrato…</p>
+
+  <section id="ben-fallback" class="ind-card" hidden aria-labelledby="ben-fallback-title">
+    <h2 id="ben-fallback-title">Extrato em preparação</h2>
+    <p>O resumo detalhado de benefícios ainda não está disponível para sua conta neste momento. Suas aulas e pagamentos continuam funcionando normalmente na Área do Aluno.</p>
+  </section>
+
+  <div id="ben-content" class="ind-main" hidden>
+    <section class="ind-card" aria-labelledby="ben-atual-title">
+      <h2 id="ben-atual-title">Composição da mensalidade</h2>
+      <div id="ben-destaque"></div>
+      <p id="ben-comp-empty" class="ind-empty" hidden>Ainda não há composição de mensalidade registrada para sua conta.</p>
+    </section>
+
+    <section class="ind-card" id="ben-outras-section" hidden aria-labelledby="ben-outras-title">
+      <h2 id="ben-outras-title">Outras competências</h2>
+      <div class="ind-table-wrap">
+        <table class="ind-table">
+          <thead><tr><th>Mês</th><th>Base / Ajustada</th><th>Benefício</th><th>Desconto</th><th>Total</th><th>Situação</th></tr></thead>
+          <tbody id="ben-outras-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ind-card" aria-labelledby="ben-avisos-title">
+      <h2 id="ben-avisos-title">Avisos sobre benefícios</h2>
+      <ul id="ben-avisos-list" class="ind-list"></ul>
+      <p id="ben-avisos-empty" class="ind-empty">Nenhum aviso recente para sua conta.</p>
+    </section>
+
+    <section class="ind-card" aria-labelledby="ben-historico-title">
+      <h2 id="ben-historico-title">Histórico de atualizações</h2>
+      <ul id="ben-historico-list" class="ind-list"></ul>
+      <p id="ben-historico-empty" class="ind-empty">Nenhuma atualização registrada ainda.</p>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="scripts/portal/indicacoes-aluno.mjs?v=36"></script>
+</body></html>

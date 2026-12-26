@@ -26,7 +26,7 @@ export function abrirProposta(r,nome){
  <label class="camp-field">Indicações válidas neste mês<select name="indicacoes"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5 ou mais</option></select></label>
  <label class="camp-field" ${individual?'hidden':''}>Indicados em dia na turma<select name="organizados"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
  </div>
- <p class="camp-help">Confira os benefícios elegíveis. Só o maior será usado. A previsão considera fins de semana e feriados nacionais. Confira também os feriados locais.</p>
+ <p class="camp-help">Confira os benefícios elegíveis. Só o maior será usado. A previsão considera fins de semana e feriados nacionais. Confira também os feriados locais. Para o desconto recorrente após a matrícula, registre e valide o vínculo por UUID no painel <a href="indicacoes.html">Indicações</a>.</p>
  <output aria-live="polite"></output>
  <details><summary>Conferir minuta para Pix</summary><p></p></details>
  <div class="actions"><button class="btn" id="copiar" type="button">Copiar proposta</button>

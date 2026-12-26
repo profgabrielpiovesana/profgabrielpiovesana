@@ -86,6 +86,8 @@ const show = view => {
   account.hidden = view === 'login';
   account.open = false;
   $('[data-open-profile]').hidden = view !== 'student';
+  const benefitsLink = $('#student-benefits-link');
+  if (benefitsLink) benefitsLink.hidden = view !== 'student' && view !== 'payments';
   $('#student-tour-replay').hidden = view !== 'student';
   notifications?.show(view === 'student' || view === 'teacher');
 };
@@ -278,6 +280,8 @@ try {
     if (accessTimer !== undefined) clearTimeout(accessTimer);
     accessTimer = undefined;
     $('#student-payments-open').hidden = true;
+    const benefitsLink = $('#student-benefits-link');
+    if (benefitsLink) benefitsLink.hidden = true;
     $('#payments-list').replaceChildren();
     $('#payments-feedback').textContent = '';
     closeShortcuts();

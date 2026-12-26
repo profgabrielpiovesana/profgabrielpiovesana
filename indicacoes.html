@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f172a">
+<title>Indicações e descontos | Painel do professor</title>
+<script src="scripts/tema.js?v=20261203-aluno"></script>
+<link rel="stylesheet" href="estilos/site.css?v=20261204-unidades">
+<link rel="stylesheet" href="estilos/portal.css?v=20261215-pdfs">
+<link rel="stylesheet" href="estilos/docente.css?v=36">
+<link rel="stylesheet" href="estilos/indicacoes.css?v=36">
+</head><body class="ind-page">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header><nav class="container ind-header-nav" aria-label="Navegação principal">
+  <a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana">
+    <img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt="">
+    <span>Prof. Gabriel Piovesana</span>
+  </a>
+  <div class="ind-header-links">
+    <a class="ind-back-link" href="entrar.html">← Painel</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> <span data-theme-action>Modo escuro</span></button>
+  </div>
+</nav></header>
+
+<main id="conteudo" class="ind-shell" data-ind-docente>
+  <div class="ind-topbar">
+    <div class="ind-topbar-left">
+      <button type="button" id="ind-menu-toggle" class="ind-menu-btn" aria-controls="ind-sidebar" aria-expanded="true">Menu</button>
+      <div>
+        <p class="eyebrow" style="margin:0 0 .15rem">Gestão financeira</p>
+        <h1>Indicações e descontos recorrentes</h1>
+      </div>
+    </div>
+    <button type="button" id="ind-refresh" class="btn outline">Atualizar dados</button>
+  </div>
+
+  <nav id="ind-sidebar" class="ind-sidebar" aria-label="Painel do professor">
+    <a href="entrar.html">Visão geral</a>
+    <strong>Atendimento</strong>
+    <a href="interessados.html">Interessados</a>
+    <a href="interessados.html#matriculas">Matrículas</a>
+    <a href="entrar.html">Alunos e ensino</a>
+    <a href="interessados.html#resumo-turnos">Turmas</a>
+    <strong>Gestão</strong>
+    <a href="entrar.html">Financeiro</a>
+    <a href="indicacoes.html" aria-current="page">Indicações</a>
+  </nav>
+
+  <div class="ind-main">
+    <p id="ind-status" class="ind-status-bar" role="status" aria-live="polite">Verificando acesso…</p>
+
+    <section id="ind-access-denied" class="ind-card" hidden aria-labelledby="ind-denied-title">
+      <h2 id="ind-denied-title">Acesso restrito</h2>
+      <p id="ind-denied-message">Esta página é exclusiva da conta do professor. Os dados foram removidos da tela.</p>
+      <div class="actions">
+        <a class="btn dark" href="entrar.html">Ir para o painel</a>
+      </div>
+    </section>
+
+    <section id="ind-fallback" class="ind-card" hidden aria-labelledby="ind-fallback-title">
+      <h2 id="ind-fallback-title">Módulo ainda não ativado neste banco</h2>
+      <p>As funções de indicações e descontos recorrentes ainda não estão disponíveis neste ambiente. Os planos e mensalidades atuais continuam funcionando normalmente no painel financeiro.</p>
+      <div class="actions">
+        <a class="btn outline" href="entrar.html">Voltar ao painel</a>
+      </div>
+    </section>
+
+    <div id="ind-content" class="ind-main" hidden>
+      <section class="ind-kpis" aria-label="Indicadores de indicações e benefícios">
+        <article class="ind-kpi">
+          <span>Vínculos ativos</span>
+          <strong id="ind-kpi-ativos">0</strong>
+          <small>Indicação, organizador e irmãos</small>
+        </article>
+        <article class="ind-kpi" id="ind-kpi-legado-card">
+          <span>Legados pendentes</span>
+          <strong id="ind-kpi-legados">0</strong>
+          <small>Aguardando conferência docente</small>
+        </article>
+        <article class="ind-kpi" id="ind-kpi-pix-card">
+          <span>Divergências Pix</span>
+          <strong id="ind-kpi-divergencias">0</strong>
+          <small>Pix emitido nunca muda sozinho</small>
+        </article>
+        <article class="ind-kpi">
+          <span>Feriados ativos</span>
+          <strong id="ind-kpi-feriados">0</strong>
+          <small>Nacionais, estaduais e municipais</small>
+        </article>
+      </section>
+
+      <div class="ind-alerts-grid">
+        <section class="ind-card" aria-labelledby="ind-legados-title">
+          <div class="ind-card-head">
+            <div>
+              <h2 id="ind-legados-title">Alertas de legado ambíguo</h2>
+              <p>Vínculos marcados como ambíguos ficam bloqueados até conferência explícita.</p>
+            </div>
+          </div>
+          <ul id="ind-legados-list" class="ind-list"></ul>
+          <p id="ind-legados-empty" class="ind-empty">Nenhum vínculo pendente de conferência de legado.</p>
+        </section>
+
+        <section class="ind-card" aria-labelledby="ind-divergencias-title">
+          <div class="ind-card-head">
+            <div>
+              <h2 id="ind-divergencias-title">Divergências de Pix já emitido</h2>
+              <p>Quando o valor calculado muda após a emissão antecipada, a divergência aparece aqui sem alterar o Pix já enviado.</p>
+            </div>
+          </div>
+          <ul id="ind-divergencias-list" class="ind-list"></ul>
+          <p id="ind-divergencias-empty" class="ind-empty">Nenhuma divergência entre Pix emitido e cálculo atual.</p>
+        </section>
+      </div>
+
+      <section class="ind-card" aria-labelledby="ind-novo-vinculo-title">
+        <h2 id="ind-novo-vinculo-title">Vincular indicação, organizador ou irmãos</h2>
+        <p class="ind-note"><strong>Integração com propostas:</strong> a cotação em <a href="interessados.html">Interessados</a> gera o link de matrícula inicial, mas o desconto recorrente só vale após registro validado pelo UUID do aluno neste painel. Irmãos com o mesmo e-mail ou telefone são diferenciados pelo identificador único.</p>
+        <form id="ind-form-vinculo" novalidate>
+          <div class="ind-form-grid">
+            <label class="ind-field" for="ind-indicador">
+              Aluno indicador (recebe o benefício)
+              <select id="ind-indicador" name="indicador_aluno_id" required></select>
+            </label>
+            <label class="ind-field" for="ind-indicado">
+              Aluno indicado / irmão
+              <select id="ind-indicado" name="indicado_aluno_id" required></select>
+            </label>
+            <label class="ind-field" for="ind-tipo">
+              Programa
+              <select id="ind-tipo" name="tipo" required>
+                <option value="indicacao_comum">Indicação comum (10% por indicado, até 50%)</option>
+                <option value="organizador_turma">Organizador de turma (5% / 10% / 15%)</option>
+                <option value="irmaos">Irmãos (5% para 2 · 10% para 3+)</option>
+              </select>
+            </label>
+            <label class="ind-field" for="ind-turma" id="ind-turma-row" hidden>
+              Turma (obrigatória para organizador)
+              <input id="ind-turma" name="turma_id" type="text" maxlength="80" placeholder="Ex.: turma-ifmg-manha">
+            </label>
+            <label class="ind-field" for="ind-comp-inicial">
+              Competência inicial
+              <input id="ind-comp-inicial" name="competencia_inicial" type="month" required>
+            </label>
+            <label class="ind-field ind-field-full" for="ind-motivo">
+              Motivo do registro (obrigatório, 3 a 500 caracteres)
+              <input id="ind-motivo" name="motivo" type="text" maxlength="500" minlength="3" required placeholder="Ex.: Indicação confirmada após matrícula de fevereiro">
+            </label>
+            <label class="ind-check ind-field-full" for="ind-origem-legado">
+              <input id="ind-origem-legado" name="origem_legado_ambigua" type="checkbox">
+              <span>Marcar como legado ambíguo (bloqueia desconto automático até conferência docente)</span>
+            </label>
+          </div>
+          <div class="ind-actions">
+            <button type="submit" class="btn dark" id="ind-btn-criar">Registrar vínculo</button>
+            <span id="ind-form-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="ind-card" aria-labelledby="ind-vinculos-title">
+        <div class="ind-card-head">
+          <div>
+            <h2 id="ind-vinculos-title">Vínculos registrados</h2>
+            <p>Todas as alterações exigem motivo e preservam histórico append-only com controle de versão.</p>
+          </div>
+        </div>
+        <div class="ind-filters">
+          <label class="ind-field" for="ind-busca">
+            Buscar por aluno, contato, turma ou motivo
+            <input id="ind-busca" type="search" placeholder="Nome, e-mail, turma ou motivo">
+          </label>
+          <label class="ind-field" for="ind-filtro-status">
+            Situação
+            <select id="ind-filtro-status">
+              <option value="">Todas as situações</option>
+              <option value="ativa">Ativa</option>
+              <option value="em_tolerancia">Em tolerância</option>
+              <option value="perda_confirmada">Perda confirmada</option>
+              <option value="suspensa_conferencia">Suspensa (conferência)</option>
+              <option value="legado">Apenas legados ambíguos</option>
+              <option value="encerrada">Encerrada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </label>
+        </div>
+        <ul id="ind-vinculos-list" class="ind-list"></ul>
+        <p id="ind-vinculos-empty" class="ind-empty">Nenhum vínculo encontrado.</p>
+      </section>
+
+      <section class="ind-card" aria-labelledby="ind-previa-title">
+        <h2 id="ind-previa-title">Prévia e composição por competência</h2>
+        <p>O ajuste manual em branco mantém o valor-base contratado (nunca zera). Quando informado, o ajuste é aplicado <strong>antes</strong> do maior benefício elegível, sem acumulação.</p>
+        <form id="ind-form-previa" novalidate>
+          <div class="ind-form-grid">
+            <label class="ind-field" for="ind-previa-aluno">
+              Aluno
+              <select id="ind-previa-aluno" required></select>
+            </label>
+            <label class="ind-field" for="ind-previa-comp">
+              Competência
+              <input id="ind-previa-comp" type="month" required>
+            </label>
+            <label class="ind-field" for="ind-previa-base">
+              Valor-base opcional (R$)
+              <input id="ind-previa-base" type="number" step="0.01" min="0.01" placeholder="Usar base do plano/matrícula">
+            </label>
+            <label class="ind-field" for="ind-previa-ajuste">
+              Ajuste manual opcional antes do desconto (R$)
+              <input id="ind-previa-ajuste" type="number" step="0.01" min="0.01" placeholder="Em branco = manter valor-base">
+            </label>
+            <label class="ind-field" for="ind-previa-arred">
+              Arredondamento
+              <select id="ind-previa-arred">
+                <option value="nearest">Mais próximo (padrão)</option>
+                <option value="floor">Para baixo</option>
+                <option value="ceil">Para cima</option>
+              </select>
+            </label>
+            <label class="ind-field" for="ind-previa-motivo">
+              Motivo (obrigatório para gravar cálculo)
+              <input id="ind-previa-motivo" type="text" maxlength="500" placeholder="Ex.: Conferência mensal de benefícios">
+            </label>
+          </div>
+          <div class="ind-actions">
+            <button type="submit" class="btn outline" id="ind-btn-previa">Simular prévia</button>
+            <button type="button" class="btn dark" id="ind-btn-recalcular">Gravar cálculo</button>
+            <span id="ind-previa-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+        <div id="ind-previa-resultado" class="ind-composition" hidden></div>
+
+        <h3 style="margin-top:1.35rem">Competências apuradas</h3>
+        <div class="ind-table-wrap">
+          <table class="ind-table" id="ind-competencias-table">
+            <thead><tr><th>Competência</th><th>Aluno</th><th>Base / Ajustada</th><th>Benefício</th><th>Total</th><th>Situação</th></tr></thead>
+            <tbody id="ind-competencias-body"></tbody>
+          </table>
+        </div>
+        <p id="ind-competencias-empty" class="ind-empty">Nenhuma competência gravada ainda.</p>
+      </section>
+
+      <div class="ind-alerts-grid">
+        <section class="ind-card" aria-labelledby="ind-feriados-title">
+          <h2 id="ind-feriados-title">Feriados configuráveis</h2>
+          <p>Fins de semana e feriados ativos prorrogam apenas o vencimento efetivo da competência.</p>
+          <form id="ind-form-feriado" novalidate>
+            <div class="ind-form-grid">
+              <label class="ind-field" for="ind-feriado-data">
+                Data
+                <input id="ind-feriado-data" type="date" required>
+              </label>
+              <label class="ind-field" for="ind-feriado-escopo">
+                Escopo
+                <select id="ind-feriado-escopo">
+                  <option value="municipal">Municipal</option>
+                  <option value="estadual">Estadual</option>
+                  <option value="nacional">Nacional</option>
+                </select>
+              </label>
+              <label class="ind-field" for="ind-feriado-uf" id="ind-feriado-uf-row">
+                UF
+                <input id="ind-feriado-uf" type="text" maxlength="2" placeholder="MG">
+              </label>
+              <label class="ind-field" for="ind-feriado-mun" id="ind-feriado-mun-row">
+                Município
+                <input id="ind-feriado-mun" type="text" maxlength="80" placeholder="Congonhas">
+              </label>
+              <label class="ind-field ind-field-full" for="ind-feriado-nome">
+                Nome do feriado
+                <input id="ind-feriado-nome" type="text" maxlength="120" required placeholder="Ex.: Aniversário da cidade">
+              </label>
+              <label class="ind-field ind-field-full" for="ind-feriado-motivo">
+                Motivo do registro
+                <input id="ind-feriado-motivo" type="text" maxlength="500" required placeholder="Ex.: Inclusão de feriado municipal 2027">
+              </label>
+            </div>
+            <div class="ind-actions">
+              <button type="submit" class="btn dark">Salvar feriado</button>
+              <span id="ind-feriado-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <div class="ind-table-wrap">
+            <table class="ind-table">
+              <thead><tr><th>Data</th><th>Escopo</th><th>Nome</th></tr></thead>
+              <tbody id="ind-feriados-body"></tbody>
+            </table>
+          </div>
+          <p id="ind-feriados-empty" class="ind-empty">Nenhum feriado cadastrado.</p>
+        </section>
+
+        <section class="ind-card" aria-labelledby="ind-avisos-title">
+          <div class="ind-card-head">
+            <div>
+              <h2 id="ind-avisos-title">Avisos internos simulados</h2>
+              <p>Todos os avisos são estritamente anonimizados e nunca revelam dados de outro aluno.</p>
+            </div>
+            <span class="ind-badge ind-badge-info">Simulação local — zero disparo externo</span>
+          </div>
+          <form id="ind-form-aviso" novalidate>
+            <div class="ind-form-grid">
+              <label class="ind-field" for="ind-aviso-aluno">
+                Aluno destinatário
+                <select id="ind-aviso-aluno" required></select>
+              </label>
+              <label class="ind-field" for="ind-aviso-comp">
+                Competência
+                <input id="ind-aviso-comp" type="month" required>
+              </label>
+              <label class="ind-field" for="ind-aviso-pct-ant">
+                % anterior
+                <input id="ind-aviso-pct-ant" type="number" min="0" max="50" value="10">
+              </label>
+              <label class="ind-field" for="ind-aviso-pct-novo">
+                % novo
+                <input id="ind-aviso-pct-novo" type="number" min="0" max="50" value="0">
+              </label>
+              <label class="ind-field ind-field-full" for="ind-aviso-cat">
+                Categoria anonimizada
+                <select id="ind-aviso-cat">
+                  <option value="ciclo_beneficio_indisponivel">Benefício indisponível no ciclo</option>
+                  <option value="ciclo_beneficio_reativado">Benefício reativado no ciclo</option>
+                  <option value="beneficio_encerrado">Benefício encerrado</option>
+                  <option value="conferencia_docente">Aguardando conferência docente</option>
+                  <option value="atualizacao_mensalidade">Atualização de mensalidade</option>
+                </select>
+              </label>
+              <label class="ind-field ind-field-full" for="ind-aviso-motivo">
+                Motivo (interno, não enviado ao aluno)
+                <input id="ind-aviso-motivo" type="text" maxlength="500" required placeholder="Ex.: Simulação de aviso anonimizado do ciclo">
+              </label>
+            </div>
+            <div class="ind-actions">
+              <button type="submit" class="btn outline">Gerar aviso simulado</button>
+              <span id="ind-aviso-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <ul id="ind-avisos-list" class="ind-list"></ul>
+          <p id="ind-avisos-empty" class="ind-empty">Nenhum aviso simulado registrado.</p>
+        </section>
+      </div>
+
+      <section class="ind-card" aria-labelledby="ind-historico-title">
+        <h2 id="ind-historico-title">Histórico append-only</h2>
+        <p>Registro cronológico imutável de vínculos, conferências, feriados e cálculos.</p>
+        <div class="ind-table-wrap">
+          <table class="ind-table">
+            <thead><tr><th>Data</th><th>Ação</th><th>Competência</th><th>Motivo</th><th>Origem</th></tr></thead>
+            <tbody id="ind-historico-body"></tbody>
+          </table>
+        </div>
+        <p id="ind-historico-empty" class="ind-empty">Nenhuma ação registrada ainda.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="ind-dialog-acao" class="ind-dialog" aria-labelledby="ind-dialog-title">
+  <form id="ind-dialog-form" novalidate>
+    <h3 id="ind-dialog-title">Alterar vínculo</h3>
+    <p id="ind-dialog-desc" style="color:var(--ind-muted);margin:0 0 .8rem"></p>
+    <div class="ind-form-grid">
+      <label class="ind-field" for="ind-dlg-status" id="ind-dlg-status-row">
+        Situação
+        <select id="ind-dlg-status"></select>
+      </label>
+      <label class="ind-field" for="ind-dlg-comp-final" id="ind-dlg-comp-row">
+        Competência final (opcional)
+        <input id="ind-dlg-comp-final" type="month">
+      </label>
+      <label class="ind-field ind-field-full" for="ind-dlg-turma" id="ind-dlg-turma-row" hidden>
+        Turma
+        <input id="ind-dlg-turma" type="text" maxlength="80">
+      </label>
+      <label class="ind-check ind-field-full" for="ind-dlg-reativar" id="ind-dlg-reativar-row" hidden>
+        <input id="ind-dlg-reativar" type="checkbox" checked>
+        <span>Permitir retomada automática no ciclo subsequente após regularização</span>
+      </label>
+      <label class="ind-field ind-field-full" for="ind-dlg-motivo">
+        Motivo obrigatório (3 a 500 caracteres)
+        <textarea id="ind-dlg-motivo" maxlength="500" minlength="3" required></textarea>
+      </label>
+    </div>
+    <p id="ind-dialog-feedback" role="status" aria-live="polite" style="margin:.6rem 0 0"></p>
+    <div class="ind-actions">
+      <button type="submit" class="btn dark" id="ind-dialog-confirm">Confirmar</button>
+      <button type="button" class="btn outline" id="ind-dialog-cancel">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="scripts/portal/indicacoes-docente.mjs?v=36"></script>
+</body></html>
