@@ -181,12 +181,13 @@
               </div>
 
               <div class="camp-field">
-                <label for="f-formato">Formato preferido</label>
-                <select id="f-formato" name="formatoPreferido">
-                  <option value="qualquer">Tanto faz (presencial ou on-line)</option>
+                <label for="f-formato">Formato preferido *</label>
+                <select aria-describedby="nota-formato" id="f-formato" name="formatoPreferido" required>
+                  <option value="" disabled selected>Escolha uma opção</option>
+                  <option value="qualquer">Qualquer um dos dois</option>
                   <option value="presencial">Presencial (Jardim Profeta, Congonhas/MG)</option>
                   <option value="online">On-line</option>
-                </select>
+                </select><small id="nota-formato">Se a turma tiver outro formato, seu pedido ficará na fila para uma oportunidade compatível.</small>
               </div>
 
               <div class="camp-field">
@@ -334,6 +335,6 @@
   </footer>
 
   <div id="camp-toast" class="camp-toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="scripts/campanhas/aulas.mjs?v=ajustes-27"></script>
+  <script type="module" src="scripts/campanhas/aulas.mjs?v=formatos35"></script>
 </body>
 </html>

@@ -514,7 +514,7 @@ function renderizarCheckboxesTurmas({ preservarSelecao = true } = {}) {
       return `
         <label class="camp-checkline">
           <input type="checkbox" name="turmasInteresseIds" value="${escapeHtml(t.id)}"${checked}>
-          <span><strong>${escapeHtml(t.nome)}</strong>${escapeHtml(status)}</span>
+          <span><strong>${escapeHtml(t.nome)} · ${t.formato==='online'?'On-line':t.formato==='presencial'?'Presencial':'Formato a definir'}</strong>${escapeHtml(status)}</span>
         </label>`;
     })
     .join('');
@@ -557,7 +557,7 @@ function renderizarTurmas(turmas, { preservarSelecao = true } = {}) {
               ${procura ? `<p class="camp-procura">${escapeHtml(procura)}</p>` : ''}
               <h3>${escapeHtml(t.nome)}</h3>
               <p class="camp-help" style="margin:0;">
-                Dias, horários e formato a combinar.
+                ${t.formato==='online'?'On-line':t.formato==='presencial'?'Presencial':'Formato a definir'} · horário a combinar.
               </p>
               ${t.observacao ? `<p class="camp-help" style="margin:0;">${escapeHtml(t.observacao)}</p>` : ''}
               <div class="camp-turma-actions">

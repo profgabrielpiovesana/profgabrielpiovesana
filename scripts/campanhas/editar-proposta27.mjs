@@ -20,7 +20,7 @@ export function abrirProposta(r,nome){
  <div class="campos">
  <label class="camp-field">Início das aulas<input required name="inicio" type="date" min="2027-01-01" max="2027-12-31"></label>
  <label class="camp-field">Encontros por semana<select name="frequencia"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
- <label class="camp-field camp-field-full">Dias, horários e formato<input required maxlength="120" name="horario" placeholder="Ex. segunda às 14h, on-line"></label>
+ <label class="camp-field camp-field-full">Dias e horários (inclua o formato no individual)<input required maxlength="120" name="horario" placeholder="Ex. segunda às 14h, on-line"></label>
  <label class="camp-field">Valor ajustado em reais<input name="ajuste" inputmode="decimal" maxlength="9" placeholder="Usar preço da tabela"></label>
  <label class="camp-field">Irmãos matriculados<select name="irmaos"><option value="1">Sem desconto</option><option value="2">Dois</option><option value="3">Três ou mais</option></select></label>
  <label class="camp-field">Indicações válidas neste mês<select name="indicacoes"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5 ou mais</option></select></label>
@@ -74,5 +74,5 @@ export function abrirProposta(r,nome){
  d.onclose=()=>d.remove()
  atualizar()
  d.showModal()
- import('./liberar27.mjs').then(({liberar27})=>liberar27(d,r,nome,()=>atual)).catch(()=>{aviso.textContent='Atualize para carregar a matrícula.'})
+ import('./liberar27.mjs?v=35').then(({liberar27})=>liberar27(d,r,nome,()=>atual)).catch(()=>{aviso.textContent='Atualize para carregar a matrícula.'})
 }

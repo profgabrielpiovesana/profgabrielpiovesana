@@ -3,7 +3,7 @@ import {termo} from './termo27.mjs'
 import {CalendarioFeriados,calcularVencimentoEfetivo,calcularDataNominalCompetencia} from './calendario27.mjs'
 const moeda=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const data=s=>new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
-const erros={ALUNO_COM_PLANO:'A conta já tem plano ou cobrança vigente. Confira a área financeira.',FILA:'Há um pedido anterior na fila.',SERIE_INCOMPATIVEL:'A série não corresponde à turma.',LOTADA:'Turma lotada.',JA_EXISTE:'Já existe um link. Feche e abra a proposta novamente.',REVISAR_PROPOSTA:'Confira a data, o valor e o e-mail. Se o pedido mudou, atualize a página.'}
+const erros={ATUALIZE_FORMATO:'O formato mudou. Atualize o painel.',DEFINA_FORMATO:'Defina o formato no resumo dos turnos.',FORMATO_INCOMPATIVEL:'Preferência incompatível com a turma.',ALUNO_COM_PLANO:'A conta já tem plano ou cobrança vigente. Confira a área financeira.',FILA:'Há um pedido anterior na fila.',SERIE_INCOMPATIVEL:'A série não corresponde à turma.',LOTADA:'Turma lotada.',JA_EXISTE:'Já existe um link. Feche e abra a proposta novamente.',REVISAR_PROPOSTA:'Confira a data, o valor e o e-mail. Se o pedido mudou, atualize a página.'}
 function agenda(inicio){
  const cal=new CalendarioFeriados({autoCarregarNacionais:true}),datas={}
  for(let i=1;i<=13;i++){
@@ -31,7 +31,15 @@ export async function liberar27(d,r,nome,ler){
  const el=s=>bloco.querySelector(s),msg=el('[role=status]'),conta=el('#conta27')
  el('#novoNome').value=nome
  el('#turnoCampo').hidden=r.modalidade==='individual'
- for(const t of r.escolhido?[r.escolhido]:r.turnos||[])el('#turno27').add(new Option(t.endsWith('manha')?'Manhã':'Tarde',t))
+ for(const t of r.escolhido?[r.escolhido]:r.turnos||[]){
+  const tipo=r.formatos[t]
+  if(['presencial','online'].includes(tipo)&&['qualquer',tipo].includes(r.contato.formato))
+    el('#turno27').add(new Option((t.endsWith('manha')?'Manhã':'Tarde')+' · '+(tipo==='online'?'On-line':'Presencial'),t))
+ }
+ if(r.modalidade!=='individual'&&!el('#turno27').options.length){
+  el('#liberar27').disabled=true
+  el('#turnoCampo').append('Defina um formato compatível no resumo dos turnos e reabra a proposta.')
+ }
  function mostrar(x){
   el('.entrada').hidden=true
   d.querySelector('form').hidden=true
@@ -76,10 +84,13 @@ export async function liberar27(d,r,nome,ler){
    if(v&&(!/^\d+([,.]\d{1,2})?$/.test(v)||valor<500||valor>1000000))return alert('Confira o valor das renovações.')
    if(valor && [6,12].includes(Number(p.inicio.slice(5,7))))return alert("Último mês do semestre. Deixe a renovação em branco.")
    const renovacao=valor?'Renovação mensal via Pix de '+moeda(valor)+' até '+(p.inicio.slice(5,7)<'07'?'junho':'dezembro')+' de 2027, sujeita aos ajustes e descontos combinados.':'As próximas cobranças serão combinadas com o professor.'
-   const texto=[termo.versao,p.resumo,renovacao,termo.texto].join('\n\n')
+   const formato=r.formatos[el('#turno27').value]
+   if(r.modalidade!=='individual'&&!formato)return alert('Defina um formato compatível no painel.')
+   const turma=formato?'Turma · '+el('#turno27').selectedOptions[0].text:''
+   const texto=[termo.versao,p.resumo,turma,renovacao,termo.texto].join('\n\n')
    const dados={aluno:conta.value,email,modalidade:r.modalidade,turno:el('#turno27').value||null,versao:r.versao,
-    inicio:p.inicio,proxima:p.proxima,total:p.valores.total,termo:texto,renovacao:valor,calendario:agenda(p.inicio)}
-   if(!confirm(['Gerar link para '+conta.selectedOptions[0].text+'?',email,p.resumo,renovacao,'O aceite vincula o acesso ao pagamento.'].join('\n')))return
+    formato,inicio:p.inicio,proxima:p.proxima,total:p.valores.total,termo:texto,renovacao:valor,calendario:agenda(p.inicio)}
+   if(!confirm(['Gerar link para '+conta.selectedOptions[0].text+'?',email,p.resumo,turma,renovacao,'O aceite vincula o acesso ao pagamento.'].join('\n')))return
    const botao=ev.currentTarget;botao.disabled=true
    try{
     const x=await db.rpc('propor_matricula27',{p_id:r.id,p_dados:dados})

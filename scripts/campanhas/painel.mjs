@@ -1,4 +1,4 @@
-import {abrirProposta,limparPropostas} from './editar-proposta27.mjs?v=34'
+import {abrirProposta,limparPropostas} from './editar-proposta27.mjs?v=35'
 import {getSessionClient} from '../portal/client.mjs'
 import {MODALIDADE_POR_ID, montarLinkWhatsApp, normalizarTelefone} from './dados-oficiais.mjs'
 
@@ -16,7 +16,14 @@ let reconciliarIndisponivel=false
 const acoesPendentes = new Map()
 const formulariosAbertos = new Set()
 
+let formatos={}
+const labelFormato={online:'On-line',presencial:'Presencial',qualquer:'Qualquer um',definir:'A definir'}
+const combina=(r,t)=>['online','presencial'].includes(formatos[t]) && ['qualquer',formatos[t]].includes(r.contato?.formato)
 const MENSAGENS_ERRO = {
+  DEFINA_FORMATO:'Defina o formato da turma antes de reservar.',
+  FORMATO_INCOMPATIVEL:'A preferência não corresponde à turma.',
+  ATUALIZE_FORMATO:'Outra alteração foi salva.',
+  FORMATO_OCUPADO:'Há reservas ou matrículas que impedem a mudança.',
   FILA:'Atenda primeiro o pedido mais antigo elegível nesse turno.',
   LOTADA:'Turma completa.',
   LOTADA_PAGAMENTO_TARDIO:'A vaga já foi realocada (turma lotada). Ocorrência registrada para conferência humana — nenhum Pix foi estornado ou confirmado automaticamente.',
@@ -175,6 +182,26 @@ function renderizarResumo(resumo){
   for (const info of resumo) {
     const card = incluir(box, 'div', '', 'turno-resumo')
     incluir(card, 'strong', info.nome)
+    const atual=formatos[info.id]||'definir'
+    const n=k=>info.fila.filter(r=>r.contato?.formato===k).length
+    incluir(card,'p',`Na fila · Presencial ${n('presencial')} · On-line ${n('online')} · Qualquer um ${n('qualquer')}`)
+    const campo=incluir(card,'label','Formato da turma','camp-field')
+    const sel=incluir(campo,'select','')
+    sel.setAttribute('aria-label','Formato · '+info.nome)
+    for(const k of ['definir','presencial','online']) sel.add(new Option(labelFormato[k],k,false,k===atual))
+    sel.disabled=info.ocupadas>0&&atual!=='definir'
+    sel.onchange=async()=>{
+      const novo=sel.value
+      if(ocupado||!confirm(info.nome+' · '+labelFormato[novo]+'? A alteração ficará visível na página de aulas.')){sel.value=atual;return}
+      sel.disabled=true
+      ocupado=true
+      try{
+        const db=await getSessionClient()
+        const {error}=await db.rpc('definir_formato27',{p_turno:info.id,p_formato:novo,p_anterior:atual})
+        if(error)throw error
+      }catch(e){sel.value=atual;alert(MENSAGENS_ERRO[e.message]||'Confira a conexão e atualize o painel.')}
+      finally{ocupado=false;sel.disabled=false;await carregar()}
+    }
     const status = info.lotada
       ? `Lotada · ${info.filaQtd} em espera`
       : info.disputada
@@ -293,6 +320,7 @@ function mostrar(mensagemFixa = null){
   }
   for(const r of registros){
     const c=r.contato && typeof r.contato === 'object' ? r.contato : {}
+    if($('preferencia')?.value && c.formato!==$('preferencia').value)continue
     const nomeAluno = textoSeguro(c.nome) || 'Sem nome'
     const titulo=tituloPedido(r)
     const expiraRef = r.expira_em || r.prazo || null
@@ -309,7 +337,7 @@ function mostrar(mensagemFixa = null){
     incluir(el,'p',(rotulos[r.estado] || r.estado)+' · '+datas.format(new Date(r.criado)),'eyebrow')
     incluir(el,'h3',nomeAluno)
     incluir(el,'strong',titulo)
-    incluir(el,'p',[c.serie,c.disciplina,c.formato,c.origem].map(textoSeguro).filter(Boolean).join(' · '))
+    incluir(el,'p',[c.serie,c.disciplina,labelFormato[c.formato],c.origem].map(textoSeguro).filter(Boolean).join(' · '))
     const obsTexto = [c.disponibilidade,c.observacoes].map(textoSeguro).filter(Boolean).join(' — ')
     if(obsTexto) incluir(el,'p',obsTexto)
     incluir(el,'p',[c.email,c.whatsapp].map(textoSeguro).filter(Boolean).join(' · '))
@@ -317,7 +345,8 @@ function mostrar(mensagemFixa = null){
     if(['novo','atendimento'].includes(r.estado) && Array.isArray(r.turnos) && r.turnos.length){
       const filas = r.turnos.map(t => {
         const info = resumoPorTurno.get(t)
-        const pos = info?.posicoes.get(r.id)
+        if(formatos[t]!=='definir'&&!combina(r,t))return periodo(t)+' · aguardando formato compatível'
+        const pos = info?.fila.filter(x=>(formatos[t]==='definir'||combina(x,t))&&(r.modalidade!=='turma-serie'||x.serie_chave===r.serie_chave)).findIndex(x=>x.id===r.id)+1
         if (!pos) return ''
         const detalhe = info.lotada ? 'lotada' : info.disputada ? `${info.semReserva} sem reserva, disputada` : `${info.semReserva} sem reserva`
         return `${periodo(t)}: #${pos} na fila (${detalhe})`
@@ -352,7 +381,7 @@ function mostrar(mensagemFixa = null){
       wa.target='_blank'
       wa.rel='noopener noreferrer'
     }
-    if(['novo','atendimento','reserva','confirmado','expirada'].includes(r.estado) && ['individual','turma-enem','turma-ifmg','turma-serie'].includes(r.modalidade)) incluir(a,'button',['confirmado','expirada'].includes(r.estado)?'Consultar matrícula':'Preparar proposta','btn outline').onclick=()=>abrirProposta(r,nomeAluno)
+    if(['novo','atendimento','reserva','confirmado','expirada'].includes(r.estado) && ['individual','turma-enem','turma-ifmg','turma-serie'].includes(r.modalidade)) incluir(a,'button',['confirmado','expirada'].includes(r.estado)?'Consultar matrícula':'Preparar proposta','btn outline').onclick=()=>abrirProposta({...r,formatos},nomeAluno)
     function botao(label,acao,turno=null){
       incluir(a,'button',label,'btn outline').onclick=()=>{
         if(confirm(label+' — '+nomeAluno+'?')) carregar({p_id:r.id,acao,turno})
@@ -362,6 +391,7 @@ function mostrar(mensagemFixa = null){
     if(['novo','atendimento'].includes(r.estado)){
       for(const t of Array.isArray(r.turnos) && r.turnos.length ? r.turnos : [null]){
         const sufixo = t ? periodo(t) : (r.modalidade === 'avulsa' ? 'Avulsa' : 'Individual')
+        if(t&&!combina(r,t))continue
         botao('Reservar 48h · '+sufixo,'reserva',t)
       }
       if (Array.isArray(r.turnos) && r.turnos.length > 1) {
@@ -512,6 +542,9 @@ async function carregar(args={}){
     const db=await getSessionClient()
     const {data,error}=await db.rpc('painel27',args)
     if(error) throw error
+    const ofertas=await db.rpc('ofertas27')
+    if(ofertas.error)throw ofertas.error
+    formatos=Object.fromEntries(ofertas.data.turmas.map(t=>[t.id,t.formato]))
     registros=Array.isArray(data) ? data : []
     mostrar()
   }catch(e){
@@ -524,7 +557,7 @@ async function carregar(args={}){
   }finally{ocupado=false}
 }
 if (typeof document !== 'undefined') {
-  $('filtro').onchange=$('busca').oninput=()=>mostrar()
+  $('preferencia').onchange=$('filtro').onchange=$('busca').oninput=()=>mostrar()
   $('atualizar').onclick=()=>carregar()
   window.addEventListener('pagehide',()=>{limparPropostas();registros=[];acoesPendentes.clear();formulariosAbertos.clear();$('lista').replaceChildren();$('resumo-turnos')?.replaceChildren()})
   window.addEventListener('pageshow',e=>{if(e.persisted)carregar()})
