@@ -10,8 +10,10 @@ const PROGRAMA_LABEL = Object.freeze({
 const STATUS_LABEL = Object.freeze({
   calculada: 'Prevista',
   congelada_pix: 'Confirmada na cobrança',
-  divergencia_pix: 'Em conferência',
-  aguardando_conferencia_legado: 'Aguardando conferência',
+  divergencia_pix: 'Em conferência pelo professor',
+  aguardando_conferencia_legado: 'Em conferência pelo professor',
+  aguardando_conferencia_valor: 'Em conferência pelo professor',
+  aguardando_conferencia_base: 'Em conferência pelo professor',
   recesso_preservado: 'Recesso de julho',
 });
 
@@ -21,6 +23,12 @@ const ACAO_ALUNO_LABEL = Object.freeze({
   encerrar_vinculo: 'Benefício encerrado',
   conferir_legado: 'Benefício conferido',
   calcular_competencia: 'Composição da mensalidade atualizada',
+  configurar_plano_beneficio: 'Plano de mensalidade atualizado',
+  emitir_reserva_julho: 'Reserva opcional de julho registrada',
+  vincular_matricula_beneficios: 'Benefício vinculado à matrícula',
+  ativar_vinculo_matricula27: 'Benefício ativado após confirmação da matrícula',
+  cancelar_vinculo_estorno_matricula27: 'Benefício encerrado',
+  sincronizar_competencia: 'Composição da mensalidade atualizada',
 });
 
 const moeda = cents =>
@@ -71,7 +79,14 @@ function badge(text, variant = 'neutral') {
 
 function varianteStatus(status) {
   if (status === 'congelada_pix') return 'info';
-  if (status === 'divergencia_pix' || status === 'aguardando_conferencia_legado') return 'warn';
+  if (
+    status === 'divergencia_pix'
+    || status === 'aguardando_conferencia_legado'
+    || status === 'aguardando_conferencia_valor'
+    || status === 'aguardando_conferencia_base'
+  ) {
+    return 'warn';
+  }
   if (status === 'recesso_preservado') return 'neutral';
   return 'ok';
 }
@@ -85,14 +100,20 @@ export function sanitizarExtratoAluno(raw) {
   const competencias = Array.isArray(src.competencias)
     ? src.competencias.map(c => ({
       competencia: String(c?.competencia || '').slice(0, 7),
-      baseCentavos: Number(c?.baseCentavos ?? 0),
+      baseCentavos: c?.baseCentavos == null ? null : Number(c.baseCentavos),
       ajusteManualCentavos: c?.ajusteManualCentavos == null ? null : Number(c.ajusteManualCentavos),
-      baseAjustadaCentavos: Number(c?.baseAjustadaCentavos ?? c?.baseCentavos ?? 0),
+      baseAjustadaCentavos: c?.baseAjustadaCentavos == null
+        ? (c?.baseCentavos == null ? null : Number(c.baseCentavos))
+        : Number(c.baseAjustadaCentavos),
       programaAplicado: String(c?.programaAplicado || 'nenhum'),
       percentualAplicado: Number(c?.percentualAplicado ?? 0),
       descontoCentavos: Number(c?.descontoCentavos ?? 0),
-      totalCentavos: Number(c?.totalCentavos ?? 0),
+      totalCentavos: c?.totalCentavos == null ? null : Number(c.totalCentavos),
+      foraFaixaPix: Boolean(c?.foraFaixaPix),
       requerConferenciaLegado: Boolean(c?.requerConferenciaLegado),
+      requerConferenciaDocente: Boolean(c?.requerConferenciaDocente),
+      recessoJulho: Boolean(c?.recessoJulho),
+      reservaJulhoOpcionalCentavos: c?.reservaJulhoOpcionalCentavos == null ? null : Number(c.reservaJulhoOpcionalCentavos),
       divergenciaPix: Boolean(c?.divergenciaPix),
       statusCompetencia: String(c?.statusCompetencia || 'calculada'),
     }))
@@ -151,21 +172,36 @@ export function mountBeneficiosAluno({ root, client } = {}) {
     box.append(head);
 
     if (comp.statusCompetencia === 'recesso_preservado') {
-      box.append(el('p', 'ind-note', 'Julho é mês de recesso, sem mensalidade regular.'));
+      const textoRecesso = comp.reservaJulhoOpcionalCentavos != null && comp.reservaJulhoOpcionalCentavos > 0
+        ? `Julho é mês de recesso, sem mensalidade regular. Caso deseje garantir sua vaga para agosto, a reserva opcional (20%, equivalente a ${moeda(comp.reservaJulhoOpcionalCentavos)}) é tratada separadamente com o professor.`
+        : 'Julho é mês de recesso, sem mensalidade regular. Qualquer reserva opcional de vaga para agosto é tratada separadamente com o professor.';
+      box.append(el('p', 'ind-note', textoRecesso));
       return;
     }
 
     const totalCard = el('div', 'ind-student-total-card');
     totalCard.style.marginTop = '.75rem';
     totalCard.append(el('span', '', 'Valor final da mensalidade'));
-    totalCard.append(el('strong', '', moeda(comp.totalCentavos)));
+    totalCard.append(el('strong', '', comp.totalCentavos != null ? moeda(comp.totalCentavos) : 'Em conferência'));
     box.append(totalCard);
 
-    if (comp.requerConferenciaLegado) {
+    if (comp.statusCompetencia === 'aguardando_conferencia_valor' || comp.foraFaixaPix) {
       box.append(el(
         'p',
         'ind-note ind-note-warn',
-        'A aplicação de benefícios desta competência está em conferência pelo professor.',
+        'O valor desta mensalidade está em conferência pelo professor antes da emissão da cobrança Pix.',
+      ));
+    } else if (comp.statusCompetencia === 'aguardando_conferencia_base') {
+      box.append(el(
+        'p',
+        'ind-note ind-note-warn',
+        'O valor-base desta mensalidade está em conferência pelo professor antes da emissão da cobrança Pix.',
+      ));
+    } else if (comp.requerConferenciaLegado) {
+      box.append(el(
+        'p',
+        'ind-note ind-note-warn',
+        'A aplicação de benefícios desta mensalidade está em conferência pelo professor.',
       ));
     } else if (comp.divergenciaPix) {
       box.append(el(
@@ -209,11 +245,17 @@ export function mountBeneficiosAluno({ root, client } = {}) {
         tr.insertCell().textContent = c.ajusteManualCentavos != null
           ? `${moeda(c.baseCentavos)} → ${moeda(c.baseAjustadaCentavos)}`
           : moeda(c.baseCentavos);
-        tr.insertCell().textContent = c.percentualAplicado > 0
-          ? `${PROGRAMA_LABEL[c.programaAplicado] || 'Benefício'} (${c.percentualAplicado}%)`
-          : 'Sem benefício';
+        tr.insertCell().textContent = c.statusCompetencia === 'recesso_preservado'
+          ? 'Sem mensalidade regular'
+          : c.percentualAplicado > 0
+            ? `${PROGRAMA_LABEL[c.programaAplicado] || 'Benefício'} (${c.percentualAplicado}%)`
+            : 'Sem benefício';
         tr.insertCell().textContent = c.descontoCentavos > 0 ? `− ${moeda(c.descontoCentavos)}` : moeda(0);
-        tr.insertCell().textContent = moeda(c.totalCentavos);
+        tr.insertCell().textContent = c.statusCompetencia === 'recesso_preservado'
+          ? 'Recesso'
+          : c.totalCentavos != null
+            ? moeda(c.totalCentavos)
+            : 'Em conferência';
         const stCell = tr.insertCell();
         stCell.append(badge(STATUS_LABEL[c.statusCompetencia] || 'Atualizada', varianteStatus(c.statusCompetencia)));
       }

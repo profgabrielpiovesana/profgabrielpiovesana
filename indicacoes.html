@@ -105,18 +105,18 @@
         <section class="ind-card" aria-labelledby="ind-divergencias-title">
           <div class="ind-card-head">
             <div>
-              <h2 id="ind-divergencias-title">Divergências de Pix já emitido</h2>
-              <p>Quando o valor calculado muda após a emissão antecipada, a divergência aparece aqui sem alterar o Pix já enviado.</p>
+              <h2 id="ind-divergencias-title">Divergências Pix e conferências pendentes</h2>
+              <p>Divergências com Pix já emitido, valores fora da faixa Pix (R$ 5,00–R$ 10.000,00) ou bases pendentes de conferência docente aparecem aqui sem alterar cobranças já enviadas.</p>
             </div>
           </div>
           <ul id="ind-divergencias-list" class="ind-list"></ul>
-          <p id="ind-divergencias-empty" class="ind-empty">Nenhuma divergência entre Pix emitido e cálculo atual.</p>
+          <p id="ind-divergencias-empty" class="ind-empty">Nenhuma divergência ou pendência de conferência no momento.</p>
         </section>
       </div>
 
       <section class="ind-card" aria-labelledby="ind-novo-vinculo-title">
         <h2 id="ind-novo-vinculo-title">Vincular indicação, organizador ou irmãos</h2>
-        <p class="ind-note"><strong>Integração com propostas:</strong> a cotação em <a href="interessados.html">Interessados</a> gera o link de matrícula inicial, mas o desconto recorrente só vale após registro validado pelo UUID do aluno neste painel. Irmãos com o mesmo e-mail ou telefone são diferenciados pelo identificador único.</p>
+        <p class="ind-note"><strong>Integração com propostas:</strong> vínculos declarados na liberação da matrícula em <a href="interessados.html">Interessados</a> são ativados automaticamente após o pagamento da 1ª mensalidade. Você também pode registrar vínculos manualmente por UUID aqui. No programa de <strong>Irmãos</strong>, o vínculo é <strong>simétrico</strong> para todos os integrantes elegíveis do grupo familiar (5% para 2 · 10% para 3+); irmãos com o mesmo contato são diferenciados pelo identificador único.</p>
         <form id="ind-form-vinculo" novalidate>
           <div class="ind-form-grid">
             <label class="ind-field" for="ind-indicador">
@@ -175,6 +175,7 @@
             Situação
             <select id="ind-filtro-status">
               <option value="">Todas as situações</option>
+              <option value="aguardando_primeiro_pagamento">Aguardando 1ª mensalidade paga</option>
               <option value="ativa">Ativa</option>
               <option value="em_tolerancia">Em tolerância</option>
               <option value="perda_confirmada">Perda confirmada</option>
@@ -239,6 +240,121 @@
           </table>
         </div>
         <p id="ind-competencias-empty" class="ind-empty">Nenhuma competência gravada ainda.</p>
+      </section>
+
+      <div class="ind-alerts-grid">
+        <section class="ind-card" aria-labelledby="ind-plano-base-title">
+          <h2 id="ind-plano-base-title">Conferência de base bruta e recesso de julho</h2>
+          <p>Confirme a base bruta contratada (evitando reaplicar desconto sobre valor líquido de renovação) e distinga contratos com recesso de julho dos contratos legados sem recesso.</p>
+          <form id="ind-form-plano-base" novalidate>
+            <div class="ind-form-grid">
+              <label class="ind-field" for="ind-plano-aluno">
+                Aluno
+                <select id="ind-plano-aluno" required></select>
+              </label>
+              <label class="ind-field" for="ind-plano-base">
+                Base bruta contratada (R$)
+                <input id="ind-plano-base" type="number" step="0.01" min="0.01" required placeholder="Ex.: 250.00">
+              </label>
+              <label class="ind-field ind-field-full" for="ind-plano-turma">
+                Turma (opcional, para conferência de organizador)
+                <input id="ind-plano-turma" type="text" maxlength="80" placeholder="Ex.: turma-ifmg-manha">
+              </label>
+              <label class="ind-check ind-field-full" for="ind-plano-recesso">
+                <input id="ind-plano-recesso" type="checkbox">
+                <span>Contrato com recesso de julho (bloqueia mensalidade regular em julho; desmarcado = contrato legado sem recesso)</span>
+              </label>
+              <label class="ind-check ind-field-full" for="ind-plano-retorno-agosto">
+                <input id="ind-plano-retorno-agosto" type="checkbox">
+                <span>Retorno em agosto confirmado</span>
+              </label>
+              <label class="ind-check ind-field-full" for="ind-plano-confiavel">
+                <input id="ind-plano-confiavel" type="checkbox" checked>
+                <span>Confirmar base bruta como confiável (libera cálculo regular de descontos)</span>
+              </label>
+              <label class="ind-field ind-field-full" for="ind-plano-motivo">
+                Motivo obrigatório (3 a 500 caracteres)
+                <input id="ind-plano-motivo" type="text" maxlength="500" minlength="3" required placeholder="Ex.: Conferência da base bruta contratada para 2027">
+              </label>
+            </div>
+            <div class="ind-actions">
+              <button type="submit" class="btn dark" id="ind-btn-salvar-plano">Salvar base e recesso</button>
+              <span id="ind-plano-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <div class="ind-table-wrap">
+            <table class="ind-table">
+              <thead><tr><th>Aluno</th><th>Base bruta</th><th>Contrato</th><th>Agosto</th><th>Turma</th></tr></thead>
+              <tbody id="ind-planos-base-body"></tbody>
+            </table>
+          </div>
+          <p id="ind-planos-base-empty" class="ind-empty">Nenhuma base bruta configurada ainda.</p>
+        </section>
+
+        <section class="ind-card" aria-labelledby="ind-reserva-julho-title">
+          <h2 id="ind-reserva-julho-title">Reserva opcional de julho (20%)</h2>
+          <p>Emite cobrança avulsa separada de 20% da base bruta para alunos com contrato de recesso em julho. Não altera nem abate a mensalidade integral de agosto e não se aplica a contratos legados.</p>
+          <form id="ind-form-reserva-julho" novalidate>
+            <div class="ind-form-grid">
+              <label class="ind-field ind-field-full" for="ind-reserva-aluno">
+                Aluno com contrato de recesso
+                <select id="ind-reserva-aluno" required></select>
+              </label>
+              <label class="ind-field" for="ind-reserva-ano">
+                Ano do recesso
+                <input id="ind-reserva-ano" type="number" min="2026" max="2035" value="2027" required>
+              </label>
+              <label class="ind-field" for="ind-reserva-venc">
+                Vencimento da cobrança avulsa
+                <input id="ind-reserva-venc" type="date" value="2027-07-10">
+              </label>
+              <label class="ind-field ind-field-full" for="ind-reserva-motivo">
+                Motivo obrigatório (3 a 500 caracteres)
+                <input id="ind-reserva-motivo" type="text" maxlength="500" minlength="3" required placeholder="Ex.: Reserva opcional de vaga solicitada pelo responsável">
+              </label>
+            </div>
+            <div class="ind-actions">
+              <button type="submit" class="btn dark" id="ind-btn-reserva-julho">Emitir reserva opcional (20%)</button>
+              <span id="ind-reserva-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+          <div class="ind-table-wrap">
+            <table class="ind-table">
+              <thead><tr><th>Ano</th><th>Aluno</th><th>Valor (20%)</th><th>Situação</th></tr></thead>
+              <tbody id="ind-reservas-julho-body"></tbody>
+            </table>
+          </div>
+          <p id="ind-reservas-julho-empty" class="ind-empty">Nenhuma reserva opcional de julho emitida.</p>
+        </section>
+      </div>
+
+      <section class="ind-card" aria-labelledby="ind-sinc-title">
+        <h2 id="ind-sinc-title">Sincronização de elegibilidade e relógio</h2>
+        <p>Reavalia adimplência real, corte de D+3, feriados ativos e regularizações provadas para atualizar vínculos e competências de forma idempotente.</p>
+        <form id="ind-form-sincronizar" novalidate>
+          <div class="ind-form-grid">
+            <label class="ind-field" for="ind-sinc-aluno">
+              Aluno (opcional)
+              <select id="ind-sinc-aluno"></select>
+            </label>
+            <label class="ind-field" for="ind-sinc-comp">
+              Competência
+              <input id="ind-sinc-comp" type="month" required>
+            </label>
+            <label class="ind-field" for="ind-sinc-ref">
+              Data de referência / relógio (opcional)
+              <input id="ind-sinc-ref" type="date">
+            </label>
+            <label class="ind-field" for="ind-sinc-motivo">
+              Motivo obrigatório (3 a 500 caracteres)
+              <input id="ind-sinc-motivo" type="text" maxlength="500" minlength="3" required placeholder="Ex.: Conferência de adimplência e D+3 da competência">
+            </label>
+          </div>
+          <div class="ind-actions">
+            <button type="submit" class="btn outline" id="ind-btn-sincronizar">Sincronizar competência</button>
+            <span id="ind-sinc-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
       </section>
 
       <div class="ind-alerts-grid">

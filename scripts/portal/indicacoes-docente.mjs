@@ -13,6 +13,7 @@ const PROGRAMA_LABEL = Object.freeze({
 });
 
 const STATUS_VINCULO_LABEL = Object.freeze({
+  aguardando_primeiro_pagamento: 'Aguardando 1ª mensalidade paga',
   ativa: 'Ativa',
   em_tolerancia: 'Em tolerância',
   perda_confirmada: 'Perda confirmada',
@@ -26,6 +27,8 @@ const STATUS_COMP_LABEL = Object.freeze({
   congelada_pix: 'Pix emitido (congelado)',
   divergencia_pix: 'Divergência Pix',
   aguardando_conferencia_legado: 'Aguardando conferência',
+  aguardando_conferencia_valor: 'Conferência docente (fora da faixa Pix)',
+  aguardando_conferencia_base: 'Conferência docente (base / renovação líquida)',
   recesso_preservado: 'Recesso de julho',
 });
 
@@ -36,6 +39,13 @@ const ACAO_HISTORICO_LABEL = Object.freeze({
   conferir_legado: 'Legado conferido',
   calcular_competencia: 'Competência calculada',
   registrar_feriado: 'Feriado atualizado',
+  configurar_plano_beneficio: 'Base bruta / recesso atualizado',
+  emitir_reserva_julho: 'Reserva de julho emitida',
+  sincronizar_competencia: 'Competência sincronizada',
+  vincular_matricula_beneficios: 'Vínculo de matrícula registrado',
+  ativar_vinculo_matricula27: 'Vínculo ativado pela 1ª mensalidade',
+  cancelar_vinculo_estorno_matricula27: 'Vínculo cancelado por estorno',
+  registrar_evento_financeiro: 'Evento financeiro registrado',
 });
 
 const CATEGORIA_AVISO_LABEL = Object.freeze({
@@ -45,6 +55,8 @@ const CATEGORIA_AVISO_LABEL = Object.freeze({
   alteracao_elegibilidade: 'Alteração de elegibilidade',
   conferencia_docente: 'Conferência docente',
   atualizacao_mensalidade: 'Atualização de mensalidade',
+  recesso_julho: 'Recesso de julho',
+  recesso_preservado: 'Recesso de julho',
 });
 
 const ERROS_MSG = Object.freeze({
@@ -57,8 +69,21 @@ const ERROS_MSG = Object.freeze({
   MOTIVO_OBRIGATORIO: 'Informe um motivo entre 3 e 500 caracteres.',
   VERSAO_OBRIGATORIA: 'Versão esperada obrigatória para alterar este vínculo.',
   BASE_NAO_ENCONTRADA: 'Nenhuma base contratada foi encontrada. Informe um valor-base em reais para simular.',
+  BASE_NAO_CONFIAVEL: 'A base bruta contratada não está confirmada ou é ambígua (possível renovação líquida). Confirme a base bruta antes de continuar.',
+  BASE_BRUTA_NAO_CONFIRMADA: 'A base bruta contratada não está confirmada para este aluno. Salve e confirme a base bruta antes de continuar.',
   AJUSTE_MANUAL_INVALIDO: 'O ajuste manual deve ser positivo ou ficar em branco para manter a base.',
   TOTAL_DEVE_SER_POSITIVO: 'O valor final da mensalidade deve ser maior que zero.',
+  FORA_FAIXA_PIX: 'Valor final fora da faixa Pix (R$ 5,00 a R$ 10.000,00). Requer conferência docente, sem emissão de Pix e sem arredondar para o piso.',
+  ALUNO_SEM_RECESSO_JULHO: 'Este aluno está em contrato legado sem recesso de julho; a reserva opcional de julho não se aplica.',
+  SEM_RECESSO_JULHO: 'Este aluno está em contrato legado sem recesso de julho; a reserva opcional de julho não se aplica.',
+  RESERVA_JULHO_JA_EMITIDA: 'Já existe uma reserva opcional de julho emitida ou paga para este aluno neste ano.',
+  RESERVA_JULHO_JA_EXISTE: 'Já existe uma reserva opcional de julho emitida ou paga para este aluno neste ano.',
+  MATRICULA_NAO_ENCONTRADA: 'Matrícula vinculada não encontrada para esta operação.',
+  TURMA_INCOMPATIVEL: 'A turma informada é incompatível com a matrícula ativa do aluno.',
+  EVENTO_ID_DIVERGENTE: 'Este identificador de evento financeiro já foi registrado com dados diferentes.',
+  EVENTO_INVALIDO: 'Evento financeiro inválido. Revise o tipo, a competência e a data efetiva.',
+  DATA_EFETIVA_OBRIGATORIA: 'Informe uma data efetiva válida para o evento financeiro.',
+  PERCENTUAL_RESERVA_INVALIDO: 'O percentual da reserva opcional de julho deve estar entre 1% e 100%.',
   ALUNO_INEXISTENTE: 'Aluno selecionado não encontrado.',
   DATA_INVALIDA: 'Informe uma data válida.',
 });
@@ -174,37 +199,65 @@ function badge(text, variant = 'neutral') {
 }
 
 function varianteStatusVinculo(status, legado) {
-  if (legado || status === 'suspensa_conferencia') return 'warn';
+  if (legado || status === 'suspensa_conferencia' || status === 'aguardando_primeiro_pagamento') return 'warn';
   if (status === 'ativa') return 'ok';
   if (status === 'em_tolerancia') return 'warn';
   if (status === 'perda_confirmada') return 'danger';
   return 'neutral';
 }
 
-function varianteStatusComp(status, divergencia, legado) {
-  if (divergencia || status === 'divergencia_pix') return 'danger';
-  if (legado || status === 'aguardando_conferencia_legado') return 'warn';
+function varianteStatusComp(status, divergencia, legado, foraFaixaPix = false) {
+  if (divergencia || status === 'divergencia_pix' || foraFaixaPix || status === 'aguardando_conferencia_valor') {
+    return 'danger';
+  }
+  if (legado || status === 'aguardando_conferencia_legado' || status === 'aguardando_conferencia_base') return 'warn';
   if (status === 'congelada_pix') return 'info';
   if (status === 'recesso_preservado') return 'neutral';
   return 'ok';
 }
 
 function normalizarCompetenciaObj(row) {
+  const statusCompetencia = row.statusCompetencia ?? row.status_competencia ?? 'calculada';
+  const totalBruto = row.totalCentavos ?? row.total_centavos ?? null;
+  const foraFaixaPix = Boolean(
+    row.foraFaixaPix
+    ?? row.fora_faixa_pix
+    ?? (statusCompetencia === 'aguardando_conferencia_valor'),
+  );
   return {
     alunoId: row.alunoId ?? row.aluno_id ?? '',
     competencia: compCurta(row.competencia),
-    baseCentavos: row.baseCentavos ?? row.base_centavos ?? 0,
+    baseCentavos: row.baseCentavos ?? row.base_centavos ?? null,
     ajusteManualCentavos: row.ajusteManualCentavos ?? row.ajuste_manual_centavos ?? null,
-    baseAjustadaCentavos: row.baseAjustadaCentavos ?? row.base_ajustada_centavos ?? 0,
+    baseAjustadaCentavos: row.baseAjustadaCentavos ?? row.base_ajustada_centavos ?? null,
     programaAplicado: row.programaAplicado ?? row.programa_aplicado ?? 'nenhum',
     percentualAplicado: row.percentualAplicado ?? row.percentual_aplicado ?? 0,
     descontoCentavos: row.descontoCentavos ?? row.desconto_centavos ?? 0,
-    totalCentavos: row.totalCentavos ?? row.total_centavos ?? 0,
+    totalCentavos: totalBruto,
     arredondamento: row.arredondamento ?? CONFIG_INDICACOES_PADRAO.arredondamento,
     requerConferenciaLegado: Boolean(row.requerConferenciaLegado ?? row.requer_conferencia_legado),
+    foraFaixaPix,
+    requerConferenciaDocente: Boolean(
+      row.requerConferenciaDocente
+      ?? row.requer_conferencia_docente
+      ?? foraFaixaPix
+      ?? (statusCompetencia === 'aguardando_conferencia_base'),
+    ),
+    bloquearPix: Boolean(
+      row.bloquearPix
+      ?? row.bloquear_pix
+      ?? foraFaixaPix
+      ?? ['aguardando_conferencia_valor', 'aguardando_conferencia_base', 'aguardando_conferencia_legado', 'recesso_preservado'].includes(statusCompetencia),
+    ),
+    recessoJulho: Boolean(
+      row.recessoJulho
+      ?? row.recesso_julho
+      ?? (statusCompetencia === 'recesso_preservado'),
+    ),
+    reservaJulhoOpcionalCentavos: row.reservaJulhoOpcionalCentavos ?? row.reserva_julho_opcional_centavos ?? null,
     pixEmitidoCentavos: row.pixEmitidoCentavos ?? row.pix_emitido_centavos ?? null,
     divergenciaPix: Boolean(row.divergenciaPix ?? row.divergencia_pix),
-    statusCompetencia: row.statusCompetencia ?? row.status_competencia ?? 'calculada',
+    statusCompetencia,
   };
 }
 
@@ -228,6 +281,8 @@ export function mountIndicacoesDocente({
     alunosMap: new Map(),
     vinculos: [],
     competencias: [],
+    planosBase: [],
+    reservasJulho: [],
     divergencias: [],
     feriados: [],
     avisos: [],
@@ -252,10 +307,11 @@ export function mountIndicacoesDocente({
 
   const limparAcaoKey = slot => acaoKeys.delete(slot);
 
-  const popularSelectAlunos = selectEl => {
+  const popularSelectAlunos = (selectEl, { labelVazio = 'Selecione o aluno' } = {}) => {
+    if (!selectEl) return;
     const prev = selectEl.value;
     selectEl.replaceChildren();
-    const optVazio = el('option', '', 'Selecione o aluno');
+    const optVazio = el('option', '', labelVazio);
     optVazio.value = '';
     selectEl.append(optVazio);
     for (const info of state.alunosMap.values()) {
@@ -275,6 +331,8 @@ export function mountIndicacoesDocente({
       alunosMap: new Map(),
       vinculos: [],
       competencias: [],
+      planosBase: [],
+      reservasJulho: [],
       divergencias: [],
       feriados: [],
       avisos: [],
@@ -288,6 +346,8 @@ export function mountIndicacoesDocente({
       'ind-divergencias-list',
       'ind-vinculos-list',
       'ind-competencias-body',
+      'ind-planos-base-body',
+      'ind-reservas-julho-body',
       'ind-feriados-body',
       'ind-avisos-list',
       'ind-historico-body',
@@ -296,6 +356,9 @@ export function mountIndicacoesDocente({
       'ind-indicado',
       'ind-previa-aluno',
       'ind-aviso-aluno',
+      'ind-plano-aluno',
+      'ind-reserva-aluno',
+      'ind-sinc-aluno',
     ]) {
       $(id)?.replaceChildren();
     }
@@ -338,13 +401,52 @@ export function mountIndicacoesDocente({
     head.append(el('h3', '', `${titulo} · ${compParaMes(comp.competencia)}`));
     head.append(badge(
       STATUS_COMP_LABEL[comp.statusCompetencia] || comp.statusCompetencia,
-      varianteStatusComp(comp.statusCompetencia, comp.divergenciaPix, comp.requerConferenciaLegado),
+      varianteStatusComp(comp.statusCompetencia, comp.divergenciaPix, comp.requerConferenciaLegado, comp.foraFaixaPix),
     ));
     container.append(head);
 
     if (comp.statusCompetencia === 'recesso_preservado') {
-      container.append(el('p', 'ind-note', 'Julho é mês de recesso integral: sem mensalidade regular nem desconto automático.'));
+      const textoRecesso = comp.reservaJulhoOpcionalCentavos != null
+        ? `Contrato com recesso de julho: sem mensalidade regular nem desconto automático (contratos legados sem recesso seguem cobrança normal). Reserva opcional de vaga (20%): ${moeda(comp.reservaJulhoOpcionalCentavos)} via cobrança avulsa separada, sem abater agosto.`
+        : 'Contrato com recesso de julho: sem mensalidade regular nem desconto automático. Contratos legados (sem recesso) continuam com cobrança normal.';
+      container.append(el('p', 'ind-note', textoRecesso));
+      if (comp.divergenciaPix) {
+        container.append(el(
+          'p',
+          'ind-note ind-note-danger',
+          `Divergência detectada: existe Pix regular emitido em ${moeda(comp.pixEmitidoCentavos)} durante recesso contratual.`,
+        ));
+      }
+      const dlRecesso = el('dl', 'ind-comp-rows');
+      const addRecRow = (rotulo, valor) => {
+        const wrap = el('div', 'ind-comp-row');
+        wrap.append(el('dt', '', rotulo), el('dd', '', valor));
+        dlRecesso.append(wrap);
+      };
+      addRecRow('Tipo de contrato', 'Com recesso de julho');
+      if (comp.baseCentavos != null) addRecRow('Valor-base contratado', moeda(comp.baseCentavos));
+      if (comp.reservaJulhoOpcionalCentavos != null) {
+        addRecRow('Reserva opcional de julho (20%)', moeda(comp.reservaJulhoOpcionalCentavos));
+      }
+      addRecRow('Pix mensal regular', 'Bloqueado (recesso preservado)');
+      container.append(dlRecesso);
       return;
+    }
+
+    if (comp.foraFaixaPix || comp.statusCompetencia === 'aguardando_conferencia_valor') {
+      container.append(el(
+        'p',
+        'ind-note ind-note-danger',
+        'Valor final fora da faixa Pix R$ 5,00–R$ 10.000,00 — requer conferência docente, sem emissão de Pix e sem arredondar para o piso.',
+      ));
+    }
+
+    if (comp.statusCompetencia === 'aguardando_conferencia_base') {
+      container.append(el(
+        'p',
+        'ind-note ind-note-warn',
+        'Conferência docente obrigatória: confirme a base bruta contratada para evitar reaplicar desconto sobre valor líquido de renovação. Nenhum Pix foi emitido.',
+      ));
     }
 
     if (comp.requerConferenciaLegado) {
@@ -382,6 +484,9 @@ export function mountIndicacoesDocente({
     );
     linha('Desconto calculado', comp.descontoCentavos > 0 ? `− ${moeda(comp.descontoCentavos)}` : moeda(0));
     linha('Total final previsto', moeda(comp.totalCentavos), 'ind-comp-total');
+    if (comp.bloquearPix) {
+      linha('Emissão de Pix', 'Bloqueada (requer conferência docente)');
+    }
     if (comp.pixEmitidoCentavos != null) {
       linha('Pix já emitido', moeda(comp.pixEmitidoCentavos));
     }
@@ -461,11 +566,15 @@ export function mountIndicacoesDocente({
   const criarCardVinculo = v => {
     const li = el('li', 'ind-item');
     const head = el('div', 'ind-item-head');
-    const titulo = `${nomeAluno(v.indicador_aluno_id)} → ${nomeAluno(v.indicado_aluno_id)}`;
+    const conector = v.tipo === 'irmaos' ? ' ↔ ' : ' → ';
+    const titulo = `${nomeAluno(v.indicador_aluno_id)}${conector}${nomeAluno(v.indicado_aluno_id)}`;
     head.append(el('p', 'ind-item-title', titulo));
 
     const badges = el('div', 'ind-badges');
     badges.append(badge(PROGRAMA_LABEL[v.tipo] || v.tipo, 'info'));
+    if (v.tipo === 'irmaos') {
+      badges.append(badge('Simétrico (grupo familiar)', 'ok'));
+    }
     badges.append(badge(STATUS_VINCULO_LABEL[v.status] || v.status, varianteStatusVinculo(v.status, false)));
     if (v.origem_legado_ambigua) {
       badges.append(badge('Legado ambíguo', 'warn'));
@@ -485,6 +594,9 @@ export function mountIndicacoesDocente({
     }
     li.append(meta);
     li.append(el('p', '', `Motivo: ${v.motivo}`));
+    if (v.tipo === 'irmaos') {
+      li.append(el('p', '', 'Benefício simétrico: aplica-se a ambos/todos os integrantes elegíveis do grupo familiar (5% para 2 · 10% para 3+).'));
+    }
 
     const indInfo = state.alunosMap.get(v.indicado_aluno_id);
     const dirInfo = state.alunosMap.get(v.indicador_aluno_id);
@@ -539,18 +651,21 @@ export function mountIndicacoesDocente({
 
   const render = () => {
     const ativos = state.vinculos.filter(v =>
-      ['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia'].includes(v.status),
+      ['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia', 'aguardando_primeiro_pagamento'].includes(v.status),
     );
     const legados = state.vinculos.filter(v =>
       v.origem_legado_ambigua || v.status === 'suspensa_conferencia',
     );
-    const divergenciasPix = state.divergencias.filter(d => d.divergencia_pix || d.requer_conferencia_legado);
+    const divergenciasPix = state.divergencias.filter(d =>
+      d.divergencia_pix || d.requer_conferencia_legado || d.requer_conferencia_docente || d.fora_faixa_pix,
+    );
 
     $('ind-kpi-ativos').textContent = String(ativos.length);
     $('ind-kpi-legados').textContent = String(legados.length);
     $('ind-kpi-legado-card').dataset.alert = String(legados.length > 0);
-    $('ind-kpi-divergencias').textContent = String(divergenciasPix.filter(d => d.divergencia_pix).length);
-    $('ind-kpi-pix-card').dataset.alert = String(divergenciasPix.some(d => d.divergencia_pix));
+    const qtdPendPix = divergenciasPix.filter(d => d.divergencia_pix || d.fora_faixa_pix || d.requer_conferencia_docente).length;
+    $('ind-kpi-divergencias').textContent = String(qtdPendPix);
+    $('ind-kpi-pix-card').dataset.alert = String(qtdPendPix > 0);
     $('ind-kpi-feriados').textContent = String(state.feriados.length);
 
     // Legados
@@ -572,7 +687,7 @@ export function mountIndicacoesDocente({
     }
     $('ind-legados-empty').hidden = legados.length > 0;
 
-    // Divergências Pix
+    // Divergências Pix e conferências pendentes
     const divList = $('ind-divergencias-list');
     divList.replaceChildren();
     for (const raw of divergenciasPix) {
@@ -580,16 +695,35 @@ export function mountIndicacoesDocente({
       const li = el('li', 'ind-item');
       const head = el('div', 'ind-item-head');
       head.append(el('p', 'ind-item-title', `${nomeAluno(d.alunoId)} · ${compParaMes(d.competencia)}`));
-      head.append(badge(
-        d.divergenciaPix ? 'Divergência Pix' : 'Legado pendente',
-        d.divergenciaPix ? 'danger' : 'warn',
-      ));
+      const badgeLabel = d.divergenciaPix
+        ? 'Divergência Pix'
+        : d.foraFaixaPix || d.statusCompetencia === 'aguardando_conferencia_valor'
+          ? 'Fora da faixa Pix'
+          : d.statusCompetencia === 'aguardando_conferencia_base'
+            ? 'Conferência de base'
+            : 'Legado pendente';
+      const badgeVar = (d.divergenciaPix || d.foraFaixaPix || d.statusCompetencia === 'aguardando_conferencia_valor')
+        ? 'danger'
+        : 'warn';
+      head.append(badge(badgeLabel, badgeVar));
       li.append(head);
       if (d.divergenciaPix) {
         li.append(el(
           'p',
           '',
           `Pix emitido: ${moeda(d.pixEmitidoCentavos)} · Cálculo atual: ${moeda(d.totalCentavos)} (${d.percentualAplicado}%). O Pix emitido não foi alterado automaticamente.`,
+        ));
+      } else if (d.foraFaixaPix || d.statusCompetencia === 'aguardando_conferencia_valor') {
+        li.append(el(
+          'p',
+          '',
+          `Valor calculado ${moeda(d.totalCentavos)} ficou fora da faixa Pix (R$ 5,00–R$ 10.000,00). Nenhum Pix foi emitido nem arredondado para o piso.`,
+        ));
+      } else if (d.statusCompetencia === 'aguardando_conferencia_base') {
+        li.append(el(
+          'p',
+          '',
+          'Base contratada pendente de conferência docente (evita reaplicar desconto sobre valor líquido de renovação).',
         ));
       } else {
         li.append(el('p', '', 'Aguardando conferência docente antes de aplicar desconto automático.'));
@@ -612,15 +746,56 @@ export function mountIndicacoesDocente({
       tr.insertCell().textContent = c.ajusteManualCentavos != null
         ? `${moeda(c.baseCentavos)} → ${moeda(c.baseAjustadaCentavos)}`
         : moeda(c.baseCentavos);
-      tr.insertCell().textContent = `${PROGRAMA_LABEL[c.programaAplicado] || c.programaAplicado} (${c.percentualAplicado}% · −${moeda(c.descontoCentavos)})`;
-      tr.insertCell().textContent = moeda(c.totalCentavos);
+      tr.insertCell().textContent = c.statusCompetencia === 'recesso_preservado'
+        ? (c.reservaJulhoOpcionalCentavos != null
+          ? `Recesso (reserva opcional 20%: ${moeda(c.reservaJulhoOpcionalCentavos)})`
+          : 'Recesso de julho')
+        : `${PROGRAMA_LABEL[c.programaAplicado] || c.programaAplicado} (${c.percentualAplicado}% · −${moeda(c.descontoCentavos)})`;
+      tr.insertCell().textContent = c.statusCompetencia === 'recesso_preservado' ? 'Sem mensalidade' : moeda(c.totalCentavos);
       const statusCell = tr.insertCell();
       statusCell.append(badge(
         STATUS_COMP_LABEL[c.statusCompetencia] || c.statusCompetencia,
-        varianteStatusComp(c.statusCompetencia, c.divergenciaPix, c.requerConferenciaLegado),
+        varianteStatusComp(c.statusCompetencia, c.divergenciaPix, c.requerConferenciaLegado, c.foraFaixaPix),
       ));
     }
     $('ind-competencias-empty').hidden = state.competencias.length > 0;
+
+    // Planos de base bruta e recesso
+    const planosBody = $('ind-planos-base-body');
+    if (planosBody) {
+      planosBody.replaceChildren();
+      for (const pb of state.planosBase) {
+        const tr = planosBody.insertRow();
+        tr.insertCell().textContent = nomeAluno(pb.aluno_id);
+        tr.insertCell().textContent = pb.valor_bruto_centavos != null
+          ? `${moeda(pb.valor_bruto_centavos)}${pb.base_confiavel ? '' : ' (conferir)'}`
+          : 'Não confirmada';
+        const contratoCell = tr.insertCell();
+        contratoCell.append(badge(
+          pb.recesso_julho ? 'Com recesso de julho' : 'Legado (sem recesso)',
+          pb.recesso_julho ? 'info' : 'neutral',
+        ));
+        tr.insertCell().textContent = pb.retorno_agosto_confirmado ? 'Confirmado' : 'Pendente';
+        tr.insertCell().textContent = pb.turma_id || '—';
+      }
+      if ($('ind-planos-base-empty')) $('ind-planos-base-empty').hidden = state.planosBase.length > 0;
+    }
+
+    // Reservas opcionais de julho
+    const reservasBody = $('ind-reservas-julho-body');
+    if (reservasBody) {
+      reservasBody.replaceChildren();
+      for (const rj of state.reservasJulho) {
+        const tr = reservasBody.insertRow();
+        tr.insertCell().textContent = String(rj.ano || '—');
+        tr.insertCell().textContent = nomeAluno(rj.aluno_id);
+        tr.insertCell().textContent = `${moeda(rj.valor_centavos)} (${rj.percentual ?? 20}%)`;
+        const stCell = tr.insertCell();
+        const stLabel = { emitida: 'Emitida', paga: 'Paga', cancelada: 'Cancelada', estornada: 'Estornada' }[rj.status] || rj.status || '—';
+        stCell.append(badge(stLabel, rj.status === 'paga' ? 'ok' : rj.status === 'emitida' ? 'info' : 'neutral'));
+      }
+      if ($('ind-reservas-julho-empty')) $('ind-reservas-julho-empty').hidden = state.reservasJulho.length > 0;
+    }
 
     // Feriados
     const ferBody = $('ind-feriados-body');
@@ -670,9 +845,10 @@ export function mountIndicacoesDocente({
     $('ind-historico-empty').hidden = state.historico.length > 0;
 
     // Selects de alunos
-    for (const id of ['ind-indicador', 'ind-indicado', 'ind-previa-aluno', 'ind-aviso-aluno']) {
+    for (const id of ['ind-indicador', 'ind-indicado', 'ind-previa-aluno', 'ind-aviso-aluno', 'ind-plano-aluno', 'ind-reserva-aluno']) {
       popularSelectAlunos($(id));
     }
+    popularSelectAlunos($('ind-sinc-aluno'), { labelVazio: 'Todos os alunos com vínculos' });
   };
 
   const carregar = async () => {
@@ -702,6 +878,8 @@ export function mountIndicacoesDocente({
         alunosMap: montarMapaAlunos(Array.isArray(alunos) ? alunos : []),
         vinculos: Array.isArray(lista?.vinculos) ? lista.vinculos : [],
         competencias: Array.isArray(lista?.competencias) ? lista.competencias : [],
+        planosBase: Array.isArray(lista?.planosBase) ? lista.planosBase : [],
+        reservasJulho: Array.isArray(lista?.reservasJulho) ? lista.reservasJulho : [],
         divergencias: Array.isArray(divergencias) ? divergencias : [],
         feriados: Array.isArray(feriados) ? feriados : [],
         avisos: Array.isArray(avisos) ? avisos : [],
@@ -764,6 +942,8 @@ export function mountIndicacoesDocente({
   if (!$('ind-comp-inicial').value) $('ind-comp-inicial').value = mesAtual;
   if (!$('ind-previa-comp').value) $('ind-previa-comp').value = mesAtual;
   if (!$('ind-aviso-comp').value) $('ind-aviso-comp').value = mesAtual;
+  if ($('ind-sinc-comp') && !$('ind-sinc-comp').value) $('ind-sinc-comp').value = mesAtual;
+  if ($('ind-sinc-ref') && !$('ind-sinc-ref').value) $('ind-sinc-ref').value = hoje;
 
   // Filtros
   $('ind-busca').addEventListener('input', renderVinculos);
@@ -939,8 +1119,15 @@ export function mountIndicacoesDocente({
     fb.textContent = 'Calculando prévia…';
     try {
       const resultado = await rpc('previa_competencia', payload);
+      let exibicao = resultado;
       // Sanity check usando o motor JS puro quando há base conhecida
-      if (resultado && resultado.statusCompetencia !== 'recesso_preservado' && !resultado.requerConferenciaLegado && resultado.baseCentavos > 0) {
+      if (
+        resultado
+        && resultado.statusCompetencia !== 'recesso_preservado'
+        && resultado.statusCompetencia !== 'aguardando_conferencia_base'
+        && !resultado.requerConferenciaLegado
+        && resultado.baseCentavos > 0
+      ) {
         const check = calcularComposicaoMensalidade({
           alunoId: resultado.alunoId,
           baseCentavos: resultado.baseCentavos,
@@ -956,15 +1143,34 @@ export function mountIndicacoesDocente({
           },
           arredondamento: resultado.arredondamento || 'nearest',
         });
-        if (check.totalCentavos !== resultado.totalCentavos) {
+        const foraFaixa = Boolean(
+          resultado.foraFaixaPix
+          || resultado.statusCompetencia === 'aguardando_conferencia_valor'
+          || check.foraFaixaPix
+          || check.statusCompetencia === 'aguardando_conferencia_valor',
+        );
+        if (foraFaixa) {
+          exibicao = {
+            ...resultado,
+            foraFaixaPix: true,
+            bloquearPix: true,
+            requerConferenciaDocente: true,
+            statusCompetencia: resultado.statusCompetencia === 'calculada' ? 'aguardando_conferencia_valor' : resultado.statusCompetencia,
+          };
+          fb.textContent = 'Atenção: valor final fora da faixa Pix (R$ 5,00–R$ 10.000,00) — requer conferência docente, sem emissão de Pix.';
+        } else if (check.totalCentavos !== resultado.totalCentavos) {
           fb.textContent = 'Atenção: diferença entre prévia do servidor e motor local.';
         } else {
           fb.textContent = 'Prévia conferida com o motor de cálculo.';
         }
+      } else if (resultado?.statusCompetencia === 'aguardando_conferencia_base') {
+        fb.textContent = 'Base pendente de conferência docente — confirme a base bruta antes de emitir Pix.';
+      } else if (resultado?.statusCompetencia === 'recesso_preservado') {
+        fb.textContent = 'Recesso de julho preservado (sem mensalidade regular).';
       } else {
         fb.textContent = 'Prévia atualizada.';
       }
-      renderComposicao($('ind-previa-resultado'), resultado, { titulo: 'Prévia da composição' });
+      renderComposicao($('ind-previa-resultado'), exibicao, { titulo: 'Prévia da composição' });
     } catch (error) {
       if (isAcessoNegado(error)) {
         bloquearAcesso(error);
@@ -1015,6 +1221,201 @@ export function mountIndicacoesDocente({
       busy = false;
     }
   });
+
+  // Conferência de base bruta e recesso de julho (configurar_plano_beneficio)
+  const formPlanoBase = $('ind-form-plano-base');
+  if (formPlanoBase) {
+    $('ind-plano-aluno')?.addEventListener('change', () => {
+      limparAcaoKey('plano_base');
+      const alunoId = $('ind-plano-aluno').value;
+      const existente = state.planosBase.find(pb => pb.aluno_id === alunoId);
+      if (!existente) return;
+      $('ind-plano-base').value = existente.valor_bruto_centavos != null ? (existente.valor_bruto_centavos / 100).toFixed(2) : '';
+      $('ind-plano-turma').value = existente.turma_id || '';
+      $('ind-plano-recesso').checked = Boolean(existente.recesso_julho);
+      $('ind-plano-retorno-agosto').checked = Boolean(existente.retorno_agosto_confirmado);
+      $('ind-plano-confiavel').checked = existente.base_confiavel !== false;
+    });
+    formPlanoBase.addEventListener('input', () => limparAcaoKey('plano_base'));
+    formPlanoBase.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || denied) return;
+      const fb = $('ind-plano-feedback');
+      const alunoId = $('ind-plano-aluno').value;
+      const baseCentavos = paraCentavos($('ind-plano-base').value);
+      const turma = $('ind-plano-turma').value.trim();
+      const recessoJulho = $('ind-plano-recesso').checked;
+      const retornoAgosto = $('ind-plano-retorno-agosto').checked;
+      const baseConfiavel = $('ind-plano-confiavel').checked;
+      const motivo = $('ind-plano-motivo').value.trim();
+
+      if (!alunoId) {
+        fb.textContent = 'Selecione o aluno.';
+        return;
+      }
+      if (baseCentavos === null || Number.isNaN(baseCentavos)) {
+        fb.textContent = 'Informe uma base bruta contratada válida em reais (ex.: 250.00).';
+        return;
+      }
+      if (motivo.length < 3) {
+        fb.textContent = 'Informe um motivo entre 3 e 500 caracteres.';
+        return;
+      }
+
+      busy = true;
+      $('ind-btn-salvar-plano').disabled = true;
+      fb.textContent = 'Salvando base bruta e recesso…';
+      try {
+        await rpc('configurar_plano_beneficio', {
+          acao_key: obterAcaoKey('plano_base', 'plano'),
+          aluno_id: alunoId,
+          valor_bruto_centavos: baseCentavos,
+          base_confiavel: baseConfiavel,
+          recesso_julho: recessoJulho,
+          retorno_agosto_confirmado: retornoAgosto,
+          turma_id: turma || null,
+          motivo,
+        });
+        limparAcaoKey('plano_base');
+        $('ind-plano-motivo').value = '';
+        fb.textContent = 'Base bruta e configuração de recesso salvas.';
+        setStatus('Base bruta e recesso de julho atualizados com histórico.', 'ok');
+        await carregar();
+      } catch (error) {
+        if (isAcessoNegado(error)) {
+          bloquearAcesso(error);
+          return;
+        }
+        const msg = formatarErroIndicacoes(error);
+        fb.textContent = msg;
+        setStatus(msg, 'danger');
+      } finally {
+        busy = false;
+        $('ind-btn-salvar-plano').disabled = false;
+      }
+    });
+  }
+
+  // Reserva opcional de julho (20%) — emitir_reserva_julho
+  const formReservaJulho = $('ind-form-reserva-julho');
+  if (formReservaJulho) {
+    formReservaJulho.addEventListener('input', () => limparAcaoKey('reserva_julho'));
+    formReservaJulho.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || denied) return;
+      const fb = $('ind-reserva-feedback');
+      const alunoId = $('ind-reserva-aluno').value;
+      const ano = Number($('ind-reserva-ano').value || 2027);
+      const vencimento = $('ind-reserva-venc').value;
+      const motivo = $('ind-reserva-motivo').value.trim();
+
+      if (!alunoId) {
+        fb.textContent = 'Selecione o aluno.';
+        return;
+      }
+      if (!Number.isInteger(ano) || ano < 2026 || ano > 2035) {
+        fb.textContent = 'Informe um ano válido para o recesso.';
+        return;
+      }
+      if (motivo.length < 3) {
+        fb.textContent = 'Informe um motivo entre 3 e 500 caracteres.';
+        return;
+      }
+
+      const confirma = typeof globalThis.confirm === 'function'
+        ? globalThis.confirm(`Emitir cobrança avulsa separada de reserva opcional de julho (20%) para ${nomeAluno(alunoId)} em ${ano}? Esta cobrança não substitui nem abate a mensalidade integral de agosto.`)
+        : true;
+      if (!confirma) return;
+
+      busy = true;
+      $('ind-btn-reserva-julho').disabled = true;
+      fb.textContent = 'Emitindo reserva opcional de julho…';
+      try {
+        const payload = {
+          acao_key: obterAcaoKey('reserva_julho', 'resjul'),
+          aluno_id: alunoId,
+          ano,
+          percentual: 20,
+          motivo,
+        };
+        if (vencimento) payload.vencimento = vencimento;
+        const res = await rpc('emitir_reserva_julho', payload);
+        limparAcaoKey('reserva_julho');
+        $('ind-reserva-motivo').value = '';
+        const valorRes = res?.reserva?.valor_centavos != null ? ` (${moeda(res.reserva.valor_centavos)})` : '';
+        fb.textContent = `Reserva opcional de julho emitida${valorRes}.`;
+        setStatus(`Reserva opcional de julho emitida${valorRes} como cobrança avulsa separada.`, 'ok');
+        await carregar();
+      } catch (error) {
+        if (isAcessoNegado(error)) {
+          bloquearAcesso(error);
+          return;
+        }
+        const msg = formatarErroIndicacoes(error);
+        fb.textContent = msg;
+        setStatus(msg, 'danger');
+      } finally {
+        busy = false;
+        $('ind-btn-reserva-julho').disabled = false;
+      }
+    });
+  }
+
+  // Sincronização de elegibilidade / relógio (sincronizar_competencia)
+  const formSincronizar = $('ind-form-sincronizar');
+  if (formSincronizar) {
+    formSincronizar.addEventListener('input', () => limparAcaoKey('sincronizar'));
+    formSincronizar.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy || denied) return;
+      const fb = $('ind-sinc-feedback');
+      const alunoId = $('ind-sinc-aluno').value;
+      const comp = $('ind-sinc-comp').value;
+      const refData = $('ind-sinc-ref').value;
+      const motivo = $('ind-sinc-motivo').value.trim();
+
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(comp)) {
+        fb.textContent = 'Escolha uma competência válida.';
+        return;
+      }
+      if (motivo.length < 3) {
+        fb.textContent = 'Informe um motivo entre 3 e 500 caracteres.';
+        return;
+      }
+
+      busy = true;
+      $('ind-btn-sincronizar').disabled = true;
+      fb.textContent = 'Sincronizando elegibilidade…';
+      try {
+        const payload = {
+          acao_key: obterAcaoKey('sincronizar', 'sync'),
+          competencia: `${comp}-01`,
+          motivo,
+        };
+        if (alunoId) payload.aluno_id = alunoId;
+        if (refData) payload.referencia_data = refData;
+        const res = await rpc('sincronizar_competencia', payload);
+        limparAcaoKey('sincronizar');
+        $('ind-sinc-motivo').value = '';
+        const qtdVinc = res?.vinculosAtualizados ?? 0;
+        const qtdCalc = Array.isArray(res?.calculos) ? res.calculos.length : 0;
+        fb.textContent = `Sincronização concluída (${qtdVinc} vínculo(s) atualizado(s), ${qtdCalc} competência(s) recalculada(s)).`;
+        setStatus('Elegibilidade e competências sincronizadas.', 'ok');
+        await carregar();
+      } catch (error) {
+        if (isAcessoNegado(error)) {
+          bloquearAcesso(error);
+          return;
+        }
+        const msg = formatarErroIndicacoes(error);
+        fb.textContent = msg;
+        setStatus(msg, 'danger');
+      } finally {
+        busy = false;
+        $('ind-btn-sincronizar').disabled = false;
+      }
+    });
+  }
 
   // Feriados
   $('ind-form-feriado').addEventListener('input', () => limparAcaoKey('feriado'));

@@ -26,7 +26,7 @@ export function abrirProposta(r,nome){
  <label class="camp-field">Indicações válidas neste mês<select name="indicacoes"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5 ou mais</option></select></label>
  <label class="camp-field" ${individual?'hidden':''}>Indicados em dia na turma<select name="organizados"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
  </div>
- <p class="camp-help">Confira os benefícios elegíveis. Só o maior será usado. A previsão considera fins de semana e feriados nacionais. Confira também os feriados locais. Para o desconto recorrente após a matrícula, registre e valide o vínculo por UUID no painel <a href="indicacoes.html">Indicações</a>.</p>
+ <p class="camp-help">Confira os benefícios elegíveis. Só o maior será usado. A previsão considera fins de semana e feriados nacionais. Confira também os feriados locais. Para ativar o desconto recorrente após a 1ª mensalidade paga, informe os vínculos reais na seção de matrícula abaixo ou no painel <a href="indicacoes.html">Indicações</a>.</p>
  <output aria-live="polite"></output>
  <details><summary>Conferir minuta para Pix</summary><p></p></details>
  <div class="actions"><button class="btn" id="copiar" type="button">Copiar proposta</button>
@@ -57,9 +57,19 @@ export function abrirProposta(r,nome){
    const calculo=cotar(plano,{irmaos:+dados.irmaos,indicadosPagos:ids(dados.indicacoes),organizadosEmDia:ids(dados.organizados)})
    out.textContent=resumo(plano,calculo)
    copiar.disabled=baixar.disabled=!dados.horario.trim()
-   if(!copiar.disabled)atual={...calculo,inicio:plano.inicio,resumo:out.textContent}
-   if(copiar.disabled)aviso.textContent='Informe o horário e o formato para concluir.'
+   if(!copiar.disabled){
+    atual={...calculo,inicio:plano.inicio,resumo:out.textContent}
+    if(calculo.valores.foraFaixaPix)atual.foraFaixaPix=true
+   }
+   if(calculo.valores.foraFaixaPix){
+    aviso.textContent=copiar.disabled
+     ?'Informe o horário e o formato. Valor final fora da faixa Pix (R$ 5,00 a R$ 10.000,00) — requer conferência docente antes de emitir Pix.'
+     :'Valor final fora da faixa Pix (R$ 5,00 a R$ 10.000,00) — requer conferência docente antes de emitir Pix.'
+   }else if(copiar.disabled){
+    aviso.textContent='Informe o horário e o formato para concluir.'
+   }
   }catch(err){out.textContent=err.message}
+  d.dispatchEvent(new CustomEvent('proposta27:atualizada',{detail:atual}))
  }
  f.oninput=atualizar
  copiar.onclick=async()=>{

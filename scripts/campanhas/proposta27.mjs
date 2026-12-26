@@ -17,7 +17,9 @@ export function calcular({modalidade,frequencia,valorAjustado,indicadosPagos=[],
  const [beneficio,percentual]=Object.entries(beneficios).sort((a,b)=>b[1]-a[1])[0]
  const desconto=Math.round(base*percentual/100)
  exigir(base>desconto,'O total deve ser positivo.')
- return {tabela,base,beneficio,percentual,desconto,total:base-desconto}
+ const total=base-desconto
+ const foraFaixaPix=total<500||total>1000000
+ return {tabela,base,beneficio,percentual,desconto,total,foraFaixaPix,requerConferenciaDocente:foraFaixaPix}
 }
 export function cotar(d,beneficios={}){
  const valores=calcular({...beneficios,modalidade:d.modalidade,frequencia:d.frequencia,valorAjustado:d.valorAjustado})
@@ -31,11 +33,13 @@ export function cotar(d,beneficios={}){
 export function resumo(d,plano){
  const v=plano.valores
  const freq=d.modalidade==='individual'?d.frequencia:2
- return [MODALIDADE_POR_ID[d.modalidade].nomeCurto+' · '+freq+(freq===1?' encontro':' encontros')+' por semana',
+ const linhas=[MODALIDADE_POR_ID[d.modalidade].nomeCurto+' · '+freq+(freq===1?' encontro':' encontros')+' por semana',
   'Início em '+data(d.inicio)+' · '+d.horario,
   'Tabela '+moeda(v.tabela)+(v.base!==v.tabela?' · Ajustado para '+moeda(v.base):''),
   nomes[v.beneficio]+(v.desconto?' · '+v.percentual+'% (−'+moeda(v.desconto)+')':''),
   'Primeira mensalidade de '+data(plano.competencia)+' · '+moeda(v.total)+' via Pix na matrícula',
   'Próximo vencimento previsto em '+data(plano.proxima),
-  'A vaga depende da reserva e da confirmação do pagamento integral.'].join('\n')
+  'A vaga depende da reserva e da confirmação do pagamento integral.']
+ if(v.foraFaixaPix)linhas.push('Valor final fora da faixa Pix (R$ 5,00 a R$ 10.000,00) — requer conferência docente antes de emitir Pix.')
+ return linhas.join('\n')
 }
