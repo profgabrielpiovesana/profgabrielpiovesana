@@ -10,6 +10,9 @@
  *   - Também aceita `deltaManualCentavos` (inteiro com sinal, compatível com `financeiro_v6.mjs`),
  *     aplicado sobre a base antes do desconto.
  *   - Benefícios NUNCA se somam entre programas e NUNCA se reaplicam sobre total líquido.
+ *   - Limites Pix (`500..1000000` centavos): valores fora da faixa exigem conferência docente
+ *     (`statusCompetencia: 'aguardando_conferencia_valor'`, `bloquearPix: true`), sem arredondar
+ *     para o piso.
  *   - Desempate determinístico (mesma ordem estável de `proposta27.mjs` e `financeiro_v6.mjs`):
  *     `indicacao_comum` > `organizador_turma` > `irmaos` > `nenhum`.
  *   - Arredondamento padrão `'nearest'` (`Math.round`), idêntico a `proposta27.mjs` e `financeiro_v6.mjs`.
@@ -19,8 +22,11 @@
  *   estaduais e municipais configuráveis).
  * - Identidade estável por `alunoId` (nunca por e-mail/telefone/responsável), preservando irmãos
  *   que compartilham contato.
+ * - Irmãos tratados como grafo não-direcionado simétrico (2 elegíveis = 5% cada; 3+ = 10% cada).
+ * - Recesso de julho explícito por contrato (`contratosComRecessoJulho`); contratos legados seguem
+ *   cobrança regular em julho.
  * - Avisos anonimizados gerados com SHA-256 puro em JS (compatível com navegador e Node, idêntico a
- *   `pg_catalog.sha256` em PostgreSQL).
+ *   `pg_catalog.sha256` em PostgreSQL), estritamente neutros sem PII ou deltas que exponham terceiros.
  */
 import {
   CalendarioFeriados,
@@ -41,6 +47,11 @@ export const CONFIG_INDICACOES_PADRAO = Object.freeze({
   reativarMensalidadeSubsequente: true,
 })
 
+export const LIMITES_PIX_CENTAVOS = Object.freeze({
+  minimo: 500,
+  maximo: 1000000,
+})
+
 const ORDEM_DESEMPATE_PROGRAMA = Object.freeze({
   indicacao_comum: 1,
   organizador_turma: 2,
@@ -57,6 +68,8 @@ const MOTIVOS_AVISO_PERMITIDOS = new Set([
   'alteracao_elegibilidade',
   'conferencia_docente',
   'atualizacao_mensalidade',
+  'recesso_julho',
+  'recesso_preservado',
 ])
 
 const PRIORIDADE_EVENTO = Object.freeze({
@@ -188,6 +201,18 @@ export function arredondarCentavos(valor, modo = CONFIG_INDICACOES_PADRAO.arredo
   return Math.ceil(valor)
 }
 
+function valorForaFaixaPix(centavos) {
+  return centavos < LIMITES_PIX_CENTAVOS.minimo || centavos > LIMITES_PIX_CENTAVOS.maximo
+}
+
+function temRecessoJulhoNoContrato(contratosComRecessoJulho, alunoId) {
+  if (!contratosComRecessoJulho) return false
+  if (contratosComRecessoJulho instanceof Set) return contratosComRecessoJulho.has(alunoId)
+  if (Array.isArray(contratosComRecessoJulho)) return contratosComRecessoJulho.includes(alunoId)
+  if (typeof contratosComRecessoJulho === 'object') return contratosComRecessoJulho[alunoId] === true
+  return false
+}
+
 function percentualOrganizador(qtdEmDia) {
   if (qtdEmDia >= 4) return 15
   if (qtdEmDia === 3) return 10
@@ -225,17 +250,160 @@ function obterCalendarioSeguro(calendario) {
   return CalendarioFeriados.fromConfig(calendario)
 }
 
+function extrairMatriculasAluno(matriculasPorAluno, alunoId) {
+  if (!matriculasPorAluno || typeof matriculasPorAluno !== 'object') return null
+  if (!Object.prototype.hasOwnProperty.call(matriculasPorAluno, alunoId)) return null
+  const raw = matriculasPorAluno[alunoId]
+  if (!raw) return []
+  return Array.isArray(raw) ? raw : [raw]
+}
+
+function matriculaIncluiTurma(mat, turmaId) {
+  if (!mat || typeof mat !== 'object') return false
+  if (mat.turmaId && String(mat.turmaId).trim() === turmaId) return true
+  if (Array.isArray(mat.turmas) && mat.turmas.map(t => String(t).trim()).includes(turmaId)) return true
+  return false
+}
+
+function matriculaEstaAtiva(mat) {
+  if (!mat || typeof mat !== 'object') return false
+  if (mat.ativa === false || mat.ativo === false || mat.cancelada === true || mat.cancelado === true) return false
+  if (typeof mat.status === 'string' && ['inativa', 'cancelada', 'encerrada', 'suspensa'].includes(mat.status.toLowerCase())) {
+    return false
+  }
+  return true
+}
+
+function matriculaEstaPaga(mat) {
+  if (!mat || typeof mat !== 'object') return false
+  if (mat.paga === false || mat.primeiraMensalidadePaga === false) return false
+  if (Number.isInteger(mat.mensalidadesPagas) && mat.mensalidadesPagas <= 0) return false
+  return true
+}
+
+function verificarMatriculaNaTurma(matriculasPorAluno, alunoId, turmaId, prefixo) {
+  const temMapa = matriculasPorAluno && typeof matriculasPorAluno === 'object' && Object.keys(matriculasPorAluno).length > 0
+  if (!temMapa) return {ok: true, motivo: null, encontrada: false}
+
+  const mats = extrairMatriculasAluno(matriculasPorAluno, alunoId)
+  if (!mats || mats.length === 0) {
+    return {ok: false, motivo: `${prefixo}_fora_da_turma`, encontrada: false}
+  }
+  const naTurma = mats.filter(m => matriculaIncluiTurma(m, turmaId))
+  if (naTurma.length === 0) {
+    return {ok: false, motivo: `${prefixo}_fora_da_turma`, encontrada: false}
+  }
+  const ativa = naTurma.find(m => matriculaEstaAtiva(m))
+  if (!ativa) {
+    return {ok: false, motivo: `${prefixo}_matricula_inativa`, encontrada: true}
+  }
+  const ativaPaga = naTurma.find(m => matriculaEstaAtiva(m) && matriculaEstaPaga(m))
+  if (!ativaPaga) {
+    return {ok: false, motivo: `${prefixo}_matricula_nao_paga`, encontrada: true}
+  }
+  if (ativaPaga.adimplente === false || ativaPaga.inadimplente === true) {
+    return {ok: false, motivo: `${prefixo}_inadimplente`, encontrada: true}
+  }
+  return {ok: true, motivo: null, encontrada: true, matricula: ativaPaga}
+}
+
+function verificarMatriculaGeralAtiva(matriculasPorAluno, alunoId) {
+  const mats = extrairMatriculasAluno(matriculasPorAluno, alunoId)
+  if (mats === null) return {ok: true, informada: false, paga: null}
+  if (mats.length === 0) return {ok: false, informada: true, paga: false, motivo: 'matricula_inativa'}
+  const ativa = mats.find(m => matriculaEstaAtiva(m))
+  if (!ativa) return {ok: false, informada: true, paga: false, motivo: 'matricula_inativa'}
+  const paga = mats.some(m => matriculaEstaAtiva(m) && matriculaEstaPaga(m))
+  if (!paga) return {ok: false, informada: true, paga: false, motivo: 'matricula_nao_paga'}
+  if (ativa.adimplente === false || ativa.inadimplente === true) {
+    return {ok: false, informada: true, paga: true, motivo: 'aluno_inadimplente'}
+  }
+  return {ok: true, informada: true, paga: true, motivo: null}
+}
+
+function verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, alunoId) {
+  if (!statusFinanceiroPorAluno || typeof statusFinanceiroPorAluno !== 'object') return null
+  if (!Object.prototype.hasOwnProperty.call(statusFinanceiroPorAluno, alunoId)) return null
+  const st = statusFinanceiroPorAluno[alunoId]
+  return st && typeof st === 'object' ? st : null
+}
+
+/**
+ * Helper puro para cálculo da reserva opcional de julho (padrão 20%) em contratos com recesso.
+ * - Valida limites Pix (`500..1000000` centavos) SEM arredondar para o piso de 500.
+ * - Quando fora da faixa Pix, sinaliza `foraFaixaPix: true`, `bloquearPix: true` e
+ *   `requerConferenciaDocente: true`.
+ * - A reserva opcional NUNCA é abatida da mensalidade integral de agosto.
+ */
+export function calcularReservaJulho({
+  baseCentavos,
+  percentual = 20,
+  arredondamento = CONFIG_INDICACOES_PADRAO.arredondamento,
+  contratoComRecesso = true,
+  competencia = null,
+} = {}) {
+  exigir(Number.isSafeInteger(baseCentavos) && baseCentavos > 0 && baseCentavos <= 99999999, 'BASE_INVALIDA')
+  exigir(Number.isFinite(percentual) && percentual > 0 && percentual <= 100, 'PERCENTUAL_RESERVA_INVALIDO')
+  exigir(ARREDONDAMENTOS_VALIDOS.has(arredondamento), `ARREDONDAMENTO_INVALIDO: '${arredondamento}'`)
+
+  const compNorm = competencia ? normalizarCompetencia(competencia) : null
+
+  if (contratoComRecesso !== true) {
+    return Object.freeze({
+      competencia: compNorm,
+      contratoComRecesso: false,
+      baseCentavos,
+      percentual: 0,
+      arredondamento,
+      reservaCentavos: 0,
+      valorCentavos: 0,
+      foraFaixaPix: false,
+      bloquearPix: true,
+      requerConferenciaDocente: false,
+      abateAgosto: false,
+      statusReserva: 'nao_aplicavel_contrato_legado',
+      motivo: 'contrato_legado_sem_recesso',
+    })
+  }
+
+  const reservaCentavos = arredondarCentavos((baseCentavos * percentual) / 100, arredondamento)
+  const foraFaixaPix = valorForaFaixaPix(reservaCentavos)
+
+  return Object.freeze({
+    competencia: compNorm,
+    contratoComRecesso: true,
+    baseCentavos,
+    percentual,
+    arredondamento,
+    reservaCentavos,
+    valorCentavos: reservaCentavos,
+    foraFaixaPix,
+    bloquearPix: foraFaixaPix,
+    requerConferenciaDocente: foraFaixaPix,
+    abateAgosto: false,
+    statusReserva: foraFaixaPix ? 'aguardando_conferencia_valor' : 'disponivel_opcional',
+    motivo: foraFaixaPix ? 'valor_fora_faixa_pix' : 'reserva_julho_opcional',
+  })
+}
+
 /**
  * Calcula a composição da mensalidade em centavos.
  *
  * Ordem obrigatória:
- * 1) Se `ajusteManualCentavos` estiver em branco (`null`/`undefined`/`''`), mantém `baseCentavos`.
+ * 1) Se `competencia` for julho (`-07`) e `contratoComRecessoJulho === true`, preserva recesso
+ *    sem mensalidade regular, bloqueia Pix regular e calcula reserva opcional de julho.
+ *    Contratos legados (`contratoComRecessoJulho === false`) calculam julho normalmente.
+ * 2) Se `ajusteManualCentavos` estiver em branco (`null`/`undefined`/`''`), mantém `baseCentavos`.
  *    Caso informado, substitui `baseCentavos` (semântica `proposta27.mjs` / `private.valores_pix`).
  *    Se `deltaManualCentavos` for informado, soma-se à base antes do desconto (compatível com v6).
- * 2) Se `origemLegadoAmbigua === true`, bloqueia desconto automático e exige conferência docente.
- * 3) Caso contrário, apura apenas o MAIOR benefício elegível (nunca soma programas nem reaplica
+ * 3) Se `origemLegadoAmbigua === true`, `baseConfiavel === false` ou `renovacaoLiquida === true`,
+ *    bloqueia desconto automático e Pix, exigindo conferência docente.
+ * 4) Caso contrário, apura apenas o MAIOR benefício elegível (nunca soma programas nem reaplica
  *    sobre total líquido), com desempate `indicacao_comum > organizador_turma > irmaos`.
- * 4) Calcula `descontoCentavos` exclusivamente sobre `baseAjustadaCentavos`.
+ * 5) Calcula `descontoCentavos` exclusivamente sobre `baseAjustadaCentavos` e `totalCentavos`
+ *    SEM arredondar para o piso de 500 centavos.
+ * 6) Se `totalCentavos` ficar fora de `500..1000000` centavos (`LIMITES_PIX_CENTAVOS`), bloqueia
+ *    Pix e marca `statusCompetencia: 'aguardando_conferencia_valor'`.
  */
 export function calcularComposicaoMensalidade({
   alunoId = null,
@@ -245,13 +413,92 @@ export function calcularComposicaoMensalidade({
   beneficiosElegiveis = {},
   arredondamento = CONFIG_INDICACOES_PADRAO.arredondamento,
   origemLegadoAmbigua = false,
+  baseConfiavel = true,
+  renovacaoLiquida = false,
+  contratoComRecessoJulho = false,
+  reservaJulhoPct = 20,
   pctPorIndicacao = CONFIG_INDICACOES_PADRAO.pctPorIndicacao,
   tetoIndicacaoPct = CONFIG_INDICACOES_PADRAO.tetoIndicacaoPct,
   competencia = null,
 } = {}) {
-  exigir(Number.isSafeInteger(baseCentavos) && baseCentavos > 0 && baseCentavos <= 99999999, 'BASE_INVALIDA')
   exigir(ARREDONDAMENTOS_VALIDOS.has(arredondamento), `ARREDONDAMENTO_INVALIDO: '${arredondamento}'`)
   exigir(Number.isSafeInteger(deltaManualCentavos), 'DELTA_AJUSTE_INVALIDO')
+
+  const compNorm = competencia ? normalizarCompetencia(competencia) : null
+  const baseValida = Number.isSafeInteger(baseCentavos) && baseCentavos > 0 && baseCentavos <= 99999999
+
+  // Recesso de julho explícito para contratos com recesso
+  if (compNorm && compNorm.endsWith('-07') && contratoComRecessoJulho === true) {
+    const reserva = baseValida
+      ? calcularReservaJulho({
+        baseCentavos,
+        percentual: reservaJulhoPct,
+        arredondamento,
+        contratoComRecesso: true,
+        competencia: compNorm,
+      })
+      : null
+    return Object.freeze({
+      competencia: compNorm,
+      baseCentavos: baseValida ? baseCentavos : null,
+      ajusteManualCentavos: null,
+      deltaManualCentavos,
+      baseAjustadaCentavos: baseValida ? baseCentavos : null,
+      programaAplicado: 'nenhum',
+      percentualAplicado: 0,
+      descontoAplicadoCentavos: 0,
+      descontoCentavos: 0,
+      totalCentavos: null,
+      arredondamento,
+      ordemAplicacao: 'ajuste_manual_antes_desconto',
+      contratoComRecessoJulho: true,
+      reservaJulhoPct,
+      reservaJulhoOpcionalCentavos: reserva ? reserva.reservaCentavos : null,
+      reservaJulhoForaFaixaPix: reserva ? reserva.foraFaixaPix : false,
+      foraFaixaPix: false,
+      bloquearPix: true,
+      requerConferenciaDocente: false,
+      origemLegadoAmbigua: Boolean(origemLegadoAmbigua),
+      baseConfiavel: Boolean(baseConfiavel) && !renovacaoLiquida,
+      renovacaoLiquida: Boolean(renovacaoLiquida),
+      statusCompetencia: 'recesso_preservado',
+      motivo: 'recesso_julho_contratual',
+      candidatos: Object.freeze([]),
+    })
+  }
+
+  // Base ausente com sinalização explícita de base não confiável encaminha para conferência
+  if (!baseValida && (baseConfiavel === false || renovacaoLiquida === true)) {
+    return Object.freeze({
+      competencia: compNorm,
+      baseCentavos: null,
+      ajusteManualCentavos: null,
+      deltaManualCentavos,
+      baseAjustadaCentavos: null,
+      programaAplicado: 'nenhum',
+      percentualAplicado: 0,
+      descontoAplicadoCentavos: 0,
+      descontoCentavos: 0,
+      totalCentavos: null,
+      arredondamento,
+      ordemAplicacao: 'ajuste_manual_antes_desconto',
+      foraFaixaPix: false,
+      bloquearPix: true,
+      requerConferenciaDocente: true,
+      origemLegadoAmbigua: Boolean(origemLegadoAmbigua),
+      baseConfiavel: false,
+      renovacaoLiquida: Boolean(renovacaoLiquida),
+      statusCompetencia: origemLegadoAmbigua ? 'aguardando_conferencia_legado' : 'aguardando_conferencia_base',
+      motivo: origemLegadoAmbigua
+        ? 'legado_ambiguo_aguardando_conferencia'
+        : renovacaoLiquida
+          ? 'renovacao_liquida_aguardando_conferencia'
+          : 'base_nao_confiavel_aguardando_conferencia',
+      candidatos: Object.freeze([]),
+    })
+  }
+
+  exigir(baseValida, 'BASE_INVALIDA')
 
   const ajusteEmBranco =
     ajusteManualCentavos === null ||
@@ -272,9 +519,10 @@ export function calcularComposicaoMensalidade({
   const baseAjustadaCentavos = basePosOverride + deltaManualCentavos
   exigir(Number.isSafeInteger(baseAjustadaCentavos) && baseAjustadaCentavos > 0, 'BASE_AJUSTADA_INVALIDA')
 
-  if (origemLegadoAmbigua === true) {
+  if (origemLegadoAmbigua === true || baseConfiavel === false || renovacaoLiquida === true) {
+    const foraFaixa = valorForaFaixaPix(baseAjustadaCentavos)
     return Object.freeze({
-      competencia: competencia ? normalizarCompetencia(competencia) : null,
+      competencia: compNorm,
       baseCentavos,
       ajusteManualCentavos: ajusteAplicadoCentavos,
       deltaManualCentavos,
@@ -286,9 +534,18 @@ export function calcularComposicaoMensalidade({
       totalCentavos: baseAjustadaCentavos,
       arredondamento,
       ordemAplicacao: 'ajuste_manual_antes_desconto',
+      foraFaixaPix: foraFaixa,
+      bloquearPix: true,
       requerConferenciaDocente: true,
-      origemLegadoAmbigua: true,
-      motivo: 'legado_ambiguo_aguardando_conferencia',
+      origemLegadoAmbigua: Boolean(origemLegadoAmbigua),
+      baseConfiavel: Boolean(baseConfiavel) && !renovacaoLiquida,
+      renovacaoLiquida: Boolean(renovacaoLiquida),
+      statusCompetencia: origemLegadoAmbigua ? 'aguardando_conferencia_legado' : 'aguardando_conferencia_base',
+      motivo: origemLegadoAmbigua
+        ? 'legado_ambiguo_aguardando_conferencia'
+        : renovacaoLiquida
+          ? 'renovacao_liquida_aguardando_conferencia'
+          : 'base_nao_confiavel_aguardando_conferencia',
       candidatos: Object.freeze([]),
     })
   }
@@ -348,8 +605,10 @@ export function calcularComposicaoMensalidade({
   const totalCentavos = baseAjustadaCentavos - descontoCentavos
   exigir(totalCentavos > 0, 'TOTAL_DEVE_SER_POSITIVO')
 
+  const foraFaixaPix = valorForaFaixaPix(totalCentavos)
+
   return Object.freeze({
-    competencia: competencia ? normalizarCompetencia(competencia) : null,
+    competencia: compNorm,
     baseCentavos,
     ajusteManualCentavos: ajusteAplicadoCentavos,
     deltaManualCentavos,
@@ -361,9 +620,18 @@ export function calcularComposicaoMensalidade({
     totalCentavos,
     arredondamento,
     ordemAplicacao: 'ajuste_manual_antes_desconto',
-    requerConferenciaDocente: false,
+    foraFaixaPix,
+    bloquearPix: foraFaixaPix,
+    requerConferenciaDocente: foraFaixaPix,
     origemLegadoAmbigua: false,
-    motivo: vencedor.programa === 'nenhum' ? 'sem_beneficio_elegivel' : `maior_beneficio:${vencedor.programa}`,
+    baseConfiavel: true,
+    renovacaoLiquida: false,
+    statusCompetencia: foraFaixaPix ? 'aguardando_conferencia_valor' : 'calculada',
+    motivo: foraFaixaPix
+      ? 'valor_fora_faixa_pix'
+      : vencedor.programa === 'nenhum'
+        ? 'sem_beneficio_elegivel'
+        : `maior_beneficio:${vencedor.programa}`,
     candidatos: Object.freeze(candidatos),
   })
 }
@@ -374,7 +642,8 @@ export function calcularComposicaoMensalidade({
  * - tolerância de 3 dias corridos a partir do dia seguinte ao vencimento efetivo
  *   (D+1 e D+2 em tolerância/elegível; D+3 atinge o corte e perde o benefício),
  * - perda confirmada no ciclo seguinte preserva perda mesmo se regularizar depois do corte,
- * - retomada no ciclo subsequente controlada por `reativarMensalidadeSubsequente` (default true).
+ * - retomada no ciclo subsequente controlada por `reativarMensalidadeSubsequente` (default true)
+ *   E exige **regularização provada** (sem estorno e sem pendência aberta).
  */
 export function avaliarElegibilidadeIndicacao({
   indicado = {},
@@ -411,7 +680,10 @@ export function avaliarElegibilidadeIndicacao({
   const estornado = Boolean(indicado.estornado)
   const cancelado = Boolean(indicado.cancelado)
   const ativo = indicado.ativo !== false
+  const pendenciaAberta = Boolean(indicado.pendenciaAberta)
   const dataPagamento = indicado.dataPagamento ? normalizarDataIso(indicado.dataPagamento) : null
+  const dataRegularizacao = indicado.dataRegularizacao ? normalizarDataIso(indicado.dataRegularizacao) : null
+  const dataPerda = indicado.dataPerda ? normalizarDataIso(indicado.dataPerda) : null
 
   const base = {
     vencimentoNominal: venc.vencimentoNominal,
@@ -437,13 +709,13 @@ export function avaliarElegibilidadeIndicacao({
       elegivel: false,
       status: 'perda_confirmada',
       perdaConfirmada: true,
-      motivo: pago && !estornado
+      motivo: (pago && !estornado) || indicado.regularizado === true || Boolean(dataRegularizacao)
         ? 'perda_confirmada_preservada_apos_regularizacao'
         : 'perda_confirmada_ciclo_seguinte',
     })
   }
 
-  // Ciclo subsequente após perda confirmada
+  // Ciclo subsequente após perda confirmada: exige REGULARIZAÇÃO PROVADA (sem estorno e sem pendência aberta)
   if (compPerda && compAvaliada > compPerda) {
     if (!reativarMensalidadeSubsequente) {
       return Object.freeze({
@@ -454,7 +726,21 @@ export function avaliarElegibilidadeIndicacao({
         motivo: 'reativacao_subsequente_desabilitada',
       })
     }
-    if (pago && !estornado) {
+    const regularizacaoExplicita =
+      indicado.regularizado === true ||
+      indicado.regularizacaoProvada === true ||
+      Boolean(dataRegularizacao)
+    const pagamentoPosteriorValido =
+      pago &&
+      Boolean(dataPagamento) &&
+      (!dataPerda || dataPagamento >= dataPerda)
+    const regularizacaoProvada =
+      !estornado &&
+      !pendenciaAberta &&
+      indicado.regularizado !== false &&
+      (regularizacaoExplicita || pagamentoPosteriorValido)
+
+    if (regularizacaoProvada) {
       return Object.freeze({
         ...base,
         elegivel: true,
@@ -466,9 +752,9 @@ export function avaliarElegibilidadeIndicacao({
     return Object.freeze({
       ...base,
       elegivel: false,
-      status: 'aguardando_regularizacao',
+      status: 'perda_confirmada',
       perdaConfirmada: true,
-      motivo: 'aguardando_regularizacao_indicado',
+      motivo: 'aguardando_regularizacao_provada',
     })
   }
 
@@ -527,8 +813,11 @@ export function avaliarElegibilidadeIndicacao({
 }
 
 /**
- * Gera aviso estritamente anonimizado ao aluno.
- * Não recebe nem inclui nome, e-mail, CPF, telefone ou ID de terceiros, nem menção a dívida alheia.
+ * Gera aviso estritamente anonimizado e neutro ao aluno.
+ * - Deduplicação idempotente por chave canônica estável `(alunoId, comp, tipo, pctAnterior, pctNovo, cat)`
+ *   SEM depender de `acaoKey` variável.
+ * - Mensagem estritamente neutra: sem nomes, e-mails, IDs, contagens de terceiros, menção a
+ *   inadimplência alheia nem deltas percentuais que exponham terceiros na comparação entre meses.
  */
 export function gerarAvisoAnonimizado({
   alunoId,
@@ -546,22 +835,18 @@ export function gerarAvisoAnonimizado({
   exigir(Number.isInteger(percentualNovo) && percentualNovo >= 0 && percentualNovo <= 50, 'PCT_NOVO_INVALIDO')
   const cat = MOTIVOS_AVISO_PERMITIDOS.has(motivoCategoria) ? motivoCategoria : 'atualizacao_mensalidade'
   const tipoNorm = String(tipo || 'alteracao_elegibilidade').trim()
-  const keyNorm = String(acaoKey || '').trim()
+  void acaoKey // chave de dedupe intencionalmente independente de acaoKey variável
 
-  const canon = JSON.stringify([alunoId.trim(), comp, tipoNorm, percentualAnterior, percentualNovo, cat, keyNorm])
+  const canon = JSON.stringify([alunoId.trim(), comp, tipoNorm, percentualAnterior, percentualNovo, cat])
   const avisoId = `aviso_ben_${sha256Hex(canon).slice(0, 16)}`
 
   let mensagem
-  if (cat === 'ciclo_beneficio_indisponivel') {
-    mensagem = `Seu desconto previsto para a mensalidade ${comp} foi atualizado de ${percentualAnterior}% para ${percentualNovo}%. Consulte o extrato no portal.`
-  } else if (cat === 'ciclo_beneficio_reativado') {
-    mensagem = `Seu desconto previsto para a mensalidade ${comp} voltou a ser considerado (${percentualNovo}%). Consulte o extrato no portal.`
-  } else if (cat === 'beneficio_encerrado') {
-    mensagem = `Houve atualização nos benefícios aplicados à mensalidade ${comp} (${percentualAnterior}% para ${percentualNovo}%). Consulte o extrato no portal.`
-  } else if (cat === 'conferencia_docente') {
-    mensagem = `A composição da mensalidade ${comp} aguarda conferência docente antes da aplicação automática de benefícios.`
+  if (cat === 'conferencia_docente') {
+    mensagem = `A composição da sua mensalidade de ${comp} está em conferência pelo professor. Consulte o extrato no portal.`
+  } else if (cat === 'recesso_julho' || cat === 'recesso_preservado') {
+    mensagem = `A competência ${comp} está registrada como recesso conforme contrato. Consulte o extrato no portal.`
   } else {
-    mensagem = `A composição prevista da mensalidade ${comp} foi atualizada (${percentualAnterior}% para ${percentualNovo}%). Consulte o extrato no portal.`
+    mensagem = `A composição prevista da sua mensalidade de ${comp} foi atualizada. Consulte o extrato no portal.`
   }
 
   return Object.freeze({
@@ -589,19 +874,41 @@ function assinaturaPayloadEvento(evt) {
   return sha256Hex(JSON.stringify([
     normalizarTipoEvento(evt.tipo),
     evt.vinculoId ?? null,
-    evt.indicadoAlunoId ?? null,
+    evt.indicadoAlunoId ?? evt.alunoId ?? null,
     evt.dataEfetiva ?? evt.data ?? null,
     evt.competencia ?? null,
     evt.vencimentoNominal ?? null,
   ]))
 }
 
+function resolverBaseAluno(basesPorAluno, alunoId, baseConfiavelPorAluno, renovacaoLiquidaPorAluno) {
+  const raw = basesPorAluno && typeof basesPorAluno === 'object' ? basesPorAluno[alunoId] : undefined
+  let baseCentavos = undefined
+  let baseConfiavel = baseConfiavelPorAluno?.[alunoId] !== false
+  let renovacaoLiquida = renovacaoLiquidaPorAluno?.[alunoId] === true
+
+  if (raw && typeof raw === 'object') {
+    baseCentavos = raw.baseCentavos
+    if (raw.baseConfiavel === false) baseConfiavel = false
+    if (raw.renovacaoLiquida === true) renovacaoLiquida = true
+  } else {
+    baseCentavos = raw
+  }
+  return {baseCentavos, baseConfiavel, renovacaoLiquida}
+}
+
 /**
  * Reconcilia vínculos e eventos financeiros de forma pura, idempotente e determinística.
  * - Suporta eventos fora de ordem, reenvio de webhook, estorno, cancelamento, reativação,
  *   pagamento na fronteira, virada de mês/ano e emissão antecipada (5 dias).
+ * - Exige 1ª mensalidade quitada + próxima competência para `indicacao_comum`.
+ * - Verifica `turmaId`, matrícula ativa/paga e adimplência do organizador e indicados para `organizador_turma`.
+ * - Exige regularização provada após perda confirmada, preservando o ciclo perdido.
+ * - Trata `irmaos` como grafo não-direcionado simétrico (5% para 2; 10% para 3+).
+ * - Aplica recesso de julho apenas a contratos em `contratosComRecessoJulho` (legados calculam normalmente).
+ * - Respeita limites Pix (`500..1000000`), base confiável e bloqueio de renovação líquida.
  * - Nunca altera silenciosamente Pix já emitido com valor divergente: registra `divergenciasPix`.
- * - Gera avisos estritamente anonimizados quando há mudança de percentual ou conferência pendente.
+ * - Gera aviso interno único e estritamente neutro por aluno + competência.
  */
 export function reconciliarEventosIndicacoes({
   vinculos = [],
@@ -613,10 +920,16 @@ export function reconciliarEventosIndicacoes({
   reativarMensalidadeSubsequente = CONFIG_INDICACOES_PADRAO.reativarMensalidadeSubsequente,
   arredondamento = CONFIG_INDICACOES_PADRAO.arredondamento,
   basesPorAluno = {},
+  baseConfiavelPorAluno = {},
+  renovacaoLiquidaPorAluno = {},
   ajustesPorAluno = {},
   cobrancasEmitidas = [],
   percentuaisAnteriores = {},
   origemLegadoAmbiguaPorAluno = {},
+  contratosComRecessoJulho = null,
+  reservaJulhoPct = 20,
+  matriculasPorAluno = {},
+  statusFinanceiroPorAluno = {},
   contextoCalendario = {},
 } = {}) {
   const comp = normalizarCompetencia(competencia)
@@ -663,7 +976,7 @@ export function reconciliarEventosIndicacoes({
     return a.eventoId.localeCompare(b.eventoId)
   })
 
-  // 2) Rejeição preventiva de vínculos inválidos (autoindicação, duplicidade, dupla atribuição)
+  // 2) Rejeição preventiva de vínculos inválidos (autoindicação, duplicidade inclusive A->B vs B->A em irmãos, dupla atribuição)
   const estadoVinculos = new Map()
   const vinculosRejeitados = []
   const ativosComumPorIndicado = new Set()
@@ -681,8 +994,17 @@ export function reconciliarEventosIndicacoes({
     }
     const statusIni = v.status ?? 'ativa'
     const ativoNaLista = STATUS_VINCULO_ATIVO.has(statusIni)
-    const turmaKey = v.turmaId ?? ''
-    const parKey = `${v.tipo}|${v.indicadorAlunoId}|${v.indicadoAlunoId}|${turmaKey}`
+    const turmaKey = typeof v.turmaId === 'string' ? v.turmaId.trim() : ''
+
+    let parKey
+    if (v.tipo === 'irmaos') {
+      const [aNorm, bNorm] = v.indicadorAlunoId < v.indicadoAlunoId
+        ? [v.indicadorAlunoId, v.indicadoAlunoId]
+        : [v.indicadoAlunoId, v.indicadorAlunoId]
+      parKey = `irmaos|${aNorm}|${bNorm}|`
+    } else {
+      parKey = `${v.tipo}|${v.indicadorAlunoId}|${v.indicadoAlunoId}|${turmaKey}`
+    }
 
     if (ativoNaLista) {
       if (paresAtivos.has(parKey)) {
@@ -705,22 +1027,91 @@ export function reconciliarEventosIndicacoes({
       if (v.tipo === 'indicacao_comum') ativosComumPorIndicado.add(v.indicadoAlunoId)
     }
 
+    const stFinInd = verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, v.indicadoAlunoId)
+    const vencNom = v.vencimentoNominal ? normalizarDataIso(v.vencimentoNominal) : null
+    const dataPag = v.dataPagamento ? normalizarDataIso(v.dataPagamento) : null
+    const pagoIni = Boolean(v.pago)
+    const estornadoIni = Boolean(v.estornado)
+
+    const primeiraCompExplicita = v.primeiraCompetenciaPaga
+      ? normalizarCompetencia(v.primeiraCompetenciaPaga)
+      : stFinInd?.primeiraCompetenciaPaga
+        ? normalizarCompetencia(stFinInd.primeiraCompetenciaPaga)
+        : null
+
+    let primeiraPagaIni
+    if (typeof v.primeiraMensalidadePaga === 'boolean') {
+      primeiraPagaIni = v.primeiraMensalidadePaga
+    } else if (Number.isInteger(v.mensalidadesPagas)) {
+      primeiraPagaIni = v.mensalidadesPagas > 0
+    } else if (typeof stFinInd?.primeiraMensalidadePaga === 'boolean') {
+      primeiraPagaIni = stFinInd.primeiraMensalidadePaga
+    } else if (Number.isInteger(stFinInd?.mensalidadesPagas)) {
+      primeiraPagaIni = stFinInd.mensalidadesPagas > 0
+    } else if (primeiraCompExplicita) {
+      primeiraPagaIni = true
+    } else {
+      primeiraPagaIni = pagoIni && !estornadoIni
+    }
+
+    const primeiraCompIni = primeiraCompExplicita || (
+      primeiraPagaIni
+        ? (vencNom ? extrairCompetencia(vencNom) : (dataPag ? extrairCompetencia(dataPag) : null))
+        : null
+    )
+
+    const regularizadoIni =
+      v.regularizado === true ||
+      v.regularizacaoProvada === true ||
+      Boolean(v.dataRegularizacao) ||
+      stFinInd?.regularizado === true ||
+      stFinInd?.regularizacaoProvada === true ||
+      Boolean(stFinInd?.dataRegularizacao)
+
     estadoVinculos.set(v.vinculoId, {
       vinculoId: v.vinculoId,
       tipo: v.tipo,
       indicadorAlunoId: v.indicadorAlunoId,
       indicadoAlunoId: v.indicadoAlunoId,
-      turmaId: v.turmaId ?? null,
+      turmaId: turmaKey || null,
       status: statusIni,
       competenciaInicial: v.competenciaInicial ? normalizarCompetencia(v.competenciaInicial) : comp,
       competenciaFinal: v.competenciaFinal ? normalizarCompetencia(v.competenciaFinal) : null,
-      vencimentoNominal: v.vencimentoNominal ? normalizarDataIso(v.vencimentoNominal) : null,
+      vencimentoNominal: vencNom,
       perdaConfirmadaCiclo: v.perdaConfirmadaCiclo ? normalizarCompetencia(v.perdaConfirmadaCiclo) : null,
       origemLegadoAmbigua: Boolean(v.origemLegadoAmbigua),
-      pago: Boolean(v.pago),
-      estornado: Boolean(v.estornado),
+      pago: pagoIni,
+      pagoExplicito: typeof v.pago === 'boolean',
+      estornado: estornadoIni,
       cancelado: statusIni === 'cancelada' || statusIni === 'encerrada',
-      dataPagamento: v.dataPagamento ? normalizarDataIso(v.dataPagamento) : null,
+      encerrado: statusIni === 'encerrada',
+      dataPagamento: dataPag,
+      dataRegularizacao: v.dataRegularizacao
+        ? normalizarDataIso(v.dataRegularizacao)
+        : stFinInd?.dataRegularizacao
+          ? normalizarDataIso(stFinInd.dataRegularizacao)
+          : null,
+      dataPerda: v.dataPerda ? normalizarDataIso(v.dataPerda) : null,
+      regularizado: regularizadoIni,
+      regularizadoExplicitoFalse: v.regularizado === false || stFinInd?.regularizado === false,
+      pendenciaAberta: Boolean(v.pendenciaAberta || stFinInd?.pendenciaAberta),
+      primeiraMensalidadePaga: primeiraPagaIni,
+      primeiraMensalidadePagaHistorica: primeiraPagaIni && !(!v.primeiraMensalidadePaga && !v.mensalidadesPagas && !primeiraCompExplicita),
+      primeiraCompetenciaPaga: primeiraCompIni,
+      _pagamentosConfirmadosPorComp: new Set(primeiraCompIni ? [primeiraCompIni] : []),
+      organizadorAtivo: v.organizadorAtivo,
+      organizadorAdimplente: v.organizadorAdimplente,
+      organizadorInadimplente: v.organizadorInadimplente,
+      organizadorMatriculaPaga: v.organizadorMatriculaPaga,
+      organizadorTurmaId: typeof v.organizadorTurmaId === 'string' ? v.organizadorTurmaId.trim() : null,
+      organizadorNaTurma: v.organizadorNaTurma,
+      indicadoTurmaId: typeof v.indicadoTurmaId === 'string' ? v.indicadoTurmaId.trim() : null,
+      indicadoMatriculaAtiva: v.indicadoMatriculaAtiva,
+      indicadoMatriculaPaga: v.indicadoMatriculaPaga,
+      indicadoAdimplente: v.indicadoAdimplente,
+      indicadorAtivo: v.indicadorAtivo,
+      indicadorAdimplente: v.indicadorAdimplente,
+      indicadorPago: v.indicadorPago,
       motivo: v.motivo ?? 'vinculo_ativo',
       emissaoPrevista: null,
     })
@@ -736,31 +1127,70 @@ export function reconciliarEventosIndicacoes({
 
   // 3) Aplicação determinística dos eventos em ordem canônica
   const historicoEventos = []
+  const alunosCancelados = new Set()
+  const alunosInadimplentesEvento = new Set()
+
   for (const evt of eventosOrdenados) {
+    const alvoAlunoId = evt.alunoId ?? evt.indicadoAlunoId ?? null
+
+    // Eventos no nível do aluno (sem vinculoId) afetam também a elegibilidade do aluno em grafos de irmãos
+    if (!evt.vinculoId && alvoAlunoId) {
+      if (evt.tipo === 'CANCELADO') {
+        alunosCancelados.add(alvoAlunoId)
+      } else if (evt.tipo === 'REATIVADO') {
+        alunosCancelados.delete(alvoAlunoId)
+      } else if (evt.tipo === 'ESTORNO_CONFIRMADO') {
+        alunosInadimplentesEvento.add(alvoAlunoId)
+      } else if (evt.tipo === 'PAGAMENTO_CONFIRMADO' || evt.tipo === 'REGULARIZADO') {
+        alunosInadimplentesEvento.delete(alvoAlunoId)
+      }
+    }
+
     const alvos = evt.vinculoId
       ? (estadoVinculos.has(evt.vinculoId) ? [estadoVinculos.get(evt.vinculoId)] : [])
-      : (porIndicado.get(evt.indicadoAlunoId) || [])
+      : (porIndicado.get(alvoAlunoId) || [])
 
     for (const est of alvos) {
       if (evt.vencimentoNominal) est.vencimentoNominal = normalizarDataIso(evt.vencimentoNominal)
+
+      const compPagamento = evt.competencia
+        ? normalizarCompetencia(evt.competencia)
+        : est.vencimentoNominal
+          ? extrairCompetencia(est.vencimentoNominal)
+          : extrairCompetencia(evt.dataEfetiva)
+
       const compEvento = evt.competenciaIndicadorAfetada
         ? normalizarCompetencia(evt.competenciaIndicadorAfetada)
-        : somarMesesCompetencia(extrairCompetencia(evt.dataEfetiva), 1)
+        : evt.competencia
+          ? somarMesesCompetencia(normalizarCompetencia(evt.competencia), 1)
+          : est.vencimentoNominal
+            ? somarMesesCompetencia(extrairCompetencia(est.vencimentoNominal), 1)
+            : somarMesesCompetencia(extrairCompetencia(evt.dataEfetiva), 1)
 
       if (evt.tipo === 'CANCELADO') {
-        est.cancelado = true
-        est.status = 'cancelada'
-        est.competenciaFinal = est.competenciaFinal && est.competenciaFinal < compEvento ? est.competenciaFinal : compEvento
-        est.motivo = 'cancelado'
+        // Para eventos em nível de aluno sem vinculoId em irmãos, preserva arestas da família e marca aluno cancelado
+        if (!evt.vinculoId && est.tipo === 'irmaos') {
+          alunosCancelados.add(est.indicadoAlunoId)
+        } else {
+          est.cancelado = true
+          est.status = 'cancelada'
+          const compCancel = evt.competenciaIndicadorAfetada
+            ? normalizarCompetencia(evt.competenciaIndicadorAfetada)
+            : somarMesesCompetencia(extrairCompetencia(evt.dataEfetiva), 1)
+          est.competenciaFinal = est.competenciaFinal && est.competenciaFinal < compCancel ? est.competenciaFinal : compCancel
+          est.motivo = 'cancelado'
+        }
       } else if (evt.tipo === 'REATIVADO') {
         est.cancelado = false
+        est.encerrado = false
         est.estornado = false
-        est.status = 'ativa'
         est.competenciaFinal = null
+        est.status = est.perdaConfirmadaCiclo ? 'perda_confirmada' : 'ativa'
         est.motivo = 'reativado'
-        // Se estava em perda confirmada, reativação respeita o ciclo subsequente
-        if (est.perdaConfirmadaCiclo && compEvento > est.perdaConfirmadaCiclo) {
-          est.pago = true
+        if (evt.regularizado === true) {
+          est.regularizado = true
+          est.pendenciaAberta = false
+          est.dataRegularizacao = evt.dataEfetiva
         }
       } else if (evt.tipo === 'COBRANCA_EMITIDA') {
         if (est.vencimentoNominal) {
@@ -770,8 +1200,22 @@ export function reconciliarEventosIndicacoes({
       } else if (evt.tipo === 'PAGAMENTO_CONFIRMADO' || evt.tipo === 'REGULARIZADO') {
         if (est.cancelado) continue
         est.pago = true
+        est.pagoExplicito = true
         est.estornado = false
+        est.pendenciaAberta = false
+        est.regularizadoExplicitoFalse = false
         est.dataPagamento = evt.dataEfetiva
+        est._pagamentosConfirmadosPorComp.add(compPagamento)
+        est.primeiraMensalidadePaga = true
+        if (!est.primeiraCompetenciaPaga || compPagamento < est.primeiraCompetenciaPaga) {
+          est.primeiraCompetenciaPaga = compPagamento
+        }
+
+        if (evt.tipo === 'REGULARIZADO' || est.perdaConfirmadaCiclo) {
+          est.regularizado = true
+          est.dataRegularizacao = evt.dataEfetiva
+        }
+
         if (est.vencimentoNominal) {
           const atr = diferencaDiasCorridos(
             calcularVencimentoEfetivo(est.vencimentoNominal, cal, contextoCalendario).vencimentoEfetivo,
@@ -779,16 +1223,23 @@ export function reconciliarEventosIndicacoes({
           )
           if (atr >= toleranciaDias) {
             est.perdaConfirmadaCiclo = est.perdaConfirmadaCiclo || compEvento
+            est.regularizado = true
+            est.dataRegularizacao = evt.dataEfetiva
             est.status = 'perda_confirmada'
             est.motivo = 'regularizado_apos_corte'
           } else if (est.perdaConfirmadaCiclo && compEvento <= est.perdaConfirmadaCiclo) {
+            est.regularizado = true
+            est.dataRegularizacao = evt.dataEfetiva
             est.status = 'perda_confirmada'
             est.motivo = 'perda_confirmada_preservada'
           } else {
             est.status = 'ativa'
             est.motivo = 'regularizado'
           }
-        } else if (!est.perdaConfirmadaCiclo || compEvento > est.perdaConfirmadaCiclo) {
+        } else if (est.perdaConfirmadaCiclo && comp <= est.perdaConfirmadaCiclo) {
+          est.status = 'perda_confirmada'
+          est.motivo = 'perda_confirmada_preservada'
+        } else {
           est.status = 'ativa'
           est.motivo = 'regularizado'
         }
@@ -796,6 +1247,19 @@ export function reconciliarEventosIndicacoes({
         if (est.cancelado) continue
         est.pago = false
         est.estornado = true
+        est.regularizado = false
+        est.pendenciaAberta = true
+        est.dataPerda = evt.dataEfetiva
+        est._pagamentosConfirmadosPorComp.delete(compPagamento)
+        if (!est.primeiraMensalidadePagaHistorica) {
+          if (est._pagamentosConfirmadosPorComp.size === 0) {
+            est.primeiraMensalidadePaga = false
+            est.primeiraCompetenciaPaga = null
+          } else {
+            est.primeiraCompetenciaPaga = [...est._pagamentosConfirmadosPorComp].sort()[0]
+          }
+        }
+
         if (est.vencimentoNominal) {
           const atr = diferencaDiasCorridos(
             calcularVencimentoEfetivo(est.vencimentoNominal, cal, contextoCalendario).vencimentoEfetivo,
@@ -825,13 +1289,23 @@ export function reconciliarEventosIndicacoes({
             evt.dataEfetiva,
           )
           if (atr >= toleranciaDias) {
-            est.perdaConfirmadaCiclo = compEvento
+            est.perdaConfirmadaCiclo = est.perdaConfirmadaCiclo || compEvento
+            est.regularizado = false
+            est.pendenciaAberta = true
+            est.dataPerda = evt.dataEfetiva
             est.status = 'perda_confirmada'
             est.motivo = 'atraso_atingiu_corte_tolerancia'
           } else if (atr > 0) {
             est.status = 'em_tolerancia'
             est.motivo = 'em_tolerancia'
           }
+        } else {
+          est.perdaConfirmadaCiclo = est.perdaConfirmadaCiclo || compEvento
+          est.regularizado = false
+          est.pendenciaAberta = true
+          est.dataPerda = evt.dataEfetiva
+          est.status = 'perda_confirmada'
+          est.motivo = 'atraso_atingiu_corte_tolerancia'
         }
       }
 
@@ -854,20 +1328,35 @@ export function reconciliarEventosIndicacoes({
       .map(([alunoId]) => alunoId),
   )
 
-  for (const est of estadoVinculos.values()) {
-    if (est.origemLegadoAmbigua) legadoAmbiguo.add(est.indicadorAlunoId)
-    if (comp < est.competenciaInicial) continue
-    if (est.competenciaFinal && comp >= est.competenciaFinal) continue
+  const garantirBucket = alunoId => {
+    let bucket = porIndicador.get(alunoId)
+    if (!bucket) {
+      bucket = {
+        indicadosPagos: new Set(),
+        organizadosPorTurma: new Map(),
+        irmaosVinculados: new Set(),
+      }
+      porIndicador.set(alunoId, bucket)
+    }
+    return bucket
+  }
 
+  // Coleta arestas ativas de irmãos para avaliação simétrica por componente conexa
+  const arestasIrmaosAtivas = []
+  const statusPorIrmaoIndicado = new Map()
+
+  const avaliarPagamentoVinculo = est => {
     let elegivel = false
     let motivo = est.motivo
+    let statusFinal = est.status
     let emissaoPrevista = est.emissaoPrevista
     let vencimentoEfetivo = null
 
     if (est.cancelado) {
-      elegivel = false
-      motivo = 'indicado_cancelado'
-    } else if (est.vencimentoNominal) {
+      return {elegivel: false, motivo: 'indicado_cancelado', status: 'cancelada', emissaoPrevista, vencimentoEfetivo}
+    }
+
+    if (est.vencimentoNominal) {
       const av = avaliarElegibilidadeIndicacao({
         indicado: {
           pago: est.pago,
@@ -875,6 +1364,10 @@ export function reconciliarEventosIndicacoes({
           cancelado: est.cancelado,
           ativo: true,
           dataPagamento: est.dataPagamento,
+          dataRegularizacao: est.dataRegularizacao,
+          dataPerda: est.dataPerda,
+          regularizado: est.regularizadoExplicitoFalse ? false : est.regularizado,
+          pendenciaAberta: est.pendenciaAberta,
           perdaConfirmadaCiclo: est.perdaConfirmadaCiclo,
         },
         vencimentoNominal: est.vencimentoNominal,
@@ -888,17 +1381,188 @@ export function reconciliarEventosIndicacoes({
       })
       elegivel = av.elegivel
       motivo = av.motivo
+      statusFinal = av.status
       emissaoPrevista = av.dataEmissaoPrevista
       vencimentoEfetivo = av.vencimentoEfetivo
     } else if (est.perdaConfirmadaCiclo && comp === est.perdaConfirmadaCiclo) {
       elegivel = false
-      motivo = 'perda_confirmada_ciclo_seguinte'
+      statusFinal = 'perda_confirmada'
+      motivo = (est.pago && !est.estornado) || est.regularizado
+        ? 'perda_confirmada_preservada_apos_regularizacao'
+        : 'perda_confirmada_ciclo_seguinte'
     } else if (est.perdaConfirmadaCiclo && comp > est.perdaConfirmadaCiclo) {
-      elegivel = reativarMensalidadeSubsequente && est.pago && !est.estornado
-      motivo = elegivel ? 'reativada_ciclo_subsequente' : 'aguardando_regularizacao_indicado'
+      if (!reativarMensalidadeSubsequente) {
+        elegivel = false
+        statusFinal = 'perda_confirmada'
+        motivo = 'reativacao_subsequente_desabilitada'
+      } else {
+        const regExplicita = est.regularizado || Boolean(est.dataRegularizacao)
+        const pagPosterior = est.pago && Boolean(est.dataPagamento) && (!est.dataPerda || est.dataPagamento >= est.dataPerda)
+        const regProvada = !est.estornado && !est.pendenciaAberta && !est.regularizadoExplicitoFalse && (regExplicita || pagPosterior)
+        elegivel = regProvada
+        statusFinal = elegivel ? 'reativada_subsequente' : 'perda_confirmada'
+        motivo = elegivel ? 'reativada_ciclo_subsequente' : 'aguardando_regularizacao_provada'
+      }
     } else {
-      elegivel = est.pago && !est.estornado
+      elegivel = est.pago && !est.estornado && !est.pendenciaAberta
+      statusFinal = elegivel ? 'ativa' : est.status
       motivo = elegivel ? 'pago_em_dia' : 'aguardando_pagamento'
+    }
+
+    return {elegivel, motivo, status: statusFinal, emissaoPrevista, vencimentoEfetivo}
+  }
+
+  for (const est of estadoVinculos.values()) {
+    if (est.origemLegadoAmbigua) {
+      legadoAmbiguo.add(est.indicadorAlunoId)
+      if (est.tipo === 'irmaos') legadoAmbiguo.add(est.indicadoAlunoId)
+    }
+    if (comp < est.competenciaInicial) continue
+    if (est.competenciaFinal && comp >= est.competenciaFinal) continue
+
+    if (est.tipo === 'irmaos') {
+      if (!est.cancelado && !est.encerrado) {
+        arestasIrmaosAtivas.push(est)
+        const avIrmao = avaliarPagamentoVinculo(est)
+        const atual = statusPorIrmaoIndicado.get(est.indicadoAlunoId)
+        if (!atual || !avIrmao.elegivel) {
+          statusPorIrmaoIndicado.set(est.indicadoAlunoId, {est, av: avIrmao})
+        }
+      } else {
+        avaliacoes.push(Object.freeze({
+          vinculoId: est.vinculoId,
+          tipo: est.tipo,
+          indicadorAlunoId: est.indicadorAlunoId,
+          indicadoAlunoId: est.indicadoAlunoId,
+          turmaId: est.turmaId,
+          elegivel: false,
+          status: est.status,
+          motivo: 'indicado_cancelado',
+          vencimentoEfetivo: null,
+          emissaoPrevista: est.emissaoPrevista,
+          perdaConfirmadaCiclo: est.perdaConfirmadaCiclo,
+        }))
+      }
+      continue
+    }
+
+    let elegivel = false
+    let motivo = est.motivo
+    let statusAvaliado = est.status
+    let emissaoPrevista = est.emissaoPrevista
+    let vencimentoEfetivo = null
+
+    if (est.tipo === 'indicacao_comum') {
+      const matInd = verificarMatriculaGeralAtiva(matriculasPorAluno, est.indicadoAlunoId)
+      const stFinInd = verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, est.indicadoAlunoId)
+
+      if (est.cancelado || stFinInd?.cancelado === true || stFinInd?.ativo === false || alunosCancelados.has(est.indicadoAlunoId)) {
+        elegivel = false
+        statusAvaliado = 'cancelada'
+        motivo = 'indicado_cancelado'
+      } else if (!matInd.ok) {
+        elegivel = false
+        motivo = matInd.motivo
+      } else if (!est.primeiraMensalidadePaga) {
+        // Fix #2: zero mensalidades pagas -> nunca concede 10%
+        elegivel = false
+        motivo = 'aguardando_primeira_mensalidade'
+        if (est.vencimentoNominal) {
+          const avTemp = avaliarPagamentoVinculo(est)
+          emissaoPrevista = avTemp.emissaoPrevista
+          vencimentoEfetivo = avTemp.vencimentoEfetivo
+          statusAvaliado = avTemp.status
+        }
+      } else if (est.primeiraCompetenciaPaga && comp <= est.primeiraCompetenciaPaga) {
+        // Fix #2: aplica somente a partir da próxima competência após a 1ª mensalidade quitada
+        elegivel = false
+        motivo = 'beneficio_valido_proxima_competencia'
+      } else {
+        const av = avaliarPagamentoVinculo(est)
+        elegivel = av.elegivel
+        motivo = av.motivo
+        statusAvaliado = av.status
+        emissaoPrevista = av.emissaoPrevista
+        vencimentoEfetivo = av.vencimentoEfetivo
+      }
+    } else if (est.tipo === 'organizador_turma') {
+      // Fix #2: verificar turma, matrícula ativa/paga e adimplência do organizador E dos indicados
+      const stFinOrg = verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, est.indicadorAlunoId)
+      const stFinInd = verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, est.indicadoAlunoId)
+      const matOrg = verificarMatriculaNaTurma(matriculasPorAluno, est.indicadorAlunoId, est.turmaId, 'organizador')
+      const matInd = verificarMatriculaNaTurma(matriculasPorAluno, est.indicadoAlunoId, est.turmaId, 'indicado')
+
+      const orgForaTurma =
+        est.organizadorNaTurma === false ||
+        (est.organizadorTurmaId && est.organizadorTurmaId !== est.turmaId) ||
+        (!matOrg.ok && matOrg.motivo === 'organizador_fora_da_turma')
+
+      const orgInativoOuInadimplente =
+        est.organizadorAtivo === false ||
+        est.organizadorAdimplente === false ||
+        est.organizadorInadimplente === true ||
+        est.organizadorMatriculaPaga === false ||
+        alunosCancelados.has(est.indicadorAlunoId) ||
+        alunosInadimplentesEvento.has(est.indicadorAlunoId) ||
+        stFinOrg?.ativo === false ||
+        stFinOrg?.cancelado === true ||
+        stFinOrg?.adimplente === false ||
+        stFinOrg?.inadimplente === true ||
+        stFinOrg?.pendenciaAberta === true ||
+        stFinOrg?.estornado === true ||
+        stFinOrg?.pago === false ||
+        (!matOrg.ok && matOrg.motivo !== 'organizador_fora_da_turma')
+
+      const indForaTurma =
+        (est.indicadoTurmaId && est.indicadoTurmaId !== est.turmaId) ||
+        (!matInd.ok && matInd.motivo === 'indicado_fora_da_turma')
+
+      const indInativoOuInadimplente =
+        est.indicadoMatriculaAtiva === false ||
+        est.indicadoMatriculaPaga === false ||
+        est.indicadoAdimplente === false ||
+        alunosCancelados.has(est.indicadoAlunoId) ||
+        stFinInd?.ativo === false ||
+        stFinInd?.cancelado === true ||
+        stFinInd?.adimplente === false ||
+        stFinInd?.inadimplente === true ||
+        stFinInd?.pendenciaAberta === true ||
+        (!matInd.ok && matInd.motivo !== 'indicado_fora_da_turma')
+
+      if (!est.turmaId) {
+        elegivel = false
+        motivo = 'turma_obrigatoria'
+      } else if (orgForaTurma) {
+        elegivel = false
+        motivo = 'organizador_fora_da_turma'
+      } else if (orgInativoOuInadimplente) {
+        elegivel = false
+        motivo = matOrg.motivo || 'organizador_inadimplente_ou_inativo'
+      } else if (est.cancelado) {
+        elegivel = false
+        statusAvaliado = 'cancelada'
+        motivo = 'indicado_cancelado'
+      } else if (indForaTurma) {
+        elegivel = false
+        motivo = 'indicado_fora_da_turma'
+      } else if (indInativoOuInadimplente) {
+        elegivel = false
+        motivo = matInd.motivo || 'indicado_inadimplente_ou_inativo'
+      } else if (!est.primeiraMensalidadePaga && !matInd.encontrada && stFinInd?.adimplente !== true && stFinInd?.pago !== true) {
+        elegivel = false
+        motivo = 'aguardando_primeira_mensalidade'
+      } else if (est.vencimentoNominal || est.perdaConfirmadaCiclo || est.pagoExplicito) {
+        const av = avaliarPagamentoVinculo(est)
+        elegivel = av.elegivel
+        motivo = av.motivo
+        statusAvaliado = av.status
+        emissaoPrevista = av.emissaoPrevista
+        vencimentoEfetivo = av.vencimentoEfetivo
+      } else {
+        elegivel = true
+        statusAvaliado = 'ativa'
+        motivo = 'organizador_e_indicado_em_dia_na_turma'
+      }
     }
 
     avaliacoes.push(Object.freeze({
@@ -908,23 +1572,14 @@ export function reconciliarEventosIndicacoes({
       indicadoAlunoId: est.indicadoAlunoId,
       turmaId: est.turmaId,
       elegivel,
-      status: est.status,
+      status: statusAvaliado,
       motivo,
       vencimentoEfetivo,
       emissaoPrevista,
       perdaConfirmadaCiclo: est.perdaConfirmadaCiclo,
     }))
 
-    let bucket = porIndicador.get(est.indicadorAlunoId)
-    if (!bucket) {
-      bucket = {
-        indicadosPagos: new Set(),
-        organizadosPorTurma: new Map(),
-        irmaosVinculados: new Set(),
-      }
-      porIndicador.set(est.indicadorAlunoId, bucket)
-    }
-
+    const bucket = garantirBucket(est.indicadorAlunoId)
     if (elegivel) {
       if (est.tipo === 'indicacao_comum') {
         bucket.indicadosPagos.add(est.indicadoAlunoId)
@@ -932,9 +1587,120 @@ export function reconciliarEventosIndicacoes({
         const setTurma = bucket.organizadosPorTurma.get(est.turmaId) || new Set()
         setTurma.add(est.indicadoAlunoId)
         bucket.organizadosPorTurma.set(est.turmaId, setTurma)
-      } else if (est.tipo === 'irmaos') {
-        bucket.irmaosVinculados.add(est.indicadoAlunoId)
       }
+    }
+  }
+
+  // 4b) Resolução simétrica de irmãos via componentes conexas (grafo não-direcionado)
+  if (arestasIrmaosAtivas.length > 0) {
+    const adjIrmaos = new Map()
+    const indicadorFlagsPorAluno = new Map()
+
+    for (const est of arestasIrmaosAtivas) {
+      if (!adjIrmaos.has(est.indicadorAlunoId)) adjIrmaos.set(est.indicadorAlunoId, new Set())
+      if (!adjIrmaos.has(est.indicadoAlunoId)) adjIrmaos.set(est.indicadoAlunoId, new Set())
+      adjIrmaos.get(est.indicadorAlunoId).add(est.indicadoAlunoId)
+      adjIrmaos.get(est.indicadoAlunoId).add(est.indicadorAlunoId)
+
+      if (est.indicadorAtivo === false || est.indicadorAdimplente === false || est.indicadorPago === false) {
+        indicadorFlagsPorAluno.set(est.indicadorAlunoId, false)
+      }
+    }
+
+    const isIrmaoElegivel = alunoId => {
+      if (alunosCancelados.has(alunoId) || alunosInadimplentesEvento.has(alunoId)) return false
+      if (indicadorFlagsPorAluno.get(alunoId) === false) return false
+
+      const mat = verificarMatriculaGeralAtiva(matriculasPorAluno, alunoId)
+      if (!mat.ok) return false
+
+      const stFin = verificarStatusFinanceiroAluno(statusFinanceiroPorAluno, alunoId)
+      if (stFin) {
+        if (
+          stFin.ativo === false ||
+          stFin.cancelado === true ||
+          stFin.adimplente === false ||
+          stFin.inadimplente === true ||
+          stFin.estornado === true ||
+          stFin.pendenciaAberta === true ||
+          stFin.pago === false
+        ) {
+          return false
+        }
+      }
+
+      const regIndicado = statusPorIrmaoIndicado.get(alunoId)
+      if (regIndicado) {
+        const {est, av} = regIndicado
+        // Se statusFinanceiro ou matrícula provam adimplência e o vínculo não tinha pago=false explícito nem perda, permite
+        const provadoExterno =
+          (stFin && (stFin.adimplente === true || stFin.pago === true)) ||
+          (mat.informada && mat.ok && mat.paga)
+        if (!av.elegivel && !(provadoExterno && !est.pagoExplicito && !est.perdaConfirmadaCiclo && !est.estornado)) {
+          return false
+        }
+      }
+
+      return true
+    }
+
+    const visitados = new Set()
+    const irmaoElegivelMap = new Map()
+    for (const node of adjIrmaos.keys()) {
+      if (visitados.has(node)) continue
+      const componente = []
+      const fila = [node]
+      visitados.add(node)
+      while (fila.length > 0) {
+        const atual = fila.shift()
+        componente.push(atual)
+        for (const viz of adjIrmaos.get(atual)) {
+          if (!visitados.has(viz)) {
+            visitados.add(viz)
+            fila.push(viz)
+          }
+        }
+      }
+
+      const elegiveis = componente.filter(id => {
+        const ok = isIrmaoElegivel(id)
+        irmaoElegivelMap.set(id, ok)
+        return ok
+      })
+
+      for (const membro of componente) {
+        const bucket = garantirBucket(membro)
+        if (irmaoElegivelMap.get(membro)) {
+          for (const outro of elegiveis) {
+            if (outro !== membro) bucket.irmaosVinculados.add(outro)
+          }
+        }
+      }
+    }
+
+    for (const est of arestasIrmaosAtivas) {
+      const okA = Boolean(irmaoElegivelMap.get(est.indicadorAlunoId))
+      const okB = Boolean(irmaoElegivelMap.get(est.indicadoAlunoId))
+      const regInd = statusPorIrmaoIndicado.get(est.indicadoAlunoId)
+      avaliacoes.push(Object.freeze({
+        vinculoId: est.vinculoId,
+        tipo: est.tipo,
+        indicadorAlunoId: est.indicadorAlunoId,
+        indicadoAlunoId: est.indicadoAlunoId,
+        turmaId: est.turmaId,
+        elegivel: okA && okB,
+        status: okA && okB ? 'ativa' : 'inativa_parcial',
+        motivo: okA && okB
+          ? 'irmaos_simetrico_ativo'
+          : !okA && !okB
+            ? 'irmaos_inelegiveis'
+            : !okA
+              ? 'irmao_indicador_inelegivel'
+              : regInd?.av?.motivo || 'irmao_indicado_inelegivel',
+        vencimentoEfetivo: regInd?.av?.vencimentoEfetivo ?? null,
+        emissaoPrevista: regInd?.av?.emissaoPrevista ?? est.emissaoPrevista,
+        perdaConfirmadaCiclo: est.perdaConfirmadaCiclo,
+      }))
     }
   }
 
@@ -947,18 +1713,20 @@ export function reconciliarEventosIndicacoes({
     pixPorAluno.set(cob.alunoId, cob)
   }
 
-  // 6) Consolida composição por aluno, divergências Pix e avisos anonimizados
+  // 6) Consolida composição por aluno, divergências Pix e avisos anonimizados únicos
   const alunosSet = new Set([
     ...porIndicador.keys(),
     ...Object.keys(basesPorAluno),
+    ...Object.keys(baseConfiavelPorAluno),
+    ...Object.keys(renovacaoLiquidaPorAluno),
     ...pixPorAluno.keys(),
     ...legadoAmbiguo,
   ])
 
   const resultadosPorAluno = {}
   const divergenciasPix = []
-  const avisos = []
-  const isJulhoRecesso = comp.endsWith('-07')
+  const avisosMap = new Map()
+  const isJulho = comp.endsWith('-07')
 
   for (const alunoId of [...alunosSet].sort()) {
     const bucket = porIndicador.get(alunoId) || {
@@ -966,24 +1734,53 @@ export function reconciliarEventosIndicacoes({
       organizadosPorTurma: new Map(),
       irmaosVinculados: new Set(),
     }
-    const baseCentavos = basesPorAluno[alunoId]
+    const {baseCentavos, baseConfiavel, renovacaoLiquida} = resolverBaseAluno(
+      basesPorAluno,
+      alunoId,
+      baseConfiavelPorAluno,
+      renovacaoLiquidaPorAluno,
+    )
     const pix = pixPorAluno.get(alunoId) || null
     const pctAnterior = percentuaisAnteriores[alunoId] ?? 0
     const ehLegadoAmbiguo = legadoAmbiguo.has(alunoId)
+    const alunoTemRecessoJulho = isJulho && temRecessoJulhoNoContrato(contratosComRecessoJulho, alunoId)
 
     let composicao = null
-    if (isJulhoRecesso) {
+    if (alunoTemRecessoJulho) {
+      const temBaseValida = Number.isSafeInteger(baseCentavos) && baseCentavos > 0
+      const reserva = temBaseValida
+        ? calcularReservaJulho({
+          baseCentavos,
+          percentual: reservaJulhoPct,
+          arredondamento,
+          contratoComRecesso: true,
+          competencia: comp,
+        })
+        : null
       composicao = Object.freeze({
         competencia: comp,
+        baseCentavos: temBaseValida ? baseCentavos : null,
         statusCompetencia: 'recesso_preservado',
+        contratoComRecessoJulho: true,
+        bloquearPix: true,
+        foraFaixaPix: false,
         requerConferenciaDocente: false,
         programaAplicado: 'nenhum',
         percentualAplicado: 0,
         descontoAplicadoCentavos: 0,
         descontoCentavos: 0,
         totalCentavos: null,
+        reservaJulhoPct,
+        reservaJulhoOpcionalCentavos: reserva ? reserva.reservaCentavos : null,
+        reservaJulhoForaFaixaPix: reserva ? reserva.foraFaixaPix : false,
+        reservaJulhoBloquearPix: reserva ? reserva.bloquearPix : true,
+        motivo: 'recesso_julho_contratual',
       })
-    } else if (Number.isSafeInteger(baseCentavos) && baseCentavos > 0) {
+    } else if (
+      (Number.isSafeInteger(baseCentavos) && baseCentavos > 0) ||
+      baseConfiavel === false ||
+      renovacaoLiquida === true
+    ) {
       composicao = calcularComposicaoMensalidade({
         alunoId,
         baseCentavos,
@@ -995,50 +1792,83 @@ export function reconciliarEventosIndicacoes({
         },
         arredondamento,
         origemLegadoAmbigua: ehLegadoAmbiguo,
+        baseConfiavel,
+        renovacaoLiquida,
+        contratoComRecessoJulho: false,
+        reservaJulhoPct,
         competencia: comp,
       })
     }
 
     let divergenciaPix = false
-    if (pix && composicao && composicao.totalCentavos !== null && pix.valorCentavos !== composicao.totalCentavos) {
-      divergenciaPix = true
-      divergenciasPix.push(Object.freeze({
-        alunoId,
-        competencia: comp,
-        cobrancaId: pix.cobrancaId ?? null,
-        pixEmitidoCentavos: pix.valorCentavos,
-        totalCalculadoCentavos: composicao.totalCentavos,
-        diferencaCentavos: composicao.totalCentavos - pix.valorCentavos,
-        status: 'requer_conferencia_docente',
-        pixAlterado: false,
-      }))
+    if (pix && composicao) {
+      const pixRegularEmRecesso = composicao.statusCompetencia === 'recesso_preservado' && pix.tipo !== 'reserva_julho'
+      const valorDivergente = composicao.totalCentavos !== null && pix.valorCentavos !== composicao.totalCentavos
+      if (pixRegularEmRecesso || valorDivergente) {
+        divergenciaPix = true
+        divergenciasPix.push(Object.freeze({
+          alunoId,
+          competencia: comp,
+          cobrancaId: pix.cobrancaId ?? null,
+          pixEmitidoCentavos: pix.valorCentavos,
+          totalCalculadoCentavos: composicao.totalCentavos,
+          diferencaCentavos: composicao.totalCentavos !== null ? composicao.totalCentavos - pix.valorCentavos : -pix.valorCentavos,
+          status: 'requer_conferencia_docente',
+          pixAlterado: false,
+          motivo: pixRegularEmRecesso ? 'pix_regular_emitido_em_recesso' : 'valor_divergente',
+        }))
+      }
     }
 
     const pctNovo = composicao ? composicao.percentualAplicado : 0
-    if (ehLegadoAmbiguo) {
-      avisos.push(gerarAvisoAnonimizado({
-        alunoId,
-        competencia: comp,
-        tipo: 'conferencia_docente',
-        percentualAnterior: pctAnterior,
-        percentualNovo: 0,
-        motivoCategoria: 'conferencia_docente',
-        acaoKey: `reconc:${comp}:legado`,
-      }))
-    } else if (!isJulhoRecesso && pctNovo !== pctAnterior) {
-      const cat = pctNovo < pctAnterior
-        ? (pctNovo === 0 ? 'beneficio_encerrado' : 'ciclo_beneficio_indisponivel')
-        : 'ciclo_beneficio_reativado'
-      avisos.push(gerarAvisoAnonimizado({
-        alunoId,
-        competencia: comp,
-        tipo: cat === 'ciclo_beneficio_reativado' ? 'beneficio_reativado_ciclo' : 'alteracao_elegibilidade',
-        percentualAnterior: pctAnterior,
-        percentualNovo: pctNovo,
-        motivoCategoria: cat,
-        acaoKey: `reconc:${comp}:${pctAnterior}->${pctNovo}`,
-      }))
+    const requerConfBaseOuValor = Boolean(
+      ehLegadoAmbiguo ||
+      !baseConfiavel ||
+      renovacaoLiquida ||
+      composicao?.foraFaixaPix,
+    )
+
+    // Deduplicado: no máximo UM aviso interno neutro por aluno + competência
+    const chaveAvisoUnico = `${alunoId}|${comp}`
+    if (!avisosMap.has(chaveAvisoUnico)) {
+      if (requerConfBaseOuValor) {
+        avisosMap.set(chaveAvisoUnico, gerarAvisoAnonimizado({
+          alunoId,
+          competencia: comp,
+          tipo: 'conferencia_docente',
+          percentualAnterior: pctAnterior,
+          percentualNovo: pctNovo,
+          motivoCategoria: 'conferencia_docente',
+        }))
+      } else if (!alunoTemRecessoJulho && pctNovo !== pctAnterior) {
+        const cat = pctNovo < pctAnterior
+          ? (pctNovo === 0 ? 'beneficio_encerrado' : 'ciclo_beneficio_indisponivel')
+          : 'ciclo_beneficio_reativado'
+        avisosMap.set(chaveAvisoUnico, gerarAvisoAnonimizado({
+          alunoId,
+          competencia: comp,
+          tipo: cat === 'ciclo_beneficio_reativado' ? 'beneficio_reativado_ciclo' : 'alteracao_elegibilidade',
+          percentualAnterior: pctAnterior,
+          percentualNovo: pctNovo,
+          motivoCategoria: cat,
+        }))
+      }
     }
+
+    const bloquearPix = Boolean(
+      composicao?.bloquearPix ||
+      ehLegadoAmbiguo ||
+      !baseConfiavel ||
+      renovacaoLiquida ||
+      divergenciaPix,
+    )
+    const requerConferenciaDocente = Boolean(
+      ehLegadoAmbiguo ||
+      !baseConfiavel ||
+      renovacaoLiquida ||
+      divergenciaPix ||
+      composicao?.requerConferenciaDocente,
+    )
 
     resultadosPorAluno[alunoId] = Object.freeze({
       alunoId,
@@ -1049,7 +1879,8 @@ export function reconciliarEventosIndicacoes({
       composicao,
       pixEmitidoCentavos: pix ? pix.valorCentavos : null,
       divergenciaPix,
-      requerConferenciaDocente: ehLegadoAmbiguo || divergenciaPix,
+      bloquearPix,
+      requerConferenciaDocente,
     })
   }
 
@@ -1059,7 +1890,7 @@ export function reconciliarEventosIndicacoes({
     avaliacoes: Object.freeze(avaliacoes),
     resultadosPorAluno: Object.freeze(resultadosPorAluno),
     divergenciasPix: Object.freeze(divergenciasPix),
-    avisos: Object.freeze(avisos),
+    avisos: Object.freeze([...avisosMap.values()]),
     vinculosRejeitados: Object.freeze(vinculosRejeitados),
     eventosDuplicadosIgnorados: Object.freeze(eventosDuplicadosIgnorados),
     conflitosIdempotencia: Object.freeze(conflitosIdempotencia),
