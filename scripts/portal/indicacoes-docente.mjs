@@ -29,6 +29,7 @@ const STATUS_COMP_LABEL = Object.freeze({
   aguardando_conferencia_legado: 'Aguardando conferência',
   aguardando_conferencia_valor: 'Conferência docente (fora da faixa Pix)',
   aguardando_conferencia_base: 'Conferência docente (base / renovação líquida)',
+  aguardando_retorno_agosto: 'Aguardando retorno em agosto (sem Pix)',
   recesso_preservado: 'Recesso de julho',
 });
 
@@ -76,6 +77,7 @@ const ERROS_MSG = Object.freeze({
   FORA_FAIXA_PIX: 'Valor final fora da faixa Pix (R$ 5,00 a R$ 10.000,00). Requer conferência docente, sem emissão de Pix e sem arredondar para o piso.',
   ALUNO_SEM_RECESSO_JULHO: 'Este aluno está em contrato legado sem recesso de julho; a reserva opcional de julho não se aplica.',
   SEM_RECESSO_JULHO: 'Este aluno está em contrato legado sem recesso de julho; a reserva opcional de julho não se aplica.',
+  RECESSO_OBRIGATORIO_CONTRATO27: 'Contratos de 2027 com termo aceito possuem recesso obrigatório em julho.',
   RESERVA_JULHO_JA_EMITIDA: 'Já existe uma reserva opcional de julho emitida ou paga para este aluno neste ano.',
   RESERVA_JULHO_JA_EXISTE: 'Já existe uma reserva opcional de julho emitida ou paga para este aluno neste ano.',
   MATRICULA_NAO_ENCONTRADA: 'Matrícula vinculada não encontrada para esta operação.',
@@ -210,7 +212,14 @@ function varianteStatusComp(status, divergencia, legado, foraFaixaPix = false) {
   if (divergencia || status === 'divergencia_pix' || foraFaixaPix || status === 'aguardando_conferencia_valor') {
     return 'danger';
   }
-  if (legado || status === 'aguardando_conferencia_legado' || status === 'aguardando_conferencia_base') return 'warn';
+  if (
+    legado
+    || status === 'aguardando_conferencia_legado'
+    || status === 'aguardando_conferencia_base'
+    || status === 'aguardando_retorno_agosto'
+  ) {
+    return 'warn';
+  }
   if (status === 'congelada_pix') return 'info';
   if (status === 'recesso_preservado') return 'neutral';
   return 'ok';
@@ -247,7 +256,7 @@ function normalizarCompetenciaObj(row) {
       row.bloquearPix
       ?? row.bloquear_pix
       ?? foraFaixaPix
-      ?? ['aguardando_conferencia_valor', 'aguardando_conferencia_base', 'aguardando_conferencia_legado', 'recesso_preservado'].includes(statusCompetencia),
+      ?? ['aguardando_conferencia_valor', 'aguardando_conferencia_base', 'aguardando_conferencia_legado', 'aguardando_retorno_agosto', 'recesso_preservado'].includes(statusCompetencia),
     ),
     recessoJulho: Boolean(
       row.recessoJulho
@@ -446,6 +455,14 @@ export function mountIndicacoesDocente({
         'p',
         'ind-note ind-note-warn',
         'Conferência docente obrigatória: confirme a base bruta contratada para evitar reaplicar desconto sobre valor líquido de renovação. Nenhum Pix foi emitido.',
+      ));
+    }
+
+    if (comp.statusCompetencia === 'aguardando_retorno_agosto') {
+      container.append(el(
+        'p',
+        'ind-note ind-note-warn',
+        'Retorno em agosto ainda não confirmado para este contrato com recesso. Nenhum Pix foi emitido.',
       ));
     }
 
@@ -1086,11 +1103,21 @@ export function mountIndicacoesDocente({
   });
 
   // Prévia / Recalcular competência
+  const limparAjusteChk = $('ind-calc-limpar-ajuste');
+  if (limparAjusteChk) {
+    limparAjusteChk.addEventListener('change', () => {
+      if (limparAjusteChk.checked) $('ind-previa-ajuste').value = '';
+    });
+    $('ind-previa-ajuste')?.addEventListener('input', () => {
+      if ($('ind-previa-ajuste').value.trim()) limparAjusteChk.checked = false;
+    });
+  }
   const montarPayloadPrevia = () => {
     const alunoId = $('ind-previa-aluno').value;
     const comp = $('ind-previa-comp').value;
     const base = paraCentavos($('ind-previa-base').value);
     const ajuste = paraCentavos($('ind-previa-ajuste').value);
+    const limparAjuste = Boolean($('ind-calc-limpar-ajuste')?.checked);
     const arredondamento = $('ind-previa-arred').value;
     if (!alunoId) return { erro: 'Selecione um aluno.' };
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(comp)) return { erro: 'Escolha uma competência válida.' };
@@ -1103,6 +1130,7 @@ export function mountIndicacoesDocente({
     };
     if (base !== null) payload.base_centavos = base;
     if (ajuste !== null) payload.ajuste_manual_centavos = ajuste;
+    else if (limparAjuste) payload.limpar_ajuste = true;
     return { payload };
   };
 
@@ -1232,6 +1260,8 @@ export function mountIndicacoesDocente({
       if (!existente) return;
       $('ind-plano-base').value = existente.valor_bruto_centavos != null ? (existente.valor_bruto_centavos / 100).toFixed(2) : '';
       $('ind-plano-turma').value = existente.turma_id || '';
+      if ($('ind-plano-uf')) $('ind-plano-uf').value = existente.uf || 'MG';
+      if ($('ind-plano-municipio')) $('ind-plano-municipio').value = existente.municipio || 'Congonhas';
       $('ind-plano-recesso').checked = Boolean(existente.recesso_julho);
       $('ind-plano-retorno-agosto').checked = Boolean(existente.retorno_agosto_confirmado);
       $('ind-plano-confiavel').checked = existente.base_confiavel !== false;
@@ -1244,6 +1274,8 @@ export function mountIndicacoesDocente({
       const alunoId = $('ind-plano-aluno').value;
       const baseCentavos = paraCentavos($('ind-plano-base').value);
       const turma = $('ind-plano-turma').value.trim();
+      const uf = ($('ind-plano-uf')?.value || '').trim().toUpperCase() || 'MG';
+      const municipio = ($('ind-plano-municipio')?.value || '').trim() || 'Congonhas';
       const recessoJulho = $('ind-plano-recesso').checked;
       const retornoAgosto = $('ind-plano-retorno-agosto').checked;
       const baseConfiavel = $('ind-plano-confiavel').checked;
@@ -1274,6 +1306,8 @@ export function mountIndicacoesDocente({
           recesso_julho: recessoJulho,
           retorno_agosto_confirmado: retornoAgosto,
           turma_id: turma || null,
+          uf,
+          municipio,
           motivo,
         });
         limparAcaoKey('plano_base');

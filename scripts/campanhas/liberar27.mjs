@@ -3,7 +3,7 @@ import {termo} from './termo27.mjs'
 import {CalendarioFeriados,calcularVencimentoEfetivo,calcularDataNominalCompetencia} from './calendario27.mjs'
 const moeda=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const data=s=>new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
-const erros={ATUALIZE_FORMATO:'O formato mudou. Atualize o painel.',DEFINA_FORMATO:'Defina o formato no resumo dos turnos.',FORMATO_INCOMPATIVEL:'Preferência incompatível com a turma.',ALUNO_COM_PLANO:'A conta já tem plano ou cobrança vigente. Confira a área financeira.',FILA:'Há um pedido anterior na fila.',SERIE_INCOMPATIVEL:'A série não corresponde à turma.',LOTADA:'Turma lotada.',JA_EXISTE:'Já existe um link. Feche e abra a proposta novamente.',REVISAR_PROPOSTA:'Confira a data, o valor e o e-mail. Se o pedido mudou, atualize a página.'}
+const erros={ATUALIZE_FORMATO:'O formato mudou. Atualize o painel.',DEFINA_FORMATO:'Defina o formato no resumo dos turnos.',FORMATO_INCOMPATIVEL:'Preferência incompatível com a turma.',ALUNO_COM_PLANO:'A conta já tem plano ou cobrança vigente. Confira a área financeira.',FILA:'Há um pedido anterior na fila.',SERIE_INCOMPATIVEL:'A série não corresponde à turma.',LOTADA:'Turma lotada.',JA_EXISTE:'Já existe um link. Feche e abra a proposta novamente.',REVISAR_PROPOSTA:'Confira a data, o valor e o e-mail. Se o pedido mudou, atualize a página.',RECESSO_OBRIGATORIO_CONTRATO27:'Contratos de 2027 possuem recesso obrigatório em julho.'}
 function agenda(inicio){
  const cal=new CalendarioFeriados({autoCarregarNacionais:true}),datas={}
  for(let i=1;i<=13;i++){
@@ -32,7 +32,7 @@ export async function liberar27(d,r,nome,ler){
  <label class="camp-field" id="organizador36Campo">Organizador da turma (opcional)<select id="organizador36"><option value="">Nenhum</option></select></label>
  <div class="camp-field"><span>Irmãos matriculados (opcional, benefício simétrico)</span>
  <div id="irmaos36" style="display:grid;gap:6px;max-height:150px;overflow:auto;padding:8px 10px;border:1px solid var(--line);border-radius:8px"></div></div>
- <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:.92rem"><input id="recessoJulho36" type="checkbox" checked style="margin-top:3px"><span>Contrato 2027 com recesso de julho (sem mensalidade regular em julho; reserva opcional de 20% tratada separadamente).</span></label>
+ <p class="camp-help" style="margin-top:10px">Contrato 2027 com recesso obrigatório em julho (sem mensalidade regular em julho; reserva opcional de 20% tratada separadamente).</p>
  </fieldset>
  <p hidden id="avisoFaixaPix27" class="camp-help" role="alert"></p>
  <p>O link inicia uma reserva de 48 horas. Se já houver reserva, vale o prazo original. Confira aluno, modalidade e responsável antes de continuar.</p>
@@ -169,11 +169,14 @@ export async function liberar27(d,r,nome,ler){
    const calendario={
     ...agenda(p.inicio),
     _beneficios36:{
-     valor_bruto_centavos:p.valores.tabela,
+     valor_tabela_centavos:p.valores.tabela,
+     valor_renovacao_centavos:valor,
+     valor_bruto_centavos:valor??p.valores.base,
      ajuste_manual_centavos:p.valores.base!==p.valores.tabela?p.valores.base:null,
      percentual_aplicado:p.valores.percentual,
      desconto_liquido_em_renovacao:descontoLiquidoEmRenovacao,
-     recesso_julho:Boolean(el('#recessoJulho36').checked),
+     renovacao_bruta_confirmada:Boolean(valor&&p.valores.percentual===0),
+     recesso_julho:true,
      turma_id:el('#turno27').value||null,
      indicador_aluno_id:indicadorSel||null,
      organizador_aluno_id:organizadorSel||null,

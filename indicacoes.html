@@ -192,7 +192,7 @@
 
       <section class="ind-card" aria-labelledby="ind-previa-title">
         <h2 id="ind-previa-title">Prévia e composição por competência</h2>
-        <p>O ajuste manual em branco mantém o valor-base contratado (nunca zera). Quando informado, o ajuste é aplicado <strong>antes</strong> do maior benefício elegível, sem acumulação.</p>
+        <p><strong>Calcular prévia</strong> faz apenas uma simulação (não altera parâmetros salvos). <strong>Recalcular e gravar</strong> aplica a decisão efetiva na competência, usada pela emissão de Pix. Com o ajuste manual em branco, o valor salvo é mantido (ou removido se a opção abaixo estiver marcada); quando preenchido, o ajuste substitui o anterior e é aplicado <strong>antes</strong> do maior benefício elegível, sem acumulação.</p>
         <form id="ind-form-previa" novalidate>
           <div class="ind-form-grid">
             <label class="ind-field" for="ind-previa-aluno">
@@ -209,7 +209,11 @@
             </label>
             <label class="ind-field" for="ind-previa-ajuste">
               Ajuste manual opcional antes do desconto (R$)
-              <input id="ind-previa-ajuste" type="number" step="0.01" min="0.01" placeholder="Em branco = manter valor-base">
+              <input id="ind-previa-ajuste" type="number" step="0.01" min="0.01" placeholder="Em branco = manter valor salvo">
+            </label>
+            <label class="ind-check ind-field-full" for="ind-calc-limpar-ajuste">
+              <input id="ind-calc-limpar-ajuste" type="checkbox">
+              <span>Remover ajuste manual salvo (quando o campo acima estiver em branco)</span>
             </label>
             <label class="ind-field" for="ind-previa-arred">
               Arredondamento
@@ -225,8 +229,8 @@
             </label>
           </div>
           <div class="ind-actions">
-            <button type="submit" class="btn outline" id="ind-btn-previa">Simular prévia</button>
-            <button type="button" class="btn dark" id="ind-btn-recalcular">Gravar cálculo</button>
+            <button type="submit" class="btn outline" id="ind-btn-previa">Calcular prévia</button>
+            <button type="button" class="btn dark" id="ind-btn-recalcular">Recalcular e gravar</button>
             <span id="ind-previa-feedback" role="status" aria-live="polite"></span>
           </div>
         </form>
@@ -259,6 +263,14 @@
               <label class="ind-field ind-field-full" for="ind-plano-turma">
                 Turma (opcional, para conferência de organizador)
                 <input id="ind-plano-turma" type="text" maxlength="80" placeholder="Ex.: turma-ifmg-manha">
+              </label>
+              <label class="ind-field" for="ind-plano-uf">
+                UF do calendário (opcional)
+                <input id="ind-plano-uf" type="text" maxlength="2" value="MG" placeholder="MG">
+              </label>
+              <label class="ind-field" for="ind-plano-municipio">
+                Município do calendário (opcional)
+                <input id="ind-plano-municipio" type="text" maxlength="80" value="Congonhas" placeholder="Congonhas">
               </label>
               <label class="ind-check ind-field-full" for="ind-plano-recesso">
                 <input id="ind-plano-recesso" type="checkbox">

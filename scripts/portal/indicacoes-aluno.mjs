@@ -14,6 +14,7 @@ const STATUS_LABEL = Object.freeze({
   aguardando_conferencia_legado: 'Em conferência pelo professor',
   aguardando_conferencia_valor: 'Em conferência pelo professor',
   aguardando_conferencia_base: 'Em conferência pelo professor',
+  aguardando_retorno_agosto: 'Aguardando confirmação de retorno',
   recesso_preservado: 'Recesso de julho',
 });
 
@@ -84,6 +85,7 @@ function varianteStatus(status) {
     || status === 'aguardando_conferencia_legado'
     || status === 'aguardando_conferencia_valor'
     || status === 'aguardando_conferencia_base'
+    || status === 'aguardando_retorno_agosto'
   ) {
     return 'warn';
   }
@@ -185,7 +187,13 @@ export function mountBeneficiosAluno({ root, client } = {}) {
     totalCard.append(el('strong', '', comp.totalCentavos != null ? moeda(comp.totalCentavos) : 'Em conferência'));
     box.append(totalCard);
 
-    if (comp.statusCompetencia === 'aguardando_conferencia_valor' || comp.foraFaixaPix) {
+    if (comp.statusCompetencia === 'aguardando_retorno_agosto') {
+      box.append(el(
+        'p',
+        'ind-note ind-note-warn',
+        'O retorno em agosto ainda aguarda confirmação com o professor antes da emissão da cobrança.',
+      ));
+    } else if (comp.statusCompetencia === 'aguardando_conferencia_valor' || comp.foraFaixaPix) {
       box.append(el(
         'p',
         'ind-note ind-note-warn',

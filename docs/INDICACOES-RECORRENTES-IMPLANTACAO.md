@@ -10,18 +10,19 @@
 
 Na base publicada `611547d`, `supabase/migrations/` contém `0001`–`0022`, `0024`–`0030` e `0032`–`0035` (`0023` e `0031` não existem no repositório). A migração `supabase/migrations/202612260036_indicacoes_descontos_recorrentes.sql` é **100% aditiva e idempotente** (re-executável sem erro) e integra o motor de benefícios ao fluxo real de emissão Pix e matrículas sem alterar nenhuma migração anterior.
 
-### 1.1 As 10 tabelas privadas (RLS + revogação total)
+### 1.1 As 11 tabelas privadas (RLS + revogação total)
 
-Todas as 10 tabelas abaixo são criadas no schema `private` com **`ENABLE ROW LEVEL SECURITY`**, **`FORCE ROW LEVEL SECURITY`** e **`REVOKE ALL FROM public, anon, authenticated, service_role`** (o acesso ocorre exclusivamente via funções `SECURITY DEFINER` com `SET search_path = ''`, cujo papel owner possui `BYPASSRLS`, padrão do papel `postgres` no Supabase):
+Todas as 11 tabelas abaixo são criadas no schema `private` com **`ENABLE ROW LEVEL SECURITY`**, **`FORCE ROW LEVEL SECURITY`** e **`REVOKE ALL FROM public, anon, authenticated, service_role`** (o acesso ocorre exclusivamente via funções `SECURITY DEFINER` com `SET search_path = ''`, cujo papel owner possui `BYPASSRLS`, padrão do papel `postgres` no Supabase):
 
 | Tabela (`private.*`) | Finalidade | Garantias Principais |
 | :--- | :--- | :--- |
-| `indicacoes_feriados` | Calendário configurável de feriados (`nacional`, `estadual`, `municipal`) | PK `(data, escopo, uf, municipio)`; valida UF/município por escopo; usado em `proximo_dia_util_ind36` |
-| `planos_base_beneficios36` | Metadados por aluno: `valor_bruto_centavos`, `base_confiavel`, `origem_base`, `recesso_julho`, `reserva_julho_pct`, `retorno_agosto_confirmado`, `modalidade`, `turma_id` | Distingue explicitamente contratos legados × contratos com recesso e protege contra desconto sobre renovação líquida (`origem_base ∈ {'matricula27_tabela', 'docente_confirmada', 'legado_ambiguo', 'renovacao_liquida'}`) |
-| `matricula_beneficios36` | Vínculo real com `private.matricula_link27(oferta)`: modalidade, `turma_id`, valor bruto, ajuste manual, 1º mês, renovação bruta, `recesso_julho` e `beneficios_declarados` | Sincronizada automaticamente pelo trigger `trg_matricula27_beneficios36` na inserção e na transição para `situacao = 'paga'` |
+| `indicacoes_feriados` | Calendário configurável de feriados (`nacional`, `estadual`, `municipal`) | PK `(data, escopo, uf, municipio)`; valida UF/município por escopo; usado em `proximo_dia_util_ind36` com referência geográfica explícita (`uf`/`municipio`, default `MG`/`congonhas`) |
+| `planos_base_beneficios36` | Metadados por aluno: `valor_bruto_centavos`, `base_confiavel`, `origem_base`, `recesso_julho`, `reserva_julho_pct`, `retorno_agosto_confirmado`, `modalidade`, `turma_id`, `uf`, `municipio` | Distingue explicitamente contratos legados × contratos com recesso (contratos 2027 com termo aceito exigem `recesso_julho = true`, rejeitando `false` com `RECESSO_OBRIGATORIO_CONTRATO27`), guarda a referência geográfica (`MG`/`congonhas` por padrão) e protege contra desconto sobre renovação líquida (`origem_base ∈ {'matricula27_tabela', 'docente_confirmada', 'legado_ambiguo', 'renovacao_liquida'}`) |
+| `matricula_beneficios36` | Vínculo real com `private.matricula_link27(oferta)`: modalidade, `turma_id`, valor de tabela, valor de renovação, valor bruto, ajuste manual, 1º mês, renovação bruta confirmada, `recesso_julho` e `beneficios_declarados` | Sincronizada automaticamente pelo trigger `trg_matricula27_beneficios36` na inserção e na transição para `situacao = 'paga'` |
 | `indicacoes_vinculos` | Vínculos de `indicacao_comum`, `organizador_turma` e `irmaos` com status, `competencia_inicial`/`final`, `perda_confirmada_ciclo`, `perda_origem_competencia`, `regularizado_em`/`competencia`, `reativar_subsequente`, `origem_legado_ambigua` e `versao` | Índices únicos parciais impedem duplicação de vínculo ativo, dupla atribuição de indicado (`indicacao_comum` e `organizador_turma` por turma) e par invertido de irmãos (`least`/`greatest` em `indicacoes_vinculos_irmaos_par_ativo_uidx`) |
 | `indicacoes_eventos_financeiros` | Ledger idempotente de eventos (`PAGAMENTO_CONFIRMADO`, `ESTORNO_CONFIRMADO`, `REGULARIZADO`, `VERIFICACAO_ATRASO`, `CANCELADO`, `REATIVADO`) com `evento_id`, `payload_hash`, `competencia`, `vencimento_nominal`, `data_efetiva` | Permite replay idempotente, detecção de payload divergente e reconciliação determinística para eventos fora de ordem |
-| `beneficios_competencia` | Snapshot calculado por `(aluno_id, competencia)`: base bruta, ajuste manual, base ajustada, programa, percentual, desconto, total, flags (`requer_conferencia_legado`, `fora_faixa_pix`, `requer_conferencia_docente`, `bloquear_pix`, `recesso_julho`, `divergencia_pix`), `pix_emitido_centavos` e `status_competencia` | Estados fechados: `calculada`, `congelada_pix`, `divergencia_pix`, `aguardando_conferencia_legado`, `aguardando_conferencia_valor`, `aguardando_conferencia_base`, `recesso_preservado` |
+| `beneficios_competencia_params36` | Parâmetros efetivos aprovados pelo docente por `(aluno_id, competencia)`: `base_centavos`, `ajuste_manual_centavos`, `arredondamento` | Separa simulação (`previa_competencia`, somente leitura) de decisão efetiva (`recalcular_competencia`), sendo lida por `private.reservar_pix` e reavaliações de elegibilidade sem descartar o ajuste mensal; suporta semântica explícita de **manter** (em branco sem `limpar_ajuste`), **apagar** (`limpar_ajuste: true`) e **substituir** (`ajuste_manual_centavos` preenchido) |
+| `beneficios_competencia` | Snapshot calculado por `(aluno_id, competencia)`: base bruta, ajuste manual, base ajustada, programa, percentual, desconto, total, flags (`requer_conferencia_legado`, `fora_faixa_pix`, `requer_conferencia_docente`, `bloquear_pix`, `recesso_julho`, `divergencia_pix`), `pix_emitido_centavos` e `status_competencia` | Estados fechados: `calculada`, `congelada_pix`, `divergencia_pix`, `aguardando_conferencia_legado`, `aguardando_conferencia_valor`, `aguardando_conferencia_base`, `aguardando_retorno_agosto`, `recesso_preservado` |
 | `beneficios_historico` | Trilha de auditoria append-only (`antes_json`, `depois_json`, `acao`, `origem`, `motivo`, `autor_id`, `acao_key`) | Protegida pelo trigger `trg_beneficios_historico_append_only` (`bloquear_mutacao_beneficios_historico`), que rejeita `UPDATE` e `DELETE` |
 | `avisos_beneficio` | Avisos internos anonimizados ao aluno (`aviso_id = 'aviso_ben_' || sha256_16`, `anonimizado = true`, `canal_externo_simulado`, `status_simulacao`) | ID determinístico **sem `acao_key`** garante aviso interno único por transição, com texto neutro e zero PII de terceiros |
 | `indicacoes_acoes_idem` | Controle de idempotência das ações de escrita de `public.indicacoes_painel` por `(acao_key, acao, payload_hash, resultado_json)` | Replay com mesmo `acao_key` + mesmo payload retorna resultado salvo (`replay: true`); payload divergente falha com `ACAO_KEY_DIVERGENTE` |
@@ -46,9 +47,14 @@ A emissão automática de mensalidades (`private.reservar_pix(hoje date)`) foi i
 
 ### 1.3 Proteção contra renovação líquida, base não confiável e faixa Pix
 
-- **Base bruta confiável vs. renovação líquida (`aguardando_conferencia_base`):**
-  - O motor consulta primeiro `private.planos_base_beneficios36` (confirmada pela matrícula ou pelo docente), depois `private.matricula_beneficios36` / `calendario->'_beneficios36'`, evitando reaplicar desconto sobre um valor de `renovacao` já líquido.
+- **Renovação contratada (bruta) vs. renovação líquida (`aguardando_conferencia_base`):**
+  - No formulário de liberação (`scripts/campanhas/liberar27.mjs`), `calendario._beneficios36` envia explicitamente `valor_tabela_centavos`, `valor_renovacao_centavos` (`null` quando em branco), `valor_bruto_centavos` (`valor ?? p.valores.base`, preservando a renovação negociada sem sobrescrever com a tabela), `desconto_liquido_em_renovacao` e `renovacao_bruta_confirmada`.
+  - O motor consulta primeiro `private.planos_base_beneficios36` (confirmada pela matrícula ou pelo docente), depois `private.matricula_beneficios36` / `calendario->'_beneficios36'`, diferenciando renovação recorrente negociada (bruta) de valor já descontado (líquido).
   - Se `origem_base ∈ {'legado_ambiguo', 'renovacao_liquida'}`, `base_confiavel = false`, `valor_bruto_centavos IS NULL`, ou se houver indício de renovação já descontada em turma (`turma-*` com valor `< 25000` e vínculo ativo sem bruto explícito), o cálculo bloqueia a emissão (`bloquear_pix = true`, `requer_conferencia_docente = true`, `status_competencia = 'aguardando_conferencia_base'`) até confirmação docente via `configurar_plano_beneficio`.
+- **Recesso obrigatório em contratos 2027 (`RECESSO_OBRIGATORIO_CONTRATO27`):**
+  - Contratos gerados pelo termo 2027 (`termo27.mjs` / `liberar27.mjs`) possuem recesso integral obrigatório em julho (`recesso_julho: true` fixo no envio e bloqueio no servidor com `RECESSO_OBRIGATORIO_CONTRATO27` caso se tente desativar o recesso para contrato 2027 aceito). Para competências de agosto em diante sem confirmação de retorno, o status é `aguardando_retorno_agosto` (sem emissão de Pix).
+- **Referência geográfica explícita do calendário (`uf`/`municipio`):**
+  - Cálculo de vencimento efetivo, corte `D+3` e emissão `private.reservar_pix` utilizam a referência geográfica explícita (`uf` e `municipio`, padrão `MG` e `congonhas`, configurável por aluno em `configurar_plano_beneficio`), evitando que feriados de outros estados ou municípios alterem vencimentos fora do escopo.
 - **Faixa Pix `500`–`1000000` centavos sem arredondamento para o piso (`aguardando_conferencia_valor`):**
   - Se o valor final apurado após o desconto ficar fora de `500..1000000` centavos (ex.: `R$ 5,00` com `10%` = `R$ 4,50` / `450` centavos), o servidor **nunca arredonda nem eleva para o piso de `500` centavos**.
   - A competência é persistida com `total_centavos = 450`, `fora_faixa_pix = true`, `requer_conferencia_docente = true`, `bloquear_pix = true` e `status_competencia = 'aguardando_conferencia_valor'`, gerando aviso interno de conferência docente e **sem emitir Pix** (verificado tanto no servidor quanto na UI).
@@ -151,7 +157,7 @@ flowchart LR
 1. **Backup verificável** do banco e registro do SHA exato da base antes da alteração.
 2. **Aplicação isolada da `0036`** (somente `202612260036_indicacoes_descontos_recorrentes.sql`, em transação única, com `lock_timeout = '4s'`).
 3. **Conferência de segurança e permissões:**
-   - Confirmar `rowsecurity = true` e `forcerowsecurity = true` nas **10 tabelas** `private.*` da `0036` e ausência de grants para `public`, `anon`, `authenticated` e `service_role`;
+   - Confirmar `rowsecurity = true` e `forcerowsecurity = true` nas **11 tabelas** `private.*` da `0036` e ausência de grants para `public`, `anon`, `authenticated` e `service_role`;
    - Confirmar `GRANT EXECUTE` restrito a `authenticated` apenas em `public.indicacoes_painel(text, jsonb)` e `public.meu_extrato_beneficios()` e `REVOKE ALL ... FROM public, anon, authenticated` nas funções `private.*`;
    - Confirmar ausência de dados de teste/fixtures em produção.
 4. **Publicação do frontend docente e do aluno** (mantendo `planos.mjs`, `pagar.html`, `matricula.html` e `painel.mjs` intactos).
@@ -300,12 +306,13 @@ drop function if exists private.hash_ind36(text);
 
 -- =========================================================================
 -- PASSO 4: (Opcional — omita se quiser preservar auditoria!)
--- Remover as 10 tabelas privadas da 0036 em ordem segura de FKs
+-- Remover as 11 tabelas privadas da 0036 em ordem segura de FKs
 -- =========================================================================
 drop table if exists private.reservas_julho36;
 drop table if exists private.indicacoes_acoes_idem;
 drop table if exists private.avisos_beneficio;
 drop table if exists private.beneficios_historico;
+drop table if exists private.beneficios_competencia_params36;
 drop table if exists private.beneficios_competencia;
 drop table if exists private.indicacoes_eventos_financeiros;
 drop table if exists private.indicacoes_vinculos;
