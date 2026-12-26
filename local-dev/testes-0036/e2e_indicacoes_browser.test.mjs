@@ -17,7 +17,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 const EVIDENCIAS_DIR = path.join(ROOT, 'local-dev', 'evidencias-0036');
-const CHROME_BIN = '/home/gabriel/.cache/puppeteer/chrome/linux-156.0.8078.47/chrome-linux64/chrome';
+const CHROME_BIN = process.env.CHROME_BIN || process.env.HOME + '/.cache/puppeteer/chrome/linux-156.0.8078.47/chrome-linux64/chrome';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

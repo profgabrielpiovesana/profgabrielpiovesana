@@ -100,6 +100,31 @@ create table if not exists private.beneficios_competencia_params36 (
   primary key (aluno_id, competencia)
 );
 
+-- Edições posteriores pela aba Pagamentos também valem para a emissão.
+create or replace function private.sincronizar_ajuste_pix36()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare
+  r private.valores_pix;
+  valor_novo integer;
+begin
+  if tg_op = 'DELETE' then
+    r := old;
+  else
+    r := new;
+    valor_novo := new.valor;
+  end if;
+  update private.beneficios_competencia_params36
+  set ajuste_manual_centavos = valor_novo, atualizado_por = auth.uid(), atualizado_em = clock_timestamp()
+  where aluno_id = r.aluno_id and competencia = r.mes
+    and ajuste_manual_centavos is distinct from valor_novo;
+  return null;
+end
+$$;
+revoke all on function private.sincronizar_ajuste_pix36() from public, anon, authenticated, service_role;
+drop trigger if exists trg_ajuste_pix36 on private.valores_pix;
+create trigger trg_ajuste_pix36 after insert or update of valor or delete on private.valores_pix
+for each row execute function private.sincronizar_ajuste_pix36();
+
 create table if not exists private.matricula_beneficios36 (
   oferta uuid primary key references private.matricula_link27(oferta) on delete cascade,
   pedido uuid,
@@ -1141,7 +1166,8 @@ create or replace function private.calcular_beneficio_competencia36(
   p_acao_key text default null,
   p_referencia_data date default null,
   p_uf text default null,
-  p_municipio text default null
+  p_municipio text default null,
+  p_limpar_ajuste boolean default false
 )
 returns jsonb
 language plpgsql
@@ -1457,7 +1483,9 @@ begin
   end if;
 
   -- Resolve ajuste manual absoluto (lê parâmetros aprovados da competência + valores_pix; nunca zera quando nulo)
-  if v_ajuste is null then
+  if p_limpar_ajuste then
+    v_ajuste := null;
+  elsif v_ajuste is null then
     select coalesce(
       case when v_tem_params then v_params.ajuste_manual_centavos else null end,
       (select x.valor from private.valores_pix x where x.aluno_id = p_aluno_id and x.mes = v_comp)
@@ -1977,7 +2005,7 @@ revoke all on function
   private.aluno_matriculado_turma_ind36(uuid, text, date),
   private.avaliar_adimplencia_ind36(uuid, date, date, text, text),
   private.vinculo_elegivel_ciclo_ind36(private.indicacoes_vinculos, date, date, text, text),
-  private.calcular_beneficio_competencia36(uuid, date, integer, integer, text, boolean, text, text, text, date, text, text),
+  private.calcular_beneficio_competencia36(uuid, date, integer, integer, text, boolean, text, text, text, date, text, text, boolean),
   private.reconciliar_vinculos_aluno_ind36(uuid, date, date, text, text, text, text)
 from public, anon, authenticated, service_role;
 
@@ -2725,7 +2753,8 @@ begin
       case when nullif(btrim(coalesce(v_dados->>'referencia_data', '')), '') is not null
            then (v_dados->>'referencia_data')::date else null end,
       nullif(btrim(coalesce(v_dados->>'uf', '')), ''),
-      nullif(btrim(coalesce(v_dados->>'municipio', '')), '')
+      nullif(btrim(coalesce(v_dados->>'municipio', '')), ''),
+      coalesce((v_dados->>'limpar_ajuste')::boolean, false)
     );
   end if;
 

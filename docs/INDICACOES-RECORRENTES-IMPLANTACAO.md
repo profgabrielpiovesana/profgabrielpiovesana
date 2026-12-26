@@ -1,6 +1,6 @@
 # Indicações e Descontos Recorrentes — Implantação, Arquitetura e Reversão (`0036`)
 
-> **Status:** Documentação técnica atualizada na branch `gemini/indicacoes-recorrentes` após as 6 correções do parecer Codex (`IND-02`), consolidadas no Commit 1 (`faaa7d2`, sobre a base publicada `611547d`). **Não aplicada em produção.** A implantação permanece estritamente condicionada à validação integral em PostgreSQL 16.16 real, suíte JS, E2E Chromium, revisão técnica independente e autorização explícita de Gabriel.
+> **Estado em 26/12/2026** — Migração 0036 aplicada ao Supabase após duas execuções locais com PostgreSQL 16.16 e Chromium. A prévia de remoção de ajuste preserva os dados até a confirmação. Alterações posteriores na aba Pagamentos sincronizam o ajuste mensal. Avisos externos permanecem simulados.
 >
 > **Regra de publicação e privacidade:** Não incluir chaves, tokens, cadastros ou dados pessoais reais em fixtures, validações, logs ou documentação. Nunca executar `supabase db push` em lote nem alterar migrações publicadas (`0001`–`0035`).
 
@@ -294,7 +294,7 @@ drop function if exists private.atualizar_reserva_julho36();
 drop function if exists private.bloquear_mutacao_beneficios_historico();
 
 drop function if exists private.reconciliar_vinculos_aluno_ind36(uuid, date, date, text, text, text, text);
-drop function if exists private.calcular_beneficio_competencia36(uuid, date, integer, integer, text, boolean, text, text, text, date, text, text);
+drop function if exists private.calcular_beneficio_competencia36(uuid, date, integer, integer, text, boolean, text, text, text, date, text, text, boolean);
 drop function if exists private.vinculo_elegivel_ciclo_ind36(private.indicacoes_vinculos, date, date, text, text);
 drop function if exists private.avaliar_adimplencia_ind36(uuid, date, date, text, text);
 drop function if exists private.aluno_matriculado_turma_ind36(uuid, text, date);
@@ -312,6 +312,8 @@ drop table if exists private.reservas_julho36;
 drop table if exists private.indicacoes_acoes_idem;
 drop table if exists private.avisos_beneficio;
 drop table if exists private.beneficios_historico;
+drop trigger if exists trg_ajuste_pix36 on private.valores_pix;
+drop function if exists private.sincronizar_ajuste_pix36();
 drop table if exists private.beneficios_competencia_params36;
 drop table if exists private.beneficios_competencia;
 drop table if exists private.indicacoes_eventos_financeiros;

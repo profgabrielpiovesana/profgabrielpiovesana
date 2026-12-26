@@ -2027,6 +2027,27 @@ begin
     'aluno_id', v_aluno, 'competencia', '2027-05-01',
     'ajuste_manual_centavos', 21000, 'referencia_data', '2027-05-06'
   ));
+  if (public.indicacoes_painel('previa_competencia',jsonb_build_object(
+    'aluno_id',v_aluno,'competencia','2027-05-01','limpar_ajuste',true
+  ))->>'totalCentavos')::int is distinct from 30000 then
+    raise exception 'Previa de remocao conservou ajuste';
+  end if;
+  if (select valor from private.valores_pix where aluno_id=v_aluno and mes='2027-05-01') is distinct from 21000 then
+    raise exception 'Previa alterou valor';
+  end if;
+  update private.valores_pix set valor=23500 where aluno_id=v_aluno and mes='2027-05-01';
+  if (public.indicacoes_painel('previa_competencia',jsonb_build_object(
+    'aluno_id',v_aluno,'competencia','2027-05-01'
+  ))->>'totalCentavos')::int is distinct from 23500 then
+    raise exception 'Edicao posterior em Pagamentos ignorada';
+  end if;
+  delete from private.valores_pix where aluno_id=v_aluno and mes='2027-05-01';
+  if (public.indicacoes_painel('previa_competencia',jsonb_build_object(
+    'aluno_id',v_aluno,'competencia','2027-05-01'
+  ))->>'totalCentavos')::int is distinct from 30000 then
+    raise exception 'Exclusao em Pagamentos ignorada';
+  end if;
+  insert into private.valores_pix(aluno_id,mes,valor) values(v_aluno,'2027-05-01',21000);
   perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
     'acao_key', 'c8-mai-limpar', 'motivo', 'Limpa ajuste em maio',
     'aluno_id', v_aluno, 'competencia', '2027-05-01',
