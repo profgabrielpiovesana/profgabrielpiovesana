@@ -63,17 +63,41 @@ create table if not exists private.planos_base_beneficios36 (
   ),
   base_confiavel boolean not null default false,
   origem_base text not null check (
-    origem_base in ('matricula27_tabela', 'docente_confirmada', 'legado_ambiguo', 'renovacao_liquida')
+    origem_base in ('matricula27_tabela', 'matricula27_renovacao', 'docente_confirmada', 'legado_ambiguo', 'renovacao_liquida')
   ),
   recesso_julho boolean not null default false,
   reserva_julho_pct integer not null default 20 check (reserva_julho_pct between 0 and 100),
   retorno_agosto_confirmado boolean not null default false,
+  uf text not null default 'MG' check (uf ~ '^[A-Z]{2}$'),
+  municipio text not null default 'congonhas',
   modalidade text,
   turma_id text,
   matricula_oferta_id uuid references private.matricula_link27(oferta) on delete set null,
   conferido_por uuid,
   conferido_em timestamptz,
   atualizado_em timestamptz not null default clock_timestamp()
+);
+
+alter table private.planos_base_beneficios36
+  add column if not exists uf text not null default 'MG' check (uf ~ '^[A-Z]{2}$'),
+  add column if not exists municipio text not null default 'congonhas';
+
+alter table private.planos_base_beneficios36
+  drop constraint if exists planos_base_beneficios36_origem_base_check;
+alter table private.planos_base_beneficios36
+  add constraint planos_base_beneficios36_origem_base_check check (
+    origem_base in ('matricula27_tabela', 'matricula27_renovacao', 'docente_confirmada', 'legado_ambiguo', 'renovacao_liquida')
+  );
+
+create table if not exists private.beneficios_competencia_params36 (
+  aluno_id uuid not null references public.alunos(user_id) on delete cascade,
+  competencia date not null check (extract(day from competencia) = 1),
+  base_centavos_override integer check (base_centavos_override is null or base_centavos_override between 500 and 1000000),
+  ajuste_manual_centavos integer check (ajuste_manual_centavos is null or ajuste_manual_centavos > 0),
+  arredondamento text check (arredondamento is null or arredondamento in ('nearest', 'floor', 'ceil')),
+  atualizado_por uuid,
+  atualizado_em timestamptz not null default clock_timestamp(),
+  primary key (aluno_id, competencia)
 );
 
 create table if not exists private.matricula_beneficios36 (
@@ -242,6 +266,7 @@ create table if not exists private.beneficios_competencia (
       'aguardando_conferencia_legado',
       'aguardando_conferencia_valor',
       'aguardando_conferencia_base',
+      'aguardando_retorno_agosto',
       'recesso_preservado'
     )
   ),
@@ -250,6 +275,22 @@ create table if not exists private.beneficios_competencia (
   atualizado_em timestamptz not null default clock_timestamp(),
   primary key (aluno_id, competencia)
 );
+
+alter table private.beneficios_competencia
+  drop constraint if exists beneficios_competencia_status_competencia_check;
+alter table private.beneficios_competencia
+  add constraint beneficios_competencia_status_competencia_check check (
+    status_competencia in (
+      'calculada',
+      'congelada_pix',
+      'divergencia_pix',
+      'aguardando_conferencia_legado',
+      'aguardando_conferencia_valor',
+      'aguardando_conferencia_base',
+      'aguardando_retorno_agosto',
+      'recesso_preservado'
+    )
+  );
 
 drop index if exists private.beneficios_competencia_divergencia_idx;
 create index beneficios_competencia_divergencia_idx
@@ -351,6 +392,8 @@ alter table private.indicacoes_feriados enable row level security;
 alter table private.indicacoes_feriados force row level security;
 alter table private.planos_base_beneficios36 enable row level security;
 alter table private.planos_base_beneficios36 force row level security;
+alter table private.beneficios_competencia_params36 enable row level security;
+alter table private.beneficios_competencia_params36 force row level security;
 alter table private.matricula_beneficios36 enable row level security;
 alter table private.matricula_beneficios36 force row level security;
 alter table private.indicacoes_vinculos enable row level security;
@@ -371,6 +414,7 @@ alter table private.reservas_julho36 force row level security;
 revoke all on table
   private.indicacoes_feriados,
   private.planos_base_beneficios36,
+  private.beneficios_competencia_params36,
   private.matricula_beneficios36,
   private.indicacoes_vinculos,
   private.indicacoes_eventos_financeiros,
@@ -501,12 +545,8 @@ begin
            and f.ativo = true
            and (
              f.escopo = 'nacional'
-             or (f.escopo = 'estadual' and (v_uf = '' or f.uf = v_uf))
-             or (
-               f.escopo = 'municipal'
-               and (v_uf = '' or f.uf = v_uf)
-               and (v_mun = '' or f.municipio = v_mun)
-             )
+             or (f.escopo = 'estadual' and v_uf <> '' and f.uf = v_uf)
+             or (f.escopo = 'municipal' and v_uf <> '' and v_mun <> '' and f.uf = v_uf and f.municipio = v_mun)
            )
        ) then
       return v_data;
@@ -718,7 +758,16 @@ declare
   v_ev_reg date;
   v_ev_atraso date;
   v_ev_venc date;
+  v_uf text;
+  v_mun text;
 begin
+  select
+    coalesce(nullif(upper(btrim(p_uf)), ''), pb.uf, 'MG'),
+    coalesce(nullif(lower(btrim(p_municipio)), ''), pb.municipio, 'congonhas')
+  into v_uf, v_mun
+  from (select 1) _
+  left join private.planos_base_beneficios36 pb on pb.aluno_id = p_aluno_id;
+
   select a.ativo into v_ativo
   from public.alunos a
   where a.user_id = p_aluno_id;
@@ -767,7 +816,7 @@ begin
       and m.competencia <= v_comp_ant
     order by m.competencia desc
   loop
-    v_venc_ef := private.proximo_dia_util_ind36(v_rec.vencimento, p_uf, p_municipio);
+    v_venc_ef := private.proximo_dia_util_ind36(v_rec.vencimento, v_uf, v_mun);
     v_pago_data := case
       when v_rec.pago_em is not null
            and (p_ref_data is null or (v_rec.pago_em at time zone 'America/Sao_Paulo')::date <= v_ref)
@@ -867,8 +916,8 @@ begin
   loop
     v_ev_venc := private.proximo_dia_util_ind36(
       coalesce(v_ev_comp.venc_nom, (v_ev_comp.competencia + 9)::date),
-      p_uf,
-      p_municipio
+      v_uf,
+      v_mun
     );
     v_ev_estorno := v_ev_comp.max_estorno;
     v_ev_pago := v_ev_comp.max_pago;
@@ -1085,7 +1134,7 @@ create or replace function private.calcular_beneficio_competencia36(
   p_competencia date,
   p_base_centavos integer default null,
   p_ajuste_manual_centavos integer default null,
-  p_arredondamento text default 'nearest',
+  p_arredondamento text default null,
   p_persistir boolean default false,
   p_origem text default 'motor_0036',
   p_motivo text default 'calculo_competencia',
@@ -1103,6 +1152,8 @@ declare
   v_comp date := date_trunc('month', p_competencia)::date;
   v_plano_base private.planos_base_beneficios36;
   v_tem_plano_base boolean := false;
+  v_params private.beneficios_competencia_params36;
+  v_tem_params boolean := false;
   v_plano_pix private.planos_pix;
   v_tem_plano_pix boolean := false;
   v_mat private.matricula_link27;
@@ -1113,7 +1164,9 @@ declare
   v_base_confiavel boolean := true;
   v_ajuste integer := p_ajuste_manual_centavos;
   v_base_ajustada integer;
-  v_arred text := coalesce(nullif(btrim(p_arredondamento), ''), 'nearest');
+  v_arred text;
+  v_uf text;
+  v_mun text;
   v_tem_recesso_julho boolean := false;
   v_reserva_pct integer := 20;
   v_reserva_opcional integer := null;
@@ -1147,9 +1200,6 @@ begin
   if p_aluno_id is null or p_competencia is null or not isfinite(p_competencia) then
     raise exception 'PARAMETROS_INVALIDOS';
   end if;
-  if v_arred not in ('nearest', 'floor', 'ceil') then
-    raise exception 'ARREDONDAMENTO_INVALIDO';
-  end if;
   if p_base_centavos is not null and p_base_centavos <= 0 then
     raise exception 'BASE_INVALIDA';
   end if;
@@ -1164,9 +1214,34 @@ begin
     raise exception 'ALUNO_INEXISTENTE';
   end if;
 
-  -- Carrega metadados de base contratada, plano Pix e matrícula
+  -- Carrega metadados de base contratada, parâmetros aprovados da competência, plano Pix e matrícula
   select * into v_plano_base from private.planos_base_beneficios36 where aluno_id = p_aluno_id;
   v_tem_plano_base := found;
+
+  select * into v_params
+  from private.beneficios_competencia_params36
+  where aluno_id = p_aluno_id and competencia = v_comp;
+  v_tem_params := found;
+
+  v_uf := coalesce(
+    nullif(upper(btrim(p_uf)), ''),
+    case when v_tem_plano_base then v_plano_base.uf else null end,
+    'MG'
+  );
+  v_mun := coalesce(
+    nullif(lower(btrim(p_municipio)), ''),
+    case when v_tem_plano_base then v_plano_base.municipio else null end,
+    'congonhas'
+  );
+
+  v_arred := coalesce(
+    nullif(btrim(p_arredondamento), ''),
+    case when v_tem_params then v_params.arredondamento else null end,
+    'nearest'
+  );
+  if v_arred not in ('nearest', 'floor', 'ceil') then
+    raise exception 'ARREDONDAMENTO_INVALIDO';
+  end if;
 
   select * into v_plano_pix from private.planos_pix where aluno_id = p_aluno_id;
   v_tem_plano_pix := found;
@@ -1198,6 +1273,9 @@ begin
   -- Resolve base bruta confiável (evita reaplicar desconto sobre renovação líquida)
   if p_base_centavos is not null then
     v_base := p_base_centavos;
+    v_base_confiavel := true;
+  elsif v_tem_params and v_params.base_centavos_override is not null then
+    v_base := v_params.base_centavos_override;
     v_base_confiavel := true;
   elsif v_tem_plano_base then
     if v_plano_base.origem_base in ('legado_ambiguo', 'renovacao_liquida')
@@ -1378,11 +1456,12 @@ begin
     return v_resultado;
   end if;
 
-  -- Resolve ajuste manual absoluto (nunca zera quando em branco/nulo)
+  -- Resolve ajuste manual absoluto (lê parâmetros aprovados da competência + valores_pix; nunca zera quando nulo)
   if v_ajuste is null then
-    select x.valor into v_ajuste
-    from private.valores_pix x
-    where x.aluno_id = p_aluno_id and x.mes = v_comp;
+    select coalesce(
+      case when v_tem_params then v_params.ajuste_manual_centavos else null end,
+      (select x.valor from private.valores_pix x where x.aluno_id = p_aluno_id and x.mes = v_comp)
+    ) into v_ajuste;
   end if;
   if v_ajuste is not null and v_ajuste <= 0 then
     raise exception 'AJUSTE_MANUAL_INVALIDO';
@@ -1454,7 +1533,7 @@ begin
     from private.indicacoes_vinculos v
     where v.indicador_aluno_id = p_aluno_id
       and v.tipo = 'indicacao_comum'
-      and private.vinculo_elegivel_ciclo_ind36(v, v_comp, p_referencia_data, p_uf, p_municipio);
+      and private.vinculo_elegivel_ciclo_ind36(v, v_comp, p_referencia_data, v_uf, v_mun);
 
     -- 2) Organizador de turma: melhor contagem em uma mesma turma (organizador + indicados matriculados e adimplentes)
     select coalesce(max(t.qtd), 0)::integer
@@ -1464,7 +1543,7 @@ begin
       from private.indicacoes_vinculos v
       where v.indicador_aluno_id = p_aluno_id
         and v.tipo = 'organizador_turma'
-        and private.vinculo_elegivel_ciclo_ind36(v, v_comp, p_referencia_data, p_uf, p_municipio)
+        and private.vinculo_elegivel_ciclo_ind36(v, v_comp, p_referencia_data, v_uf, v_mun)
       group by v.turma_id
     ) t;
 
@@ -1494,7 +1573,7 @@ begin
       from comp_irmaos c
       join public.alunos a on a.user_id = c.aluno_id and a.ativo = true
       where coalesce(
-        (private.avaliar_adimplencia_ind36(c.aluno_id, v_comp, p_referencia_data, p_uf, p_municipio)->>'elegivel')::boolean,
+        (private.avaliar_adimplencia_ind36(c.aluno_id, v_comp, p_referencia_data, v_uf, v_mun)->>'elegivel')::boolean,
         false
       )
       and (
@@ -1754,9 +1833,18 @@ declare
   v_nova_comp_final date;
   v_alterados integer := 0;
   v_antes jsonb;
+  v_uf text;
+  v_mun text;
 begin
+  select
+    coalesce(nullif(upper(btrim(p_uf)), ''), pb.uf, 'MG'),
+    coalesce(nullif(lower(btrim(p_municipio)), ''), pb.municipio, 'congonhas')
+  into v_uf, v_mun
+  from (select 1) _
+  left join private.planos_base_beneficios36 pb on pb.aluno_id = p_aluno_id;
+
   v_primeira_paga := private.primeira_competencia_paga_ind36(p_aluno_id, p_ref_data);
-  v_adimp := private.avaliar_adimplencia_ind36(p_aluno_id, v_comp, p_ref_data, p_uf, p_municipio);
+  v_adimp := private.avaliar_adimplencia_ind36(p_aluno_id, v_comp, p_ref_data, v_uf, v_mun);
   v_adimp_status := v_adimp->>'status';
   v_origem_comp := (v_adimp->>'origemCompetencia')::date;
   v_reg_sub := coalesce((v_adimp->>'regularizadoSubsequente')::boolean, false);
@@ -1915,6 +2003,8 @@ declare
   v_status text;
   v_bloquear boolean;
   v_acesso_ate timestamptz;
+  v_uf text;
+  v_mun text;
 begin
   -- Ordem consistente de locks: (1) advisory 36012027 -> (2) alunos -> (3) planos_pix
   perform pg_advisory_xact_lock(36012027);
@@ -1927,6 +2017,13 @@ begin
     order by a.user_id
     for update of a, t
   loop
+    select
+      coalesce(pb.uf, 'MG'),
+      coalesce(pb.municipio, 'congonhas')
+    into v_uf, v_mun
+    from (select 1) _
+    left join private.planos_base_beneficios36 pb on pb.aluno_id = p.aluno_id;
+
     foreach m in array array[
       date_trunc('month', hoje)::date,
       (date_trunc('month', hoje) + interval '1 month')::date
@@ -1951,8 +2048,8 @@ begin
       end if;
 
       v_calc := private.calcular_beneficio_competencia36(
-        p.aluno_id, m, null, null, 'nearest', true,
-        'reservar_pix', 'emissao_automatica_pix', null, hoje, null, null
+        p.aluno_id, m, null, null, null, true,
+        'reservar_pix', 'emissao_automatica_pix', null, hoje, v_uf, v_mun
       );
 
       v_status := coalesce(v_calc->>'statusCompetencia', '');
@@ -1999,6 +2096,13 @@ begin
             status_competencia = 'congelada_pix',
             atualizado_em = clock_timestamp()
         where aluno_id = p.aluno_id and competencia = m;
+      else
+        -- Ex.: agenda_link27 descartou agosto por retorno_agosto_confirmado = false
+        update private.beneficios_competencia
+        set status_competencia = 'aguardando_retorno_agosto',
+            bloquear_pix = true,
+            atualizado_em = clock_timestamp()
+        where aluno_id = p.aluno_id and competencia = m;
       end if;
     end loop;
   end loop;
@@ -2018,6 +2122,7 @@ declare
   v_fila private.fila27;
   v_b36 jsonb;
   v_mb private.matricula_beneficios36;
+  v_valor_tabela integer;
   v_valor_bruto integer;
   v_ajuste_manual integer;
   v_base_confiavel boolean;
@@ -2037,9 +2142,15 @@ begin
     when jsonb_typeof(new.calendario->'_beneficios36') = 'object' then new.calendario->'_beneficios36'
     else '{}'::jsonb
   end;
+
+  -- Contrato 2027 (termo27.mjs + agenda_link27) exige recesso obrigatório em julho
+  if v_b36 ? 'recesso_julho' and (v_b36->>'recesso_julho')::boolean = false then
+    raise exception 'RECESSO_OBRIGATORIO_CONTRATO27';
+  end if;
+
   v_turma := coalesce(nullif(btrim(v_b36->>'turma_id'), ''), v_fila.escolhido);
 
-  v_valor_bruto := case
+  v_valor_tabela := case
     when (v_b36->>'valor_bruto_centavos') ~ '^[0-9]+$'
          and (v_b36->>'valor_bruto_centavos')::integer between 500 and 1000000
       then (v_b36->>'valor_bruto_centavos')::integer
@@ -2063,15 +2174,16 @@ begin
       recesso_julho, beneficios_declarados
     ) values (
       new.oferta, new.pedido, new.aluno, new.modalidade, v_turma,
-      v_valor_bruto, v_ajuste_manual,
-      new.total, coalesce(v_valor_bruto, new.renovacao),
-      coalesce((v_b36->>'recesso_julho')::boolean, true),
+      v_valor_tabela, v_ajuste_manual,
+      new.total, coalesce(new.renovacao, v_valor_tabela),
+      true,
       v_b36
     )
     on conflict (oferta) do update set
       turma_id = coalesce(excluded.turma_id, private.matricula_beneficios36.turma_id),
       valor_bruto_centavos = coalesce(excluded.valor_bruto_centavos, private.matricula_beneficios36.valor_bruto_centavos),
       ajuste_manual_centavos = coalesce(excluded.ajuste_manual_centavos, private.matricula_beneficios36.ajuste_manual_centavos),
+      recesso_julho = true,
       beneficios_declarados = case
         when private.matricula_beneficios36.beneficios_declarados = '{}'::jsonb
           then excluded.beneficios_declarados
@@ -2083,35 +2195,37 @@ begin
     select * into v_mb from private.matricula_beneficios36 where oferta = new.oferta;
     v_turma := coalesce(v_mb.turma_id, v_turma);
     v_benef := coalesce(v_mb.beneficios_declarados, v_b36, '{}'::jsonb);
+    v_valor_tabela := coalesce(
+      v_mb.valor_bruto_centavos,
+      v_valor_tabela,
+      case when new.modalidade like 'turma-%' then 25000 else null end
+    );
 
-    if v_mb.valor_bruto_centavos is not null then
-      v_valor_bruto := v_mb.valor_bruto_centavos;
-      v_base_confiavel := true;
-      v_origem_base := 'matricula27_tabela';
-    elsif new.modalidade like 'turma-%' then
-      if new.renovacao is not null and new.renovacao < 25000 then
-        v_valor_bruto := null;
-        v_base_confiavel := false;
-        v_origem_base := 'renovacao_liquida';
-      elsif coalesce(new.renovacao, new.total) = 25000 then
-        v_valor_bruto := 25000;
-        v_base_confiavel := true;
-        v_origem_base := 'matricula27_tabela';
-      else
-        v_valor_bruto := coalesce(new.renovacao, new.total);
-        v_base_confiavel := false;
-        v_origem_base := 'renovacao_liquida';
-      end if;
+    if new.renovacao is null then
+      -- Sem renovação explícita: não há recorrência automática
+      v_valor_bruto := coalesce(v_valor_tabela, new.total);
+      v_base_confiavel := (v_valor_bruto is not null and coalesce((v_benef->>'percentual_aplicado')::integer, 0) = 0);
+      v_origem_base := case when v_base_confiavel then 'matricula27_tabela' else 'renovacao_liquida' end;
     else
-      if coalesce((v_benef->>'percentual_aplicado')::integer, 0) > 0
-         or coalesce((v_benef->>'desconto_liquido_em_renovacao')::boolean, false) then
+      -- Renovação explícita: diferenciar valor recorrente negociado de renovação já descontada/ambígua
+      if coalesce((v_benef->>'desconto_liquido_em_renovacao')::boolean, false) = true
+         or (
+           coalesce((v_benef->>'percentual_aplicado')::integer, 0) > 0
+           and new.renovacao < coalesce(v_valor_tabela, new.renovacao + 1)
+           and coalesce((v_benef->>'renovacao_bruta_confirmada')::boolean, false) = false
+         )
+         or (
+           v_benef = '{}'::jsonb
+           and new.modalidade like 'turma-%'
+           and new.renovacao < 25000
+         ) then
         v_valor_bruto := null;
         v_base_confiavel := false;
         v_origem_base := 'renovacao_liquida';
       else
-        v_valor_bruto := coalesce(new.renovacao, new.total);
-        v_base_confiavel := (v_valor_bruto is not null);
-        v_origem_base := case when v_base_confiavel then 'matricula27_tabela' else 'renovacao_liquida' end;
+        v_valor_bruto := new.renovacao;
+        v_base_confiavel := true;
+        v_origem_base := 'matricula27_renovacao';
       end if;
     end if;
 
@@ -2121,7 +2235,7 @@ begin
       modalidade, turma_id, matricula_oferta_id, atualizado_em
     ) values (
       new.aluno, v_valor_bruto, v_base_confiavel, v_origem_base,
-      coalesce(v_mb.recesso_julho, true), 20,
+      true, 20,
       (new.inicio >= date '2027-08-01'),
       new.modalidade, v_turma, new.oferta, clock_timestamp()
     )
@@ -2521,6 +2635,12 @@ declare
   v_irmao_id uuid;
   v_turma text;
   v_v_id uuid;
+  v_params private.beneficios_competencia_params36;
+  v_tem_params boolean := false;
+  v_tem_pix_emitido boolean := false;
+  v_nova_base integer;
+  v_novo_ajuste integer;
+  v_novo_arred text;
 begin
   if not coalesce(private.is_professor(), false) then
     raise exception 'ACESSO_NEGADO' using errcode = '42501';
@@ -2597,7 +2717,7 @@ begin
       v_comp,
       (v_dados->>'base_centavos')::integer,
       (v_dados->>'ajuste_manual_centavos')::integer,
-      coalesce(v_dados->>'arredondamento', 'nearest'),
+      nullif(btrim(coalesce(v_dados->>'arredondamento', '')), ''),
       false,
       'previa_painel',
       'previa_docente',
@@ -2782,18 +2902,105 @@ begin
     v_res := jsonb_build_object('ok', true, 'replay', false, 'vinculo', to_jsonb(v_vinculo));
 
   elsif v_acao = 'recalcular_competencia' then
+    v_aluno_id := (v_dados->>'aluno_id')::uuid;
     v_comp := date_trunc('month', (v_dados->>'competencia')::date)::date;
     v_ref_data := case
       when nullif(btrim(coalesce(v_dados->>'referencia_data', '')), '') is not null
         then (v_dados->>'referencia_data')::date
       else null
     end;
+
+    select exists (
+      select 1 from public.mensalidades m
+      where m.aluno_id = v_aluno_id
+        and m.competencia = v_comp
+        and m.descricao_avulsa is null
+        and m.cancelada_em is null
+        and m.estornado_em is null
+    ) into v_tem_pix_emitido;
+
+    select * into v_params
+    from private.beneficios_competencia_params36
+    where aluno_id = v_aluno_id and competencia = v_comp;
+    v_tem_params := found;
+
+    -- 1) ajuste_manual_centavos: apagar / substituir / manter
+    if coalesce((v_dados->>'limpar_ajuste')::boolean, false) = true
+       or (v_dados ? 'ajuste_manual_centavos' and nullif(btrim(coalesce(v_dados->>'ajuste_manual_centavos', '')), '') is null) then
+      v_novo_ajuste := null;
+      if not v_tem_pix_emitido then
+        delete from private.valores_pix where aluno_id = v_aluno_id and mes = v_comp;
+      end if;
+    elsif v_dados ? 'ajuste_manual_centavos' then
+      v_novo_ajuste := (v_dados->>'ajuste_manual_centavos')::integer;
+      if v_novo_ajuste <= 0 then
+        raise exception 'AJUSTE_MANUAL_INVALIDO';
+      end if;
+      if not v_tem_pix_emitido
+         and v_novo_ajuste between 500 and 1000000
+         and exists (select 1 from private.planos_pix px where px.aluno_id = v_aluno_id) then
+        insert into private.valores_pix (aluno_id, mes, valor)
+        values (v_aluno_id, v_comp, v_novo_ajuste)
+        on conflict (aluno_id, mes) do update set valor = excluded.valor;
+      end if;
+    else
+      v_novo_ajuste := coalesce(
+        case when v_tem_params then v_params.ajuste_manual_centavos else null end,
+        (select x.valor from private.valores_pix x where x.aluno_id = v_aluno_id and x.mes = v_comp)
+      );
+    end if;
+
+    -- 2) base_centavos: apagar / substituir / manter
+    if coalesce((v_dados->>'limpar_base')::boolean, false) = true
+       or (v_dados ? 'base_centavos' and nullif(btrim(coalesce(v_dados->>'base_centavos', '')), '') is null) then
+      v_nova_base := null;
+    elsif v_dados ? 'base_centavos' then
+      v_nova_base := (v_dados->>'base_centavos')::integer;
+      if v_nova_base not between 500 and 1000000 then
+        raise exception 'BASE_INVALIDA';
+      end if;
+    else
+      v_nova_base := case when v_tem_params then v_params.base_centavos_override else null end;
+    end if;
+
+    -- 3) arredondamento: apagar / substituir / manter
+    if coalesce((v_dados->>'limpar_arredondamento')::boolean, false) = true
+       or (v_dados ? 'arredondamento' and nullif(btrim(coalesce(v_dados->>'arredondamento', '')), '') is null) then
+      v_novo_arred := null;
+    elsif v_dados ? 'arredondamento' then
+      v_novo_arred := btrim(v_dados->>'arredondamento');
+      if v_novo_arred not in ('nearest', 'floor', 'ceil') then
+        raise exception 'ARREDONDAMENTO_INVALIDO';
+      end if;
+    else
+      v_novo_arred := case when v_tem_params then v_params.arredondamento else null end;
+    end if;
+
+    if v_nova_base is null and v_novo_ajuste is null and v_novo_arred is null then
+      delete from private.beneficios_competencia_params36
+      where aluno_id = v_aluno_id and competencia = v_comp;
+    else
+      insert into private.beneficios_competencia_params36 (
+        aluno_id, competencia, base_centavos_override, ajuste_manual_centavos,
+        arredondamento, atualizado_por, atualizado_em
+      ) values (
+        v_aluno_id, v_comp, v_nova_base, v_novo_ajuste,
+        v_novo_arred, auth.uid(), clock_timestamp()
+      )
+      on conflict (aluno_id, competencia) do update set
+        base_centavos_override = excluded.base_centavos_override,
+        ajuste_manual_centavos = excluded.ajuste_manual_centavos,
+        arredondamento = excluded.arredondamento,
+        atualizado_por = auth.uid(),
+        atualizado_em = clock_timestamp();
+    end if;
+
     v_calc := private.calcular_beneficio_competencia36(
-      (v_dados->>'aluno_id')::uuid,
+      v_aluno_id,
       v_comp,
-      (v_dados->>'base_centavos')::integer,
-      (v_dados->>'ajuste_manual_centavos')::integer,
-      coalesce(v_dados->>'arredondamento', 'nearest'),
+      null,
+      null,
+      null,
       true,
       'painel_docente',
       v_motivo,
@@ -2848,6 +3055,18 @@ begin
       raise exception 'ALUNO_INEXISTENTE';
     end if;
 
+    -- Contrato 2027 ativo/aceito exige recesso obrigatório em julho
+    if v_dados ? 'recesso_julho'
+       and (v_dados->>'recesso_julho')::boolean = false
+       and exists (
+         select 1 from private.matricula_link27 m
+         where m.aluno = v_aluno_id
+           and m.aceito is not null
+           and m.situacao in ('aberta', 'aguardando', 'paga')
+       ) then
+      raise exception 'RECESSO_OBRIGATORIO_CONTRATO27';
+    end if;
+
     select to_jsonb(pb) into v_antes_json
     from private.planos_base_beneficios36 pb
     where pb.aluno_id = v_aluno_id;
@@ -2855,6 +3074,7 @@ begin
     insert into private.planos_base_beneficios36 (
       aluno_id, valor_bruto_centavos, base_confiavel, origem_base,
       recesso_julho, reserva_julho_pct, retorno_agosto_confirmado,
+      uf, municipio,
       modalidade, turma_id, matricula_oferta_id,
       conferido_por, conferido_em, atualizado_em
     ) values (
@@ -2869,6 +3089,8 @@ begin
       coalesce((v_dados->>'recesso_julho')::boolean, false),
       coalesce((v_dados->>'reserva_julho_pct')::integer, 20),
       coalesce((v_dados->>'retorno_agosto_confirmado')::boolean, false),
+      coalesce(nullif(upper(btrim(coalesce(v_dados->>'uf', ''))), ''), 'MG'),
+      coalesce(nullif(lower(btrim(coalesce(v_dados->>'municipio', ''))), ''), 'congonhas'),
       nullif(btrim(coalesce(v_dados->>'modalidade', '')), ''),
       nullif(btrim(coalesce(v_dados->>'turma_id', '')), ''),
       nullif(btrim(coalesce(v_dados->>'matricula_oferta_id', '')), '')::uuid,
@@ -2900,6 +3122,16 @@ begin
         when v_dados ? 'retorno_agosto_confirmado' then excluded.retorno_agosto_confirmado
         else private.planos_base_beneficios36.retorno_agosto_confirmado
       end,
+      uf = case
+        when v_dados ? 'uf' and nullif(upper(btrim(coalesce(v_dados->>'uf', ''))), '') is not null
+          then excluded.uf
+        else private.planos_base_beneficios36.uf
+      end,
+      municipio = case
+        when v_dados ? 'municipio' and nullif(lower(btrim(coalesce(v_dados->>'municipio', ''))), '') is not null
+          then excluded.municipio
+        else private.planos_base_beneficios36.municipio
+      end,
       modalidade = case
         when v_dados ? 'modalidade' then excluded.modalidade
         else private.planos_base_beneficios36.modalidade
@@ -2927,6 +3159,10 @@ begin
     v_res := jsonb_build_object('ok', true, 'replay', false, 'planoBase', to_jsonb(v_plano_base));
 
   elsif v_acao = 'vincular_matricula_beneficios' then
+    if v_dados ? 'recesso_julho' and (v_dados->>'recesso_julho')::boolean = false then
+      raise exception 'RECESSO_OBRIGATORIO_CONTRATO27';
+    end if;
+
     select * into strict v_mat
     from private.matricula_link27
     where oferta = (v_dados->>'oferta')::uuid;
@@ -2939,7 +3175,7 @@ begin
       'irmaos_ids', case when jsonb_typeof(v_dados->'irmaos_ids') = 'array' then v_dados->'irmaos_ids' else null end,
       'valor_bruto_centavos', case when nullif(btrim(coalesce(v_dados->>'valor_bruto_centavos', '')), '') is not null
                                    then (v_dados->>'valor_bruto_centavos')::integer else null end,
-      'recesso_julho', coalesce((v_dados->>'recesso_julho')::boolean, true)
+      'recesso_julho', true
     ));
 
     insert into private.matricula_beneficios36 (
@@ -2959,7 +3195,7 @@ begin
              then (v_dados->>'valor_bruto_centavos')::integer else null end,
         v_mat.renovacao
       ),
-      coalesce((v_dados->>'recesso_julho')::boolean, true),
+      true,
       v_benef
     )
     on conflict (oferta) do update set
@@ -3214,7 +3450,7 @@ begin
       order by u.aluno_id
     loop
       v_calc := private.calcular_beneficio_competencia36(
-        v_alvo, v_comp, null, null, 'nearest', true,
+        v_alvo, v_comp, null, null, null, true,
         'sincronizar_competencia', v_motivo, v_acao_key, v_ref_data, v_uf, v_mun
       );
       v_calculos := v_calculos || jsonb_build_array(v_calc);
