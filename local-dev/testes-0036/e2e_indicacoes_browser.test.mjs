@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   calcularComposicaoMensalidade,
+  calcularReservaJulho,
   gerarAvisoAnonimizado,
 } from '../../scripts/portal/indicacoes-motor.mjs';
 
@@ -37,7 +38,8 @@ const ALUNOS = Object.freeze([
   { user_id: '22222222-2222-4222-8222-222222222202', nome: 'Lucas Rocha', email: 'lucas.rocha@exemplo.test', ativo: true },
   { user_id: '33333333-3333-4333-8333-333333333303', nome: 'Clara Silva', email: 'familia.silva@exemplo.test', ativo: true },
   { user_id: '44444444-4444-4444-8444-444444444404', nome: 'Bruno Silva', email: 'familia.silva@exemplo.test', ativo: true },
-  { user_id: '55555555-5555-4555-8555-555555555505', nome: 'Pedro Alves', email: 'pedro.alves@exemplo.test', ativo: true },
+  { user_id: '55555555-5555-4555-8555-555555555505', nome: 'Sofia Silva', email: 'sofia.silva@exemplo.test', ativo: true },
+  { user_id: '66666666-6666-4666-8666-666666666606', nome: 'Pedro Alves', email: 'pedro.alves@exemplo.test', ativo: true },
 ]);
 
 function criarEstadoMock() {
@@ -50,13 +52,13 @@ function criarEstadoMock() {
     motivoCategoria: 'ciclo_beneficio_indisponivel',
     acaoKey: 'seed-aviso-01',
   });
-  const avisoRetomada = gerarAvisoAnonimizado({
+  const avisoConferencia = gerarAvisoAnonimizado({
     alunoId: ALUNOS[0].user_id,
     competencia: '2027-04',
-    tipo: 'beneficio_reativado_ciclo',
+    tipo: 'conferencia_docente',
     percentualAnterior: 10,
-    percentualNovo: 20,
-    motivoCategoria: 'ciclo_beneficio_reativado',
+    percentualNovo: 10,
+    motivoCategoria: 'conferencia_docente',
     acaoKey: 'seed-aviso-02',
   });
 
@@ -64,7 +66,7 @@ function criarEstadoMock() {
     mode: 'ok', // 'ok' | 'denied' | 'missing'
     role: 'professor', // 'professor' | 'aluno'
     currentAlunoId: ALUNOS[0].user_id,
-    seq: 10,
+    seq: 20,
     idem: new Map(),
     vinculos: [
       {
@@ -74,8 +76,8 @@ function criarEstadoMock() {
         indicado_aluno_id: ALUNOS[1].user_id,
         turma_id: null,
         status: 'ativa',
-        motivo: 'Indicação validada na matrícula de fevereiro',
-        competencia_inicial: '2027-02-01',
+        motivo: 'Indicação validada após 1ª mensalidade quitada em fevereiro',
+        competencia_inicial: '2027-03-01',
         competencia_final: null,
         perda_confirmada_ciclo: null,
         reativar_subsequente: true,
@@ -105,7 +107,7 @@ function criarEstadoMock() {
         id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03',
         tipo: 'indicacao_comum',
         indicador_aluno_id: ALUNOS[0].user_id,
-        indicado_aluno_id: ALUNOS[4].user_id,
+        indicado_aluno_id: ALUNOS[5].user_id,
         turma_id: null,
         status: 'suspensa_conferencia',
         motivo: 'Registro legado sem data inequívoca de vencimento',
@@ -119,6 +121,33 @@ function criarEstadoMock() {
         atualizado_em: '2027-01-10T10:00:00.000Z',
       },
     ],
+    planosBase: [
+      {
+        aluno_id: ALUNOS[2].user_id,
+        valor_bruto_centavos: 30000,
+        base_confiavel: true,
+        origem_base: 'docente_confirmada',
+        recesso_julho: true,
+        reserva_julho_pct: 20,
+        retorno_agosto_confirmado: true,
+        modalidade: 'turma-ifmg',
+        turma_id: 'ifmg-manha',
+        atualizado_em: '2027-01-25T10:00:00.000Z',
+      },
+      {
+        aluno_id: ALUNOS[3].user_id,
+        valor_bruto_centavos: 30000,
+        base_confiavel: true,
+        origem_base: 'docente_confirmada',
+        recesso_julho: true,
+        reserva_julho_pct: 20,
+        retorno_agosto_confirmado: true,
+        modalidade: 'turma-ifmg',
+        turma_id: 'ifmg-manha',
+        atualizado_em: '2027-01-25T10:05:00.000Z',
+      },
+    ],
+    reservasJulho: [],
     competencias: [
       {
         aluno_id: ALUNOS[0].user_id,
@@ -131,7 +160,11 @@ function criarEstadoMock() {
         desconto_centavos: 3500,
         total_centavos: 31500,
         arredondamento: 'nearest',
+        fora_faixa_pix: false,
         requer_conferencia_legado: false,
+        requer_conferencia_docente: false,
+        recesso_julho: false,
+        reserva_julho_opcional_centavos: null,
         pix_emitido_centavos: 28000,
         divergencia_pix: true,
         status_competencia: 'divergencia_pix',
@@ -147,7 +180,11 @@ function criarEstadoMock() {
         desconto_centavos: 8000,
         total_centavos: 32000,
         arredondamento: 'nearest',
+        fora_faixa_pix: false,
         requer_conferencia_legado: false,
+        requer_conferencia_docente: false,
+        recesso_julho: false,
+        reserva_julho_opcional_centavos: null,
         pix_emitido_centavos: 32000,
         divergencia_pix: false,
         status_competencia: 'congelada_pix',
@@ -161,14 +198,14 @@ function criarEstadoMock() {
     ],
     avisos: [
       {
-        aviso_id: avisoRetomada.avisoId,
-        aluno_id: avisoRetomada.alunoId,
+        aviso_id: avisoConferencia.avisoId,
+        aluno_id: avisoConferencia.alunoId,
         competencia: '2027-04-01',
-        tipo: avisoRetomada.tipo,
-        percentual_anterior: avisoRetomada.percentualAnterior,
-        percentual_novo: avisoRetomada.percentualNovo,
-        motivo_categoria: avisoRetomada.motivoCategoria,
-        mensagem_aluno: avisoRetomada.mensagem,
+        tipo: avisoConferencia.tipo,
+        percentual_anterior: avisoConferencia.percentualAnterior,
+        percentual_novo: avisoConferencia.percentualNovo,
+        motivo_categoria: avisoConferencia.motivoCategoria,
+        mensagem_aluno: avisoConferencia.mensagem,
         canal_externo_simulado: 'portal_interno',
         status_simulacao: 'pendente_envio_simulado',
         anonimizado: true,
@@ -207,61 +244,115 @@ function criarEstadoMock() {
         competencia: '2027-02-01',
         acao: 'criar_vinculo',
         origem: 'painel_docente',
-        motivo: 'Indicação validada na matrícula de fevereiro',
+        motivo: 'Indicação validada após 1ª mensalidade quitada em fevereiro',
         criado_em: '2027-01-20T14:00:00.000Z',
       },
     ],
   };
 }
 
+/**
+ * Resolve o grupo simétrico (componente conexa não-direcionada) de irmãos elegíveis para `alunoId`.
+ */
+function resolverIrmaosSimetricos(state, alunoId, compStr) {
+  const arestas = state.vinculos.filter(v =>
+    v.tipo === 'irmaos' &&
+    ['ativa', 'em_tolerancia'].includes(v.status) &&
+    !v.origem_legado_ambigua &&
+    String(v.competencia_inicial).slice(0, 7) <= compStr &&
+    (!v.competencia_final || String(v.competencia_final).slice(0, 7) > compStr),
+  );
+  const adj = new Map();
+  for (const v of arestas) {
+    if (!adj.has(v.indicador_aluno_id)) adj.set(v.indicador_aluno_id, new Set());
+    if (!adj.has(v.indicado_aluno_id)) adj.set(v.indicado_aluno_id, new Set());
+    adj.get(v.indicador_aluno_id).add(v.indicado_aluno_id);
+    adj.get(v.indicado_aluno_id).add(v.indicador_aluno_id);
+  }
+  if (!adj.has(alunoId)) return [];
+  const visitados = new Set([alunoId]);
+  const fila = [alunoId];
+  while (fila.length > 0) {
+    const atual = fila.shift();
+    for (const viz of adj.get(atual) || []) {
+      if (!visitados.has(viz)) {
+        visitados.add(viz);
+        fila.push(viz);
+      }
+    }
+  }
+  visitados.delete(alunoId);
+  return [...visitados];
+}
+
 function executarCalculoMock(state, dados, persistir) {
   const alunoId = dados.aluno_id;
   const compStr = String(dados.competencia || '2027-03-01').slice(0, 7);
   const compDate = `${compStr}-01`;
-  if (compStr.endsWith('-07')) {
-    return {
-      alunoId,
-      competencia: compStr,
-      statusCompetencia: 'recesso_preservado',
-      requerConferenciaLegado: false,
-      programaAplicado: 'nenhum',
-      percentualAplicado: 0,
-      descontoCentavos: 0,
-      divergenciaPix: false,
-    };
-  }
-  const baseCentavos = Number(dados.base_centavos || 40000);
+  const planoBase = state.planosBase.find(pb => pb.aluno_id === alunoId) || null;
+  const baseCentavos = dados.base_centavos != null
+    ? Number(dados.base_centavos)
+    : (planoBase?.valor_bruto_centavos ?? 40000);
   const ajusteManualCentavos = dados.ajuste_manual_centavos == null ? null : Number(dados.ajuste_manual_centavos);
-  const ativos = state.vinculos.filter(v =>
+  const contratoComRecessoJulho = Boolean(planoBase?.recesso_julho);
+  const baseConfiavel = dados.base_centavos != null ? true : (planoBase ? planoBase.base_confiavel !== false : true);
+
+  const ativosDirecionais = state.vinculos.filter(v =>
     v.indicador_aluno_id === alunoId &&
-    ['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia'].includes(v.status) &&
+    ['ativa', 'em_tolerancia', 'suspensa_conferencia'].includes(v.status) &&
     String(v.competencia_inicial).slice(0, 7) <= compStr &&
     (!v.competencia_final || String(v.competencia_final).slice(0, 7) > compStr),
   );
-  const legado = ativos.some(v => v.origem_legado_ambigua);
+  const irmaosLegado = state.vinculos.some(v =>
+    v.tipo === 'irmaos' &&
+    (v.indicador_aluno_id === alunoId || v.indicado_aluno_id === alunoId) &&
+    (v.origem_legado_ambigua || v.status === 'suspensa_conferencia') &&
+    String(v.competencia_inicial).slice(0, 7) <= compStr &&
+    (!v.competencia_final || String(v.competencia_final).slice(0, 7) > compStr),
+  );
+  const legado = ativosDirecionais.some(v => v.origem_legado_ambigua || v.status === 'suspensa_conferencia') || irmaosLegado;
+  const irmaosSimetricos = resolverIrmaosSimetricos(state, alunoId, compStr);
+
   const calc = calcularComposicaoMensalidade({
     alunoId,
     baseCentavos,
     ajusteManualCentavos,
     beneficiosElegiveis: {
-      indicadosPagos: ativos.filter(v => v.tipo === 'indicacao_comum' && !v.origem_legado_ambigua).map(v => v.indicado_aluno_id),
-      organizadosEmDia: ativos.filter(v => v.tipo === 'organizador_turma' && !v.origem_legado_ambigua).map(v => v.indicado_aluno_id),
-      irmaosVinculados: ativos.filter(v => v.tipo === 'irmaos' && !v.origem_legado_ambigua).map(v => v.indicado_aluno_id),
+      indicadosPagos: ativosDirecionais
+        .filter(v => v.tipo === 'indicacao_comum' && !v.origem_legado_ambigua && v.status !== 'suspensa_conferencia')
+        .map(v => v.indicado_aluno_id),
+      organizadosEmDia: ativosDirecionais
+        .filter(v => v.tipo === 'organizador_turma' && !v.origem_legado_ambigua && v.status !== 'suspensa_conferencia')
+        .map(v => v.indicado_aluno_id),
+      irmaosVinculados: irmaosSimetricos,
     },
     arredondamento: dados.arredondamento || 'nearest',
     origemLegadoAmbigua: legado,
+    baseConfiavel,
+    contratoComRecessoJulho,
+    reservaJulhoPct: planoBase?.reserva_julho_pct ?? 20,
     competencia: compStr,
   });
+
   const existente = state.competencias.find(c => c.aluno_id === alunoId && c.competencia === compDate);
   const pixEmitidoCentavos = existente?.pix_emitido_centavos ?? null;
-  const divergenciaPix = pixEmitidoCentavos != null && pixEmitidoCentavos !== calc.totalCentavos;
-  const statusCompetencia = divergenciaPix
-    ? 'divergencia_pix'
-    : legado
-      ? 'aguardando_conferencia_legado'
-      : pixEmitidoCentavos != null
-        ? 'congelada_pix'
-        : 'calculada';
+  const divergenciaPix = pixEmitidoCentavos != null && (
+    calc.statusCompetencia === 'recesso_preservado' ||
+    (calc.totalCentavos != null && pixEmitidoCentavos !== calc.totalCentavos)
+  );
+
+  let statusCompetencia = calc.statusCompetencia;
+  if (divergenciaPix) {
+    statusCompetencia = 'divergencia_pix';
+  } else if (pixEmitidoCentavos != null && statusCompetencia === 'calculada') {
+    statusCompetencia = 'congelada_pix';
+  }
+
+  const foraFaixaPix = Boolean(calc.foraFaixaPix);
+  const requerConferenciaDocente = Boolean(calc.requerConferenciaDocente || divergenciaPix || foraFaixaPix);
+  const bloquearPix = Boolean(calc.bloquearPix || divergenciaPix || foraFaixaPix);
+  const recessoJulho = statusCompetencia === 'recesso_preservado';
+  const reservaJulhoOpcionalCentavos = calc.reservaJulhoOpcionalCentavos ?? null;
 
   const result = {
     alunoId,
@@ -274,11 +365,17 @@ function executarCalculoMock(state, dados, persistir) {
     descontoCentavos: calc.descontoCentavos,
     totalCentavos: calc.totalCentavos,
     arredondamento: calc.arredondamento,
+    foraFaixaPix,
     requerConferenciaLegado: legado,
+    requerConferenciaDocente,
+    bloquearPix,
+    recessoJulho,
+    reservaJulhoOpcionalCentavos,
     pixEmitidoCentavos,
     divergenciaPix,
     statusCompetencia,
   };
+
   if (persistir) {
     const row = {
       aluno_id: alunoId,
@@ -291,7 +388,11 @@ function executarCalculoMock(state, dados, persistir) {
       desconto_centavos: result.descontoCentavos,
       total_centavos: result.totalCentavos,
       arredondamento: result.arredondamento,
+      fora_faixa_pix: foraFaixaPix,
       requer_conferencia_legado: legado,
+      requer_conferencia_docente: requerConferenciaDocente,
+      recesso_julho: recessoJulho,
+      reserva_julho_opcional_centavos: reservaJulhoOpcionalCentavos,
       pix_emitido_centavos: pixEmitidoCentavos,
       divergencia_pix: divergenciaPix,
       status_competencia: statusCompetencia,
@@ -299,12 +400,13 @@ function executarCalculoMock(state, dados, persistir) {
     const idx = state.competencias.findIndex(c => c.aluno_id === alunoId && c.competencia === compDate);
     if (idx >= 0) state.competencias[idx] = row;
     else state.competencias.unshift(row);
+    state.competencias.sort((a, b) => b.competencia.localeCompare(a.competencia) || a.aluno_id.localeCompare(b.aluno_id));
     state.historico.unshift({
       id: ++state.seq,
       aluno_id: alunoId,
       vinculo_id: null,
       competencia: compDate,
-      acao: 'calcular_competencia',
+      acao: dados._acaoHistorico || 'calcular_competencia',
       origem: 'painel_docente',
       motivo: dados.motivo || 'Recálculo manual',
       criado_em: new Date().toISOString(),
@@ -321,10 +423,38 @@ function processarIndicacoesPainel(state, acao, dados = {}) {
     return { error: { code: 'PGRST202', message: 'Could not find the function public.indicacoes_painel' } };
   }
   if (acao === 'listar') {
-    return { data: { vinculos: state.vinculos, competencias: state.competencias } };
+    return {
+      data: {
+        vinculos: state.vinculos,
+        competencias: state.competencias,
+        planosBase: state.planosBase,
+        reservasJulho: state.reservasJulho,
+      },
+    };
+  }
+  if (acao === 'listar_planos_base') {
+    return {
+      data: dados.aluno_id
+        ? state.planosBase.filter(pb => pb.aluno_id === dados.aluno_id)
+        : state.planosBase,
+    };
+  }
+  if (acao === 'listar_reservas_julho') {
+    return {
+      data: dados.aluno_id
+        ? state.reservasJulho.filter(rj => rj.aluno_id === dados.aluno_id)
+        : state.reservasJulho,
+    };
   }
   if (acao === 'listar_divergencias_pix') {
-    return { data: state.competencias.filter(c => c.divergencia_pix || c.requer_conferencia_legado) };
+    return {
+      data: state.competencias.filter(c =>
+        c.divergencia_pix ||
+        c.requer_conferencia_legado ||
+        c.requer_conferencia_docente ||
+        c.fora_faixa_pix,
+      ),
+    };
   }
   if (acao === 'listar_feriados') {
     return { data: state.feriados.filter(f => f.ativo) };
@@ -353,13 +483,23 @@ function processarIndicacoesPainel(state, acao, dados = {}) {
     if (dados.indicador_aluno_id === dados.indicado_aluno_id) {
       return { error: { code: 'P0001', message: 'AUTOINDICACAO_PROIBIDA' } };
     }
-    const duplicado = state.vinculos.some(v =>
-      ['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia'].includes(v.status) &&
-      v.tipo === dados.tipo &&
-      v.indicador_aluno_id === dados.indicador_aluno_id &&
-      v.indicado_aluno_id === dados.indicado_aluno_id &&
-      (v.turma_id || '') === (dados.turma_id || ''),
-    );
+    const duplicado = state.vinculos.some(v => {
+      if (!['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia', 'aguardando_primeiro_pagamento'].includes(v.status)) {
+        return false;
+      }
+      if (v.tipo !== dados.tipo) return false;
+      if (v.tipo === 'irmaos') {
+        const mesmoPar =
+          (v.indicador_aluno_id === dados.indicador_aluno_id && v.indicado_aluno_id === dados.indicado_aluno_id) ||
+          (v.indicador_aluno_id === dados.indicado_aluno_id && v.indicado_aluno_id === dados.indicador_aluno_id);
+        return mesmoPar;
+      }
+      return (
+        v.indicador_aluno_id === dados.indicador_aluno_id &&
+        v.indicado_aluno_id === dados.indicado_aluno_id &&
+        (v.turma_id || '') === (dados.turma_id || '')
+      );
+    });
     if (duplicado) {
       return { error: { code: 'P0001', message: 'VINCULO_DUPLICADO_OU_DUPLA_ATRIBUICAO' } };
     }
@@ -427,6 +567,118 @@ function processarIndicacoesPainel(state, acao, dados = {}) {
   } else if (acao === 'recalcular_competencia') {
     const calculo = executarCalculoMock(state, dados, true);
     res = { ok: true, replay: false, calculo };
+  } else if (acao === 'configurar_plano_beneficio') {
+    const alunoId = dados.aluno_id;
+    if (!ALUNOS.some(a => a.user_id === alunoId)) {
+      return { error: { code: 'P0002', message: 'ALUNO_INEXISTENTE' } };
+    }
+    const plano = {
+      aluno_id: alunoId,
+      valor_bruto_centavos: dados.valor_bruto_centavos != null ? Number(dados.valor_bruto_centavos) : null,
+      base_confiavel: Boolean(dados.base_confiavel),
+      origem_base: dados.base_confiavel ? 'docente_confirmada' : 'legado_ambiguo',
+      recesso_julho: Boolean(dados.recesso_julho),
+      reserva_julho_pct: Number(dados.reserva_julho_pct ?? 20),
+      retorno_agosto_confirmado: Boolean(dados.retorno_agosto_confirmado),
+      modalidade: dados.modalidade || null,
+      turma_id: dados.turma_id || null,
+      atualizado_em: new Date().toISOString(),
+    };
+    const idx = state.planosBase.findIndex(pb => pb.aluno_id === alunoId);
+    if (idx >= 0) state.planosBase[idx] = plano;
+    else state.planosBase.unshift(plano);
+    state.historico.unshift({
+      id: ++state.seq,
+      aluno_id: alunoId,
+      vinculo_id: null,
+      competencia: null,
+      acao: 'configurar_plano_beneficio',
+      origem: 'painel_docente',
+      motivo: dados.motivo,
+      criado_em: new Date().toISOString(),
+    });
+    res = { ok: true, replay: false, planoBase: plano };
+  } else if (acao === 'emitir_reserva_julho') {
+    const alunoId = dados.aluno_id;
+    const ano = Number(dados.ano || 2027);
+    const pct = Number(dados.percentual ?? 20);
+    if (!ALUNOS.some(a => a.user_id === alunoId)) {
+      return { error: { code: 'P0002', message: 'ALUNO_INEXISTENTE' } };
+    }
+    const plano = state.planosBase.find(pb => pb.aluno_id === alunoId);
+    if (!plano?.recesso_julho) {
+      return { error: { code: 'P0001', message: 'ALUNO_SEM_RECESSO_JULHO' } };
+    }
+    if (state.reservasJulho.some(r => r.aluno_id === alunoId && r.ano === ano && ['emitida', 'paga'].includes(r.status))) {
+      return { error: { code: 'P0001', message: 'RESERVA_JULHO_JA_EXISTE' } };
+    }
+    if (!plano.base_confiavel || !plano.valor_bruto_centavos) {
+      return { error: { code: 'P0001', message: 'BASE_BRUTA_NAO_CONFIRMADA' } };
+    }
+    const calcRes = calcularReservaJulho({
+      baseCentavos: plano.valor_bruto_centavos,
+      percentual: pct,
+      contratoComRecesso: true,
+      competencia: `${ano}-07`,
+    });
+    if (calcRes.foraFaixaPix) {
+      return { error: { code: 'P0001', message: 'FORA_FAIXA_PIX' } };
+    }
+    const reserva = {
+      aluno_id: alunoId,
+      ano,
+      base_bruta_centavos: plano.valor_bruto_centavos,
+      percentual: pct,
+      valor_centavos: calcRes.valorCentavos,
+      modalidade: plano.modalidade || 'turma-ifmg',
+      fatura_id: `bbbbbbbb-bbbb-4bbb-8bbb-${String(++state.seq).padStart(12, '0')}`,
+      preserva_acesso_ate: `${ano}-08-01T03:00:00.000Z`,
+      status: 'emitida',
+      criado_em: new Date().toISOString(),
+    };
+    state.reservasJulho.unshift(reserva);
+    state.historico.unshift({
+      id: ++state.seq,
+      aluno_id: alunoId,
+      vinculo_id: null,
+      competencia: `${ano}-07-01`,
+      acao: 'emitir_reserva_julho',
+      origem: 'painel_docente',
+      motivo: dados.motivo,
+      criado_em: new Date().toISOString(),
+    });
+    res = {
+      ok: true,
+      replay: false,
+      reserva,
+      faturaId: reserva.fatura_id,
+      faturaUrl: `https://exemplo.test/pagar.html#${reserva.fatura_id}`,
+    };
+  } else if (acao === 'sincronizar_competencia') {
+    const compStr = String(dados.competencia || '2027-03-01').slice(0, 7);
+    const refData = dados.referencia_data || '2027-03-14';
+    const alvos = dados.aluno_id
+      ? [dados.aluno_id]
+      : [...new Set([
+        ...state.vinculos.map(v => v.indicador_aluno_id),
+        ...state.vinculos.filter(v => v.tipo === 'irmaos').map(v => v.indicado_aluno_id),
+      ])];
+    const calculos = alvos.map(uid =>
+      executarCalculoMock(state, {
+        aluno_id: uid,
+        competencia: `${compStr}-01`,
+        motivo: dados.motivo,
+        _acaoHistorico: 'sincronizar_competencia',
+      }, true),
+    );
+    res = {
+      ok: true,
+      replay: false,
+      competencia: compStr,
+      referenciaData: refData,
+      vinculosAtualizados: 1,
+      calculos,
+    };
   } else if (acao === 'registrar_feriado') {
     const f = {
       data: dados.data,
@@ -485,6 +737,10 @@ function processarIndicacoesPainel(state, acao, dados = {}) {
   return { data: res };
 }
 
+/**
+ * Contrato fiel a `public.meu_extrato_beneficios()` da migração 0036:
+ * - Avisos estritamente neutros SEM `percentualAnterior` / `percentualNovo` e SEM PII de terceiros.
+ */
 function processarMeuExtrato(state) {
   if (state.mode === 'denied') {
     return { error: { code: '42501', message: 'ACESSO_NEGADO' } };
@@ -497,6 +753,7 @@ function processarMeuExtrato(state) {
     data: {
       competencias: state.competencias
         .filter(c => c.aluno_id === uid)
+        .sort((a, b) => b.competencia.localeCompare(a.competencia))
         .map(c => ({
           competencia: c.competencia.slice(0, 7),
           baseCentavos: c.base_centavos,
@@ -506,8 +763,12 @@ function processarMeuExtrato(state) {
           percentualAplicado: c.percentual_aplicado,
           descontoCentavos: c.desconto_centavos,
           totalCentavos: c.total_centavos,
-          requerConferenciaLegado: c.requer_conferencia_legado,
-          divergenciaPix: c.divergencia_pix,
+          foraFaixaPix: Boolean(c.fora_faixa_pix),
+          requerConferenciaLegado: Boolean(c.requer_conferencia_legado),
+          requerConferenciaDocente: Boolean(c.requer_conferencia_docente),
+          recessoJulho: Boolean(c.recesso_julho),
+          reservaJulhoOpcionalCentavos: c.reserva_julho_opcional_centavos ?? null,
+          divergenciaPix: Boolean(c.divergencia_pix),
           statusCompetencia: c.status_competencia,
         })),
       historico: state.historico
@@ -523,8 +784,6 @@ function processarMeuExtrato(state) {
           avisoId: a.aviso_id,
           competencia: a.competencia.slice(0, 7),
           tipo: a.tipo,
-          percentualAnterior: a.percentual_anterior,
-          percentualNovo: a.percentual_novo,
           motivoCategoria: a.motivo_categoria,
           mensagem: a.mensagem_aluno,
           criadoEm: a.criado_em,
@@ -532,6 +791,39 @@ function processarMeuExtrato(state) {
     },
   };
 }
+
+const PROPOSTA_HARNESS_HTML = `<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harness Proposta 2027 · E2E 0036</title>
+<script src="/scripts/tema.js"></script>
+<link rel="stylesheet" href="/estilos/site.css">
+<link rel="stylesheet" href="/estilos/campanhas.css">
+<link rel="stylesheet" href="/estilos/proposta27.css">
+</head><body>
+<main class="container camp-section">
+  <h1>Harness de proposta e matrícula 2027</h1>
+  <button type="button" id="atualizar" class="btn outline">Atualizar</button>
+  <button type="button" id="abrir-proposta" class="btn">Preparar proposta</button>
+</main>
+<script type="module">
+  import { abrirProposta } from '/scripts/campanhas/editar-proposta27.mjs';
+  const leadFicticio = {
+    id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+    estado: 'atendimento',
+    versao: 1,
+    modalidade: 'turma-ifmg',
+    escolhido: 'ifmg-manha',
+    turnos: ['ifmg-manha'],
+    formatos: { 'ifmg-manha': 'online' },
+    contato: { formato: 'online' },
+  };
+  document.getElementById('abrir-proposta').addEventListener('click', () => {
+    abrirProposta(leadFicticio, 'Ana Martins');
+  });
+  window.__propostaReady = true;
+</script>
+</body></html>`;
 
 function startMockServer(state) {
   const clientStub = `
@@ -552,6 +844,7 @@ function startMockServer(state) {
           return {
             select() {
               const chain = {
+                eq() { return chain; },
                 order() { return chain; },
                 then(resolve, reject) {
                   return jsonPost('/__mock/table/' + encodeURIComponent(table)).then(resolve, reject);
@@ -585,6 +878,11 @@ function startMockServer(state) {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
+      if (url.pathname === '/__test/proposta-harness.html') {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(PROPOSTA_HARNESS_HTML);
+        return;
+      }
       if (url.pathname.startsWith('/__mock/')) {
         const chunks = [];
         for await (const ch of req) chunks.push(ch);
@@ -614,6 +912,10 @@ function startMockServer(state) {
         if (url.pathname === '/__mock/rpc/meu_extrato_beneficios') {
           const out = processarMeuExtrato(state);
           res.end(JSON.stringify({ data: out.data ?? null, error: out.error ?? null }));
+          return;
+        }
+        if (url.pathname === '/__mock/rpc/propor_matricula27') {
+          res.end(JSON.stringify({ data: null, error: null }));
           return;
         }
         res.statusCode = 404;
@@ -881,7 +1183,7 @@ class CdpClient {
   }
 }
 
-async function esperarCondicao(cdp, expr, timeoutMs = 6000) {
+async function esperarCondicao(cdp, expr, timeoutMs = 8000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const r = await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
@@ -899,14 +1201,14 @@ async function avaliar(cdp, expr) {
   return r.result?.value;
 }
 
-async function salvarCaptura(cdp, nomeArquivo) {
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+async function salvarCaptura(cdp, nomeArquivo, { beyondViewport = true } = {}) {
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: beyondViewport });
   const target = path.join(EVIDENCIAS_DIR, nomeArquivo);
   await fs.writeFile(target, Buffer.from(data, 'base64'));
   return target;
 }
 
-test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallback e bloqueio 42501', async t => {
+test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, base/recesso/reserva, sync, aluno privado, temas, celular e proposta27', async t => {
   await fs.mkdir(EVIDENCIAS_DIR, { recursive: true });
   const state = criarEstadoMock();
   const { server, baseUrl } = await startMockServer(state);
@@ -931,6 +1233,7 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
 
   const consoleErrors = [];
   const pageErrors = [];
+  const dialogMessages = [];
   pageCdp.ws.addEventListener('message', ev => {
     const msg = JSON.parse(ev.data);
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
@@ -938,6 +1241,10 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
     }
     if (msg.method === 'Runtime.exceptionThrown') {
       pageErrors.push(msg.params?.exceptionDetails?.text || 'pageerror');
+    }
+    if (msg.method === 'Page.javascriptDialogOpening') {
+      dialogMessages.push(msg.params?.message || '');
+      pageCdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
     }
   });
 
@@ -985,48 +1292,218 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   `);
   await esperarCondicao(pageCdp, `/indicador de si mesmo/i.test(document.getElementById('ind-form-feedback').textContent)`);
 
-  // Cria vínculo válido (Lucas -> Clara)
+  // ==================== 1A. IRMÃOS SIMÉTRICOS (FIX #5: 2→5%/5% e 3→10%/10%/10%) ====================
+  // Verifica destaque simétrico ↔ no vínculo existente Clara ↔ Bruno
+  const textoVinculosIni = await avaliar(pageCdp, `document.getElementById('ind-vinculos-list').textContent`);
+  assert.match(textoVinculosIni, /Clara Silva.*↔.*Bruno Silva/);
+  assert.match(textoVinculosIni, /Simétrico \(grupo familiar\)/);
+
+  // Prévia de Bruno (que está em indicado_aluno_id) deve receber 5% simetricamente (300 -> 285)!
   await avaliar(pageCdp, `
-    document.getElementById('ind-indicador').value = '${ALUNOS[1].user_id}';
-    document.getElementById('ind-indicado').value = '${ALUNOS[2].user_id}';
-    document.getElementById('ind-tipo').value = 'indicacao_comum';
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-aluno').value = '${ALUNOS[3].user_id}';
+    document.getElementById('ind-previa-comp').value = '2027-03';
+    document.getElementById('ind-previa-base').value = '300';
+    document.getElementById('ind-previa-ajuste').value = '';
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-feedback').textContent === 'Prévia conferida com o motor de cálculo.' && document.getElementById('ind-previa-resultado').textContent.includes('285,00')`);
+  const previaBruno2 = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaBruno2, /Irmãos \(5%\)/);
+  assert.match(previaBruno2, /285,00/);
+
+  // Cria vínculo de 3º irmão (Bruno ↔ Sofia) — grupo de 3 irmãos deve dar 10% para TODOS!
+  await avaliar(pageCdp, `
+    document.getElementById('ind-indicador').value = '${ALUNOS[3].user_id}';
+    document.getElementById('ind-indicado').value = '${ALUNOS[4].user_id}';
+    document.getElementById('ind-tipo').value = 'irmaos';
     document.getElementById('ind-comp-inicial').value = '2027-03';
-    document.getElementById('ind-motivo').value = 'Indicação confirmada no painel E2E';
+    document.getElementById('ind-motivo').value = 'Terceira irmã incluída no grupo familiar E2E';
     document.getElementById('ind-form-vinculo').requestSubmit();
   `);
-  await esperarCondicao(pageCdp, `document.querySelectorAll('#ind-vinculos-list li').length === 4`);
+  await esperarCondicao(pageCdp, `document.querySelectorAll('#ind-vinculos-list li').length === 4 && !document.getElementById('ind-btn-criar').disabled`);
+  const textoVinculos3 = await avaliar(pageCdp, `document.getElementById('ind-vinculos-list').textContent`);
+  assert.match(textoVinculos3, /Bruno Silva.*↔.*Sofia Silva/);
 
-  // Confere legado ambíguo
+  // Valida que Clara, Bruno E Sofia recebem 10% cada (300 -> 270)
+  for (const irmaoId of [ALUNOS[2].user_id, ALUNOS[3].user_id, ALUNOS[4].user_id]) {
+    await avaliar(pageCdp, `
+      document.getElementById('ind-previa-feedback').textContent = '';
+      document.getElementById('ind-previa-aluno').value = '${irmaoId}';
+      document.getElementById('ind-previa-comp').value = '2027-03';
+      document.getElementById('ind-previa-base').value = '300';
+      document.getElementById('ind-previa-ajuste').value = '';
+      document.getElementById('ind-form-previa').requestSubmit();
+    `);
+    await esperarCondicao(pageCdp, `document.getElementById('ind-previa-feedback').textContent === 'Prévia conferida com o motor de cálculo.' && document.getElementById('ind-previa-resultado').textContent.includes('270,00') && document.getElementById('ind-previa-resultado').textContent.includes('Irmãos (10%)')`);
+  }
+
+  // Confere legado ambíguo de Pedro Alves
   await avaliar(pageCdp, `
     const btn = document.querySelector('#ind-legados-list button');
     btn.click();
     document.getElementById('ind-dlg-motivo').value = 'Conferência documental concluída';
     document.getElementById('ind-dialog-form').requestSubmit();
   `);
-  await esperarCondicao(pageCdp, `document.getElementById('ind-kpi-legados').textContent === '0'`);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-kpi-legados').textContent === '0' && !document.getElementById('ind-dialog-confirm').disabled && !document.getElementById('ind-dialog-acao').open`);
 
-  // Encerra o vínculo recém-criado com histórico
+  // Encerra o vínculo conferido de Pedro para manter apenas 1 indicado (10%) para Ana Martins
   await avaliar(pageCdp, `
-    const card = [...document.querySelectorAll('#ind-vinculos-list li')].find(li => li.textContent.includes('Indicação confirmada no painel E2E'));
+    const card = [...document.querySelectorAll('#ind-vinculos-list li')].find(li => li.textContent.includes('Pedro Alves'));
     const btnEnc = [...card.querySelectorAll('button')].find(b => b.textContent === 'Encerrar');
     btnEnc.click();
+    document.getElementById('ind-dlg-comp-final').value = '2027-03';
     document.getElementById('ind-dlg-motivo').value = 'Encerramento administrativo E2E';
     document.getElementById('ind-dialog-form').requestSubmit();
   `);
-  await esperarCondicao(pageCdp, `document.getElementById('ind-vinculos-list').textContent.includes('Encerramento administrativo E2E')`);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-vinculos-list').textContent.includes('Encerramento administrativo E2E') && !document.getElementById('ind-dialog-confirm').disabled && !document.getElementById('ind-dialog-acao').open`);
 
-  // Simula prévia (ajuste manual antes do desconto)
+  // ==================== 1B. CONFERÊNCIA DE BASE BRUTA E RECESSO DE JULHO (FIXES #1 E #6) ====================
+  // Configura plano base de Ana Martins COM recesso de julho (R$ 250,00)
   await avaliar(pageCdp, `
+    document.getElementById('ind-plano-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-plano-base').value = '250.00';
+    document.getElementById('ind-plano-turma').value = 'ifmg-manha';
+    document.getElementById('ind-plano-recesso').checked = true;
+    document.getElementById('ind-plano-retorno-agosto').checked = true;
+    document.getElementById('ind-plano-confiavel').checked = true;
+    document.getElementById('ind-plano-motivo').value = 'Base bruta 2027 com recesso de julho confirmada';
+    document.getElementById('ind-form-plano-base').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-planos-base-body').textContent.includes('Ana Martins') && document.getElementById('ind-planos-base-body').textContent.includes('250,00') && !document.getElementById('ind-btn-salvar-plano').disabled`);
+
+  // Configura plano base de Lucas Rocha como contrato LEGADO (sem recesso de julho, R$ 300,00)
+  await avaliar(pageCdp, `
+    document.getElementById('ind-plano-aluno').value = '${ALUNOS[1].user_id}';
+    document.getElementById('ind-plano-base').value = '300.00';
+    document.getElementById('ind-plano-turma').value = '';
+    document.getElementById('ind-plano-recesso').checked = false;
+    document.getElementById('ind-plano-retorno-agosto').checked = false;
+    document.getElementById('ind-plano-confiavel').checked = true;
+    document.getElementById('ind-plano-motivo').value = 'Contrato legado sem recesso de julho';
+    document.getElementById('ind-form-plano-base').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-planos-base-body').textContent.includes('Lucas Rocha') && document.getElementById('ind-planos-base-body').textContent.includes('Legado (sem recesso)') && !document.getElementById('ind-btn-salvar-plano').disabled`);
+
+  // Valida que RPC listar_planos_base reflete os planos configurados
+  const planosRpc = await avaliar(pageCdp, `
+    fetch('/__mock/rpc/indicacoes_painel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_acao: 'listar_planos_base', p_dados: {} }),
+    }).then(r => r.json())
+  `);
+  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[0].user_id && p.recesso_julho === true && p.valor_bruto_centavos === 25000));
+  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[1].user_id && p.recesso_julho === false && p.valor_bruto_centavos === 30000));
+
+  // Prévia em julho: Ana (com recesso) -> recesso_preservado com reserva opcional de 20% (R$ 50,00)
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
     document.getElementById('ind-previa-aluno').value = '${ALUNOS[0].user_id}';
-    document.getElementById('ind-previa-comp').value = '2027-03';
-    document.getElementById('ind-previa-base').value = '400';
-    document.getElementById('ind-previa-ajuste').value = '350';
+    document.getElementById('ind-previa-comp').value = '2027-07';
+    document.getElementById('ind-previa-base').value = '';
+    document.getElementById('ind-previa-ajuste').value = '';
     document.getElementById('ind-form-previa').requestSubmit();
   `);
-  await esperarCondicao(pageCdp, `!document.getElementById('ind-previa-resultado').hidden && document.getElementById('ind-previa-resultado').textContent.includes('280,00')`);
+  await esperarCondicao(pageCdp, `/Recesso de julho preservado/.test(document.getElementById('ind-previa-feedback').textContent) && document.getElementById('ind-previa-resultado').textContent.includes('50,00')`);
+  const previaJulhoRecesso = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaJulhoRecesso, /Bloqueado \(recesso preservado\)/);
+
+  // Grava julho de Ana para aparecer também no extrato do aluno
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-motivo').value = 'Registro contratual de recesso de julho';
+    document.getElementById('ind-btn-recalcular').click();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-feedback').textContent === 'Cálculo gravado.' && document.getElementById('ind-competencias-body').textContent.includes('07/2027') && document.getElementById('ind-competencias-body').textContent.includes('Sem mensalidade')`);
+
+  // Prévia em julho: Lucas (legado sem recesso) -> mensalidade regular de R$ 300,00!
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-aluno').value = '${ALUNOS[1].user_id}';
+    document.getElementById('ind-previa-comp').value = '2027-07';
+    document.getElementById('ind-previa-base').value = '';
+    document.getElementById('ind-previa-ajuste').value = '';
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-feedback').textContent === 'Prévia conferida com o motor de cálculo.' && document.getElementById('ind-previa-resultado').textContent.includes('300,00') && document.getElementById('ind-previa-resultado').textContent.includes('Calculada')`);
+
+  // Emite reserva opcional de julho (20% = R$ 50,00) para Ana Martins
+  await avaliar(pageCdp, `
+    document.getElementById('ind-reserva-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-reserva-ano').value = '2027';
+    document.getElementById('ind-reserva-venc').value = '2027-07-10';
+    document.getElementById('ind-reserva-motivo').value = 'Reserva opcional de vaga solicitada para julho';
+    document.getElementById('ind-form-reserva-julho').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-reservas-julho-body').textContent.includes('Ana Martins') && document.getElementById('ind-reservas-julho-body').textContent.includes('50,00') && !document.getElementById('ind-btn-reserva-julho').disabled`);
+  assert.ok(dialogMessages.some(m => /20%/.test(m) && /agosto/i.test(m)), 'Confirmação de reserva opcional de julho não exibida');
+
+  // Valida que RPC listar_reservas_julho reflete a reserva emitida
+  const reservasRpc = await avaliar(pageCdp, `
+    fetch('/__mock/rpc/indicacoes_painel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_acao: 'listar_reservas_julho', p_dados: {} }),
+    }).then(r => r.json())
+  `);
+  assert.ok(reservasRpc.data.some(r => r.aluno_id === ALUNOS[0].user_id && r.ano === 2027 && r.valor_centavos === 5000));
+
+  // Bloqueia reserva opcional de julho em contrato legado (Lucas Rocha)
+  await avaliar(pageCdp, `
+    document.getElementById('ind-reserva-aluno').value = '${ALUNOS[1].user_id}';
+    document.getElementById('ind-reserva-ano').value = '2027';
+    document.getElementById('ind-reserva-motivo').value = 'Tentativa em contrato legado';
+    document.getElementById('ind-form-reserva-julho').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `/contrato legado sem recesso de julho/i.test(document.getElementById('ind-reserva-feedback').textContent) && !document.getElementById('ind-btn-reserva-julho').disabled`);
+
+  // ==================== 1C. SINCRONIZAÇÃO DE ELEGIBILIDADE ====================
+  await avaliar(pageCdp, `
+    document.getElementById('ind-sinc-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-sinc-comp').value = '2027-03';
+    document.getElementById('ind-sinc-ref').value = '2027-03-14';
+    document.getElementById('ind-sinc-motivo').value = 'Sincronização de elegibilidade e corte D+3 E2E';
+    document.getElementById('ind-form-sincronizar').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `/Sincronização concluída/i.test(document.getElementById('ind-sinc-feedback').textContent) && !document.getElementById('ind-btn-sincronizar').disabled`);
+  assert.match(await avaliar(pageCdp, `document.getElementById('ind-historico-body').textContent`), /Competência sincronizada/);
+
+  // ==================== 1D. TESTE DO PISO PIX (FIX #4: R$ 5,00 − 10% = R$ 4,50) ====================
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-previa-comp').value = '2027-04';
+    document.getElementById('ind-previa-base').value = '5.00';
+    document.getElementById('ind-previa-ajuste').value = '';
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `/fora da faixa Pix/i.test(document.getElementById('ind-previa-feedback').textContent) && document.getElementById('ind-previa-resultado').textContent.includes('4,50')`);
+  const previaPisoPix = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaPisoPix, /R\$\s*4,50/);
+  assert.match(previaPisoPix, /Conferência docente \(fora da faixa Pix\)/);
+  assert.match(previaPisoPix, /sem emissão de Pix e sem arredondar para o piso/i);
+  assert.match(previaPisoPix, /Bloqueada \(requer conferência docente\)/);
+  // Confirma que o total final previsto é exatamente R$ 4,50 e NÃO arredondado para R$ 5,00
+  const totalPrevistoText = await avaliar(pageCdp, `document.querySelector('#ind-previa-resultado .ind-comp-total dd').textContent`);
+  assert.match(totalPrevistoText, /R\$\s*4,50/);
+  assert.doesNotMatch(totalPrevistoText, /5,00/);
+
+  // Grava o cálculo de R$ 4,50 para verificar tabela de competências e card de conferência pendente
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-motivo').value = 'Validação piso Pix R$ 4,50 sem arredondar';
+    document.getElementById('ind-btn-recalcular').click();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-feedback').textContent === 'Cálculo gravado.' && document.getElementById('ind-competencias-body').textContent.includes('04/2027') && document.getElementById('ind-competencias-body').textContent.includes('4,50')`);
+  const textoDivergencias = await avaliar(pageCdp, `document.getElementById('ind-divergencias-list').textContent`);
+  assert.match(textoDivergencias, /Fora da faixa Pix/);
+  assert.match(textoDivergencias, /R\$\s*4,50/);
+  assert.match(textoDivergencias, /Nenhum Pix foi emitido nem arredondado para o piso/);
 
   // Registra feriado municipal
   await avaliar(pageCdp, `
+    document.getElementById('ind-feriado-feedback').textContent = '';
     document.getElementById('ind-feriado-data').value = '2027-12-17';
     document.getElementById('ind-feriado-escopo').value = 'municipal';
     document.getElementById('ind-feriado-escopo').dispatchEvent(new Event('change'));
@@ -1036,11 +1513,20 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
     document.getElementById('ind-feriado-motivo').value = 'Inclusão do feriado municipal 2027';
     document.getElementById('ind-form-feriado').requestSubmit();
   `);
-  await esperarCondicao(pageCdp, `document.getElementById('ind-feriados-body').textContent.includes('Aniversário de Congonhas')`);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-feriado-feedback').textContent === 'Feriado salvo.' && document.getElementById('ind-feriados-body').textContent.includes('Aniversário de Congonhas')`);
 
-  await assertSemOverflow('docente-desktop-claro');
-  // Volta ao topo para captura limpa
+  // Captura específica da área de conferência R$ 4,50 + base bruta / recesso / reserva opcional
+  await setViewport(1440, 1150, false);
+  await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').scrollIntoView({ block: 'start' })`);
+  await new Promise(res => setTimeout(res, 120));
+  await assertSemOverflow('docente-conferencia-recesso-claro');
+  await salvarCaptura(pageCdp, '08-docente-conferencia-pix-recesso-claro.png', { beyondViewport: false });
+
+  // Volta ao topo para captura completa desktop claro (1440x900)
+  await setViewport(1440, 900, false);
   await avaliar(pageCdp, `window.scrollTo(0, 0)`);
+  await new Promise(res => setTimeout(res, 100));
+  await assertSemOverflow('docente-desktop-claro');
   await salvarCaptura(pageCdp, '01-docente-indicacoes-desktop-claro.png');
 
   // ==================== 2. DOCENTE DESKTOP ESCURO ====================
@@ -1049,11 +1535,14 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   await assertSemOverflow('docente-desktop-escuro');
   await salvarCaptura(pageCdp, '02-docente-indicacoes-desktop-escuro.png');
 
-  // ==================== 3. DOCENTE CELULAR 390 CLARO ====================
-  await avaliar(pageCdp, `document.getElementById('theme-toggle').click()`);
-  await esperarCondicao(pageCdp, `document.documentElement.dataset.theme === 'light'`);
+  // ==================== 3. DOCENTE CELULAR 390 (ESCURO E CLARO) ====================
   await setViewport(390, 844, true);
   await esperarCondicao(pageCdp, `window.innerWidth === 390`);
+  await new Promise(res => setTimeout(res, 150));
+  await assertSemOverflow('docente-celular-390-escuro');
+
+  await avaliar(pageCdp, `document.getElementById('theme-toggle').click()`);
+  await esperarCondicao(pageCdp, `document.documentElement.dataset.theme === 'light'`);
   await new Promise(res => setTimeout(res, 150));
   await assertSemOverflow('docente-celular-390-claro');
   await salvarCaptura(pageCdp, '03-docente-indicacoes-celular-390-claro.png');
@@ -1064,7 +1553,7 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   await avaliar(pageCdp, `document.getElementById('ind-refresh').click()`);
   await esperarCondicao(pageCdp, `document.getElementById('ind-content').hidden && !document.getElementById('ind-access-denied').hidden`);
   const textoAposBloqueio = await avaliar(pageCdp, `document.body.innerText`);
-  assert.doesNotMatch(textoAposBloqueio, /Ana Martins|Lucas Rocha|Clara Silva|Bruno Silva|Pedro Alves|familia\.silva/);
+  assert.doesNotMatch(textoAposBloqueio, /Ana Martins|Lucas Rocha|Clara Silva|Bruno Silva|Sofia Silva|Pedro Alves|familia\.silva/);
   await assertSemOverflow('docente-bloqueio-42501');
   await salvarCaptura(pageCdp, '07-docente-bloqueio-42501-claro.png');
 
@@ -1073,23 +1562,72 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   await pageCdp.send('Page.navigate', { url: `${baseUrl}/indicacoes.html` });
   await esperarCondicao(pageCdp, `!document.getElementById('ind-fallback').hidden && document.getElementById('ind-content').hidden`);
 
-  // ==================== 4. ALUNO DESKTOP CLARO ====================
+  // ==================== 4. ALUNO DESKTOP CLARO (beneficios.html) ====================
   state.role = 'aluno';
   state.mode = 'ok';
   state.currentAlunoId = ALUNOS[0].user_id;
+
+  // Primeiro valida o payload bruto da RPC meu_extrato_beneficios (zero percentualAnterior/percentualNovo!)
+  const extratoBruto = processarMeuExtrato(state);
+  assert.ok(Array.isArray(extratoBruto.data.avisos) && extratoBruto.data.avisos.length >= 2);
+  for (const av of extratoBruto.data.avisos) {
+    assert.equal(Object.hasOwn(av, 'percentualAnterior'), false, 'meu_extrato_beneficios não deve expor percentualAnterior');
+    assert.equal(Object.hasOwn(av, 'percentualNovo'), false, 'meu_extrato_beneficios não deve expor percentualNovo');
+    assert.doesNotMatch(av.mensagem, /%|Lucas|Clara|Bruno|Sofia|Pedro|inadimpl|atraso/i);
+  }
+
   await setViewport(1440, 900, false);
   await pageCdp.send('Page.navigate', { url: `${baseUrl}/beneficios.html` });
-  await esperarCondicao(pageCdp, `!document.getElementById('ben-content').hidden && document.getElementById('ben-destaque').textContent.includes('315,00')`);
+  await esperarCondicao(pageCdp, `!document.getElementById('ben-content').hidden && document.getElementById('ben-destaque').textContent.includes('07/2027')`);
 
-  const textoAluno = await avaliar(pageCdp, `document.body.innerText`);
-  assert.match(textoAluno, /400,00/);
-  assert.match(textoAluno, /350,00/);
-  assert.match(textoAluno, /35,00/);
-  assert.match(textoAluno, /315,00/);
-  // ZERO vazamento de terceiros, IDs internos ou dívida alheia!
-  assert.doesNotMatch(textoAluno, /Lucas Rocha|Clara Silva|Bruno Silva|Pedro Alves|familia\.silva|lucas\.rocha|pedro\.alves/);
-  assert.doesNotMatch(textoAluno, /11111111-|22222222-|33333333-|aaaaaaaa-|aviso_ben_/);
-  assert.doesNotMatch(textoAluno, /inadimpl|dívida|divida|estorno|devedor/i);
+  const validarPrivacidadeAluno = async rotulo => {
+    const textoAluno = await avaliar(pageCdp, `document.body.innerText`);
+    // Composição natural + recesso + conferência docente visíveis
+    assert.match(textoAluno, /Recesso de julho/);
+    assert.match(textoAluno, /50,00/);
+    assert.match(textoAluno, /4,50/);
+    assert.match(textoAluno, /Em conferência pelo professor/);
+    // ZERO códigos técnicos internos expostos ao aluno
+    assert.doesNotMatch(
+      textoAluno,
+      /aguardando_conferencia_valor|aguardando_conferencia_base|aguardando_conferencia_legado|divergencia_pix|recesso_preservado|congelada_pix/,
+      `Código técnico vazado para aluno em ${rotulo}`,
+    );
+    // ZERO PII de outros alunos, UUIDs, IDs internos ou exposição de inadimplência alheia!
+    assert.doesNotMatch(
+      textoAluno,
+      /Lucas Rocha|Clara Silva|Bruno Silva|Sofia Silva|Pedro Alves|familia\.silva|lucas\.rocha|sofia\.silva|pedro\.alves/,
+      `PII de terceiro vazado em ${rotulo}`,
+    );
+    assert.doesNotMatch(
+      textoAluno,
+      /11111111-|22222222-|33333333-|44444444-|55555555-|66666666-|aaaaaaaa-|bbbbbbbb-|aviso_ben_/,
+      `ID interno vazado em ${rotulo}`,
+    );
+    assert.doesNotMatch(
+      textoAluno,
+      /inadimpl|dívida|divida|estorno|devedor|atraso|20%\s*→\s*10%|10%\s*→\s*20%/i,
+      `Texto que expõe terceiros/deltas vazado em ${rotulo}`,
+    );
+  };
+
+  await validarPrivacidadeAluno('aluno-desktop-claro-recesso');
+
+  // Também verifica destaque direto da competência 2027-04 (R$ 4,50 fora da faixa Pix -> mensagem natural sem códigos)
+  const backupJulho = state.competencias.filter(c => c.aluno_id === ALUNOS[0].user_id && c.competencia === '2027-07-01');
+  state.competencias = state.competencias.filter(c => !(c.aluno_id === ALUNOS[0].user_id && c.competencia === '2027-07-01'));
+  await avaliar(pageCdp, `document.getElementById('ben-refresh').click()`);
+  await esperarCondicao(pageCdp, `document.getElementById('ben-destaque').textContent.includes('04/2027') && document.getElementById('ben-destaque').textContent.includes('4,50')`);
+  const destaqueValorForaFaixa = await avaliar(pageCdp, `document.getElementById('ben-destaque').textContent`);
+  assert.match(destaqueValorForaFaixa, /O valor desta mensalidade está em conferência pelo professor antes da emissão da cobrança Pix/);
+  assert.match(destaqueValorForaFaixa, /Em conferência pelo professor/);
+  assert.doesNotMatch(destaqueValorForaFaixa, /aguardando_conferencia_valor/);
+
+  // Restaura julho para capturas completas (recesso no destaque + 04/2027 R$ 4,50 e demais meses na tabela)
+  state.competencias.unshift(...backupJulho);
+  await avaliar(pageCdp, `document.getElementById('ben-refresh').click()`);
+  await esperarCondicao(pageCdp, `document.getElementById('ben-destaque').textContent.includes('07/2027')`);
+  await validarPrivacidadeAluno('aluno-desktop-claro-completo');
 
   await assertSemOverflow('aluno-desktop-claro');
   await salvarCaptura(pageCdp, '04-aluno-beneficios-desktop-claro.png');
@@ -1100,10 +1638,14 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   await assertSemOverflow('aluno-desktop-escuro');
   await salvarCaptura(pageCdp, '05-aluno-beneficios-desktop-escuro.png');
 
-  // ==================== 6. ALUNO CELULAR 390 CLARO ====================
+  // ==================== 6. ALUNO CELULAR 390 (ESCURO E CLARO) ====================
+  await setViewport(390, 844, true);
+  await esperarCondicao(pageCdp, `window.innerWidth === 390`);
+  await new Promise(res => setTimeout(res, 150));
+  await assertSemOverflow('aluno-celular-390-escuro');
+
   await avaliar(pageCdp, `document.getElementById('theme-toggle').click()`);
   await esperarCondicao(pageCdp, `document.documentElement.dataset.theme === 'light'`);
-  await setViewport(390, 844, true);
   await new Promise(res => setTimeout(res, 150));
   await assertSemOverflow('aluno-celular-390-claro');
   await salvarCaptura(pageCdp, '06-aluno-beneficios-celular-390-claro.png');
@@ -1113,7 +1655,70 @@ test('E2E Chromium real: painel docente, portal do aluno, temas, celular, fallba
   await pageCdp.send('Page.navigate', { url: `${baseUrl}/beneficios.html` });
   await esperarCondicao(pageCdp, `!document.getElementById('ben-fallback').hidden && document.getElementById('ben-content').hidden`);
 
-  // Zero erros JS/console
+  // ==================== 9. PROPOSTA27 + EDITAR-PROPOSTA27 + LIBERAR27 (FIX #4 + FIX #1 + FIX #2) ====================
+  state.role = 'professor';
+  state.mode = 'ok';
+  await setViewport(1440, 900, false);
+  await pageCdp.send('Page.navigate', { url: `${baseUrl}/__test/proposta-harness.html` });
+  await esperarCondicao(pageCdp, `window.__propostaReady === true`);
+
+  await avaliar(pageCdp, `document.getElementById('abrir-proposta').click()`);
+  await esperarCondicao(pageCdp, `Boolean(document.querySelector('dialog.proposta27 #liberar27')) && !document.querySelector('dialog.proposta27 .entrada').hidden`);
+
+  // Preenche R$ 5,00 − 10% = R$ 4,50 -> deve exibir alerta de conferência e bloquear #liberar27
+  await avaliar(pageCdp, `{
+    const f = document.querySelector('dialog.proposta27 form');
+    f.elements.inicio.value = '2027-03-10';
+    f.elements.horario.value = 'Segunda e quarta às 14h, on-line';
+    f.elements.ajuste.value = '5,00';
+    f.elements.indicacoes.value = '1';
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  }`);
+  await esperarCondicao(pageCdp, `document.querySelector('dialog.proposta27 output').textContent.includes('4,50') && !document.getElementById('avisoFaixaPix27').hidden`);
+
+  const estadoPropostaForaFaixa = await avaliar(pageCdp, `({
+    out: document.querySelector('dialog.proposta27 output').textContent,
+    status: document.querySelector('dialog.proposta27 form [role=status]').textContent,
+    avisoPix: document.getElementById('avisoFaixaPix27').textContent,
+    btnDisabled: document.getElementById('liberar27').disabled,
+  })`);
+  assert.match(estadoPropostaForaFaixa.out, /R\$\s*4,50/);
+  assert.match(estadoPropostaForaFaixa.out, /fora da faixa Pix/i);
+  assert.match(estadoPropostaForaFaixa.status, /fora da faixa Pix/i);
+  assert.match(estadoPropostaForaFaixa.avisoPix, /Bloqueado.*fora da faixa Pix/i);
+  assert.equal(estadoPropostaForaFaixa.btnDisabled, true, 'Botão #liberar27 deve ficar bloqueado para R$ 4,50');
+
+  await assertSemOverflow('proposta27-fora-faixa-pix');
+  await salvarCaptura(pageCdp, '09-proposta27-fora-faixa-pix-claro.png');
+
+  // Volta para base tabela (R$ 250,00 − 10% = R$ 225,00) -> libera botão e testa alerta de renovação líquida + bloqueio autoindicação
+  await avaliar(pageCdp, `{
+    const f = document.querySelector('dialog.proposta27 form');
+    f.elements.ajuste.value = '';
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    const ren = document.getElementById('renovar27');
+    ren.value = '225,00';
+    ren.dispatchEvent(new Event('input', { bubbles: true }));
+    const conta = document.getElementById('conta27');
+    conta.value = '${ALUNOS[0].user_id}';
+    conta.dispatchEvent(new Event('change', { bubbles: true }));
+  }`);
+  await esperarCondicao(pageCdp, `!document.getElementById('liberar27').disabled && !document.getElementById('avisoRenovacao36').hidden`);
+
+  const estadoPropostaValida = await avaliar(pageCdp, `({
+    out: document.querySelector('dialog.proposta27 output').textContent,
+    avisoRen: document.getElementById('avisoRenovacao36').textContent,
+    selfIndDisabled: [...document.getElementById('indicador36').options].find(o => o.value === '${ALUNOS[0].user_id}')?.disabled,
+    selfIrmaoDisabled: document.querySelector('#irmaos36 input[value="${ALUNOS[0].user_id}"]')?.disabled,
+    recessoChecked: document.getElementById('recessoJulho36').checked,
+  })`);
+  assert.match(estadoPropostaValida.out, /R\$\s*225,00/);
+  assert.match(estadoPropostaValida.avisoRen, /base bruta contratada/i);
+  assert.equal(estadoPropostaValida.selfIndDisabled, true);
+  assert.equal(estadoPropostaValida.selfIrmaoDisabled, true);
+  assert.equal(estadoPropostaValida.recessoChecked, true);
+
+  // Zero erros JS/console em todo o percurso!
   assert.deepEqual(consoleErrors, [], `console.error detectados: ${consoleErrors.join('; ')}`);
   assert.deepEqual(pageErrors, [], `pageerror detectados: ${pageErrors.join('; ')}`);
 });
