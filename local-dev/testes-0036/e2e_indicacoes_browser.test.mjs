@@ -293,8 +293,14 @@ function executarCalculoMock(state, dados, persistir) {
   const baseCentavos = dados.base_centavos != null
     ? Number(dados.base_centavos)
     : (planoBase?.valor_bruto_centavos ?? 40000);
-  const ajusteManualCentavos = dados.ajuste_manual_centavos == null ? null : Number(dados.ajuste_manual_centavos);
+  const existente = state.competencias.find(c => c.aluno_id === alunoId && c.competencia === compDate);
+  const ajusteManualCentavos = dados.ajuste_manual_centavos != null
+    ? Number(dados.ajuste_manual_centavos)
+    : dados.limpar_ajuste === true
+      ? null
+      : (existente?.ajuste_manual_centavos ?? null);
   const contratoComRecessoJulho = Boolean(planoBase?.recesso_julho);
+  const retornoAgostoConfirmado = Boolean(planoBase?.retorno_agosto_confirmado);
   const baseConfiavel = dados.base_centavos != null ? true : (planoBase ? planoBase.base_confiavel !== false : true);
 
   const ativosDirecionais = state.vinculos.filter(v =>
@@ -334,7 +340,6 @@ function executarCalculoMock(state, dados, persistir) {
     competencia: compStr,
   });
 
-  const existente = state.competencias.find(c => c.aluno_id === alunoId && c.competencia === compDate);
   const pixEmitidoCentavos = existente?.pix_emitido_centavos ?? null;
   const divergenciaPix = pixEmitidoCentavos != null && (
     calc.statusCompetencia === 'recesso_preservado' ||
@@ -342,15 +347,21 @@ function executarCalculoMock(state, dados, persistir) {
   );
 
   let statusCompetencia = calc.statusCompetencia;
-  if (divergenciaPix) {
+  if (contratoComRecessoJulho && !retornoAgostoConfirmado && compStr.slice(5, 7) >= '08' && !divergenciaPix) {
+    statusCompetencia = 'aguardando_retorno_agosto';
+  } else if (divergenciaPix) {
     statusCompetencia = 'divergencia_pix';
   } else if (pixEmitidoCentavos != null && statusCompetencia === 'calculada') {
     statusCompetencia = 'congelada_pix';
   }
 
   const foraFaixaPix = Boolean(calc.foraFaixaPix);
-  const requerConferenciaDocente = Boolean(calc.requerConferenciaDocente || divergenciaPix || foraFaixaPix);
-  const bloquearPix = Boolean(calc.bloquearPix || divergenciaPix || foraFaixaPix);
+  const requerConferenciaDocente = Boolean(
+    calc.requerConferenciaDocente || divergenciaPix || foraFaixaPix || statusCompetencia === 'aguardando_retorno_agosto',
+  );
+  const bloquearPix = Boolean(
+    calc.bloquearPix || divergenciaPix || foraFaixaPix || statusCompetencia === 'aguardando_retorno_agosto',
+  );
   const recessoJulho = statusCompetencia === 'recesso_preservado';
   const reservaJulhoOpcionalCentavos = calc.reservaJulhoOpcionalCentavos ?? null;
 
@@ -582,6 +593,8 @@ function processarIndicacoesPainel(state, acao, dados = {}) {
       retorno_agosto_confirmado: Boolean(dados.retorno_agosto_confirmado),
       modalidade: dados.modalidade || null,
       turma_id: dados.turma_id || null,
+      uf: dados.uf ? String(dados.uf).toUpperCase() : 'MG',
+      municipio: dados.municipio ? String(dados.municipio) : 'Congonhas',
       atualizado_em: new Date().toISOString(),
     };
     const idx = state.planosBase.findIndex(pb => pb.aluno_id === alunoId);
@@ -1359,24 +1372,57 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
   await esperarCondicao(pageCdp, `document.getElementById('ind-vinculos-list').textContent.includes('Encerramento administrativo E2E') && !document.getElementById('ind-dialog-confirm').disabled && !document.getElementById('ind-dialog-acao').open`);
 
   // ==================== 1B. CONFERÊNCIA DE BASE BRUTA E RECESSO DE JULHO (FIXES #1 E #6) ====================
-  // Configura plano base de Ana Martins COM recesso de julho (R$ 250,00)
+  // Configura plano base de Ana Martins COM recesso de julho (R$ 250,00) e uf/municipio
   await avaliar(pageCdp, `
     document.getElementById('ind-plano-aluno').value = '${ALUNOS[0].user_id}';
     document.getElementById('ind-plano-base').value = '250.00';
     document.getElementById('ind-plano-turma').value = 'ifmg-manha';
+    document.getElementById('ind-plano-uf').value = 'MG';
+    document.getElementById('ind-plano-municipio').value = 'Congonhas';
     document.getElementById('ind-plano-recesso').checked = true;
-    document.getElementById('ind-plano-retorno-agosto').checked = true;
+    document.getElementById('ind-plano-retorno-agosto').checked = false;
     document.getElementById('ind-plano-confiavel').checked = true;
-    document.getElementById('ind-plano-motivo').value = 'Base bruta 2027 com recesso de julho confirmada';
+    document.getElementById('ind-plano-motivo').value = 'Base bruta 2027 com recesso de julho (aguardando retorno agosto)';
     document.getElementById('ind-form-plano-base').requestSubmit();
   `);
   await esperarCondicao(pageCdp, `document.getElementById('ind-planos-base-body').textContent.includes('Ana Martins') && document.getElementById('ind-planos-base-body').textContent.includes('250,00') && !document.getElementById('ind-btn-salvar-plano').disabled`);
+
+  // Prévia em agosto sem retorno confirmado -> aguardando_retorno_agosto
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-previa-comp').value = '2027-08';
+    document.getElementById('ind-previa-base').value = '';
+    document.getElementById('ind-previa-ajuste').value = '';
+    document.getElementById('ind-calc-limpar-ajuste').checked = false;
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-resultado').textContent.includes('Aguardando retorno em agosto (sem Pix)')`);
+  const previaAgostoSemRetorno = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaAgostoSemRetorno, /Retorno em agosto ainda não confirmado/);
+
+  // Atualiza plano base de Ana Martins confirmando retorno em agosto e testando uf/municipio customizados
+  await avaliar(pageCdp, `
+    document.getElementById('ind-plano-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-plano-base').value = '250.00';
+    document.getElementById('ind-plano-turma').value = 'ifmg-manha';
+    document.getElementById('ind-plano-uf').value = 'SP';
+    document.getElementById('ind-plano-municipio').value = 'Campinas';
+    document.getElementById('ind-plano-recesso').checked = true;
+    document.getElementById('ind-plano-retorno-agosto').checked = true;
+    document.getElementById('ind-plano-confiavel').checked = true;
+    document.getElementById('ind-plano-motivo').value = 'Base bruta 2027 com recesso de julho e retorno agosto confirmados';
+    document.getElementById('ind-form-plano-base').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-planos-base-body').textContent.includes('Confirmado') && !document.getElementById('ind-btn-salvar-plano').disabled`);
 
   // Configura plano base de Lucas Rocha como contrato LEGADO (sem recesso de julho, R$ 300,00)
   await avaliar(pageCdp, `
     document.getElementById('ind-plano-aluno').value = '${ALUNOS[1].user_id}';
     document.getElementById('ind-plano-base').value = '300.00';
     document.getElementById('ind-plano-turma').value = '';
+    document.getElementById('ind-plano-uf').value = 'MG';
+    document.getElementById('ind-plano-municipio').value = 'Congonhas';
     document.getElementById('ind-plano-recesso').checked = false;
     document.getElementById('ind-plano-retorno-agosto').checked = false;
     document.getElementById('ind-plano-confiavel').checked = true;
@@ -1385,7 +1431,7 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
   `);
   await esperarCondicao(pageCdp, `document.getElementById('ind-planos-base-body').textContent.includes('Lucas Rocha') && document.getElementById('ind-planos-base-body').textContent.includes('Legado (sem recesso)') && !document.getElementById('ind-btn-salvar-plano').disabled`);
 
-  // Valida que RPC listar_planos_base reflete os planos configurados
+  // Valida que RPC listar_planos_base reflete os planos configurados (incluindo uf e municipio)
   const planosRpc = await avaliar(pageCdp, `
     fetch('/__mock/rpc/indicacoes_painel', {
       method: 'POST',
@@ -1393,8 +1439,34 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
       body: JSON.stringify({ p_acao: 'listar_planos_base', p_dados: {} }),
     }).then(r => r.json())
   `);
-  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[0].user_id && p.recesso_julho === true && p.valor_bruto_centavos === 25000));
-  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[1].user_id && p.recesso_julho === false && p.valor_bruto_centavos === 30000));
+  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[0].user_id && p.recesso_julho === true && p.valor_bruto_centavos === 25000 && p.uf === 'SP' && p.municipio === 'Campinas'));
+  assert.ok(planosRpc.data.some(p => p.aluno_id === ALUNOS[1].user_id && p.recesso_julho === false && p.valor_bruto_centavos === 30000 && p.uf === 'MG' && p.municipio === 'Congonhas'));
+
+  // Valida manter vs limpar ajuste manual salvo (#ind-calc-limpar-ajuste) na competência 2027-03 de Ana (ajuste salvo = R$ 350,00)
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-previa-aluno').value = '${ALUNOS[0].user_id}';
+    document.getElementById('ind-previa-comp').value = '2027-03';
+    document.getElementById('ind-previa-base').value = '';
+    document.getElementById('ind-previa-ajuste').value = '';
+    document.getElementById('ind-calc-limpar-ajuste').checked = false;
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-resultado').textContent.includes('350,00')`);
+  const previaAjusteMantido = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaAjusteMantido, /350,00/);
+
+  await avaliar(pageCdp, `
+    document.getElementById('ind-previa-feedback').textContent = '';
+    document.getElementById('ind-calc-limpar-ajuste').checked = true;
+    document.getElementById('ind-calc-limpar-ajuste').dispatchEvent(new Event('change'));
+    document.getElementById('ind-form-previa').requestSubmit();
+  `);
+  await esperarCondicao(pageCdp, `document.getElementById('ind-previa-resultado').textContent.includes('Mantido o valor-base')`);
+  const previaAjusteLimpo = await avaliar(pageCdp, `document.getElementById('ind-previa-resultado').textContent`);
+  assert.match(previaAjusteLimpo, /Mantido o valor-base/);
+  assert.doesNotMatch(previaAjusteLimpo, /350,00/);
+  await avaliar(pageCdp, `document.getElementById('ind-calc-limpar-ajuste').checked = false;`);
 
   // Prévia em julho: Ana (com recesso) -> recesso_preservado com reserva opcional de 20% (R$ 50,00)
   await avaliar(pageCdp, `
@@ -1710,13 +1782,15 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
     avisoRen: document.getElementById('avisoRenovacao36').textContent,
     selfIndDisabled: [...document.getElementById('indicador36').options].find(o => o.value === '${ALUNOS[0].user_id}')?.disabled,
     selfIrmaoDisabled: document.querySelector('#irmaos36 input[value="${ALUNOS[0].user_id}"]')?.disabled,
-    recessoChecked: document.getElementById('recessoJulho36').checked,
+    recessoCheckboxExiste: document.getElementById('recessoJulho36') !== null,
+    notaRecessoVisivel: /Contrato 2027 com recesso obrigatório em julho/i.test(document.getElementById('beneficios36').textContent),
   })`);
   assert.match(estadoPropostaValida.out, /R\$\s*225,00/);
   assert.match(estadoPropostaValida.avisoRen, /base bruta contratada/i);
   assert.equal(estadoPropostaValida.selfIndDisabled, true);
   assert.equal(estadoPropostaValida.selfIrmaoDisabled, true);
-  assert.equal(estadoPropostaValida.recessoChecked, true);
+  assert.equal(estadoPropostaValida.recessoCheckboxExiste, false, 'Checkbox #recessoJulho36 não deve existir em contratos 2027');
+  assert.equal(estadoPropostaValida.notaRecessoVisivel, true, 'Nota somente leitura de recesso obrigatório em julho deve estar visível');
 
   // Zero erros JS/console em todo o percurso!
   assert.deepEqual(consoleErrors, [], `console.error detectados: ${consoleErrors.join('; ')}`);

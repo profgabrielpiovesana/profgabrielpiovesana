@@ -324,4 +324,104 @@ begin
 end $$;
 SQL
 
-echo "OK: suíte real PostgreSQL 16 (migrações 0022, 0024-0030, 0032-0036 + idempotência 0036 + RLS/RBAC + Casos 1-6 + Concorrência A e B) concluída."
+# 7) Concorrência C: disputa real entre ajuste_manual_centavos = 21000 e private.reservar_pix na mesma competência
+"${PSQL[@]}" -q <<'SQL'
+insert into auth.users (id, email) values
+  ('22222222-2222-2222-2222-222222222221', 'concc-aluno@local.invalid')
+on conflict (id) do nothing;
+
+insert into public.alunos (user_id, nome, email, ativo, cobranca_automatica) values
+  ('22222222-2222-2222-2222-222222222221', 'Conc C Aluno', 'concc-aluno@local.invalid', true, true)
+on conflict (user_id) do nothing;
+
+insert into private.planos_pix (aluno_id, inicio, dia, valor, cliente, ativo) values
+  ('22222222-2222-2222-2222-222222222221', date '2027-02-01', 10, 25000, 'cus_concc_aluno', true)
+on conflict (aluno_id) do nothing;
+
+insert into private.planos_base_beneficios36 (
+  aluno_id, valor_bruto_centavos, base_confiavel, origem_base, recesso_julho
+) values (
+  '22222222-2222-2222-2222-222222222221', 25000, true, 'docente_confirmada', false
+) on conflict (aluno_id) do nothing;
+SQL
+
+CONCC_RES1=0
+CONCC_RES2=0
+
+"${PSQL[@]}" -c "select private.reservar_pix(date '2027-04-06');" >"$PGWORK/concc_s1.log" 2>&1 &
+PC1=$!
+
+"${PSQL[@]}" >"$PGWORK/concc_s2.log" 2>&1 <<'SQL' &
+begin;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+  'acao_key', 'concc-aj-21000',
+  'motivo', 'Disputa ajuste 21000 x emissao Pix',
+  'aluno_id', '22222222-2222-2222-2222-222222222221',
+  'competencia', '2027-04-01',
+  'ajuste_manual_centavos', 21000,
+  'referencia_data', '2027-04-06'
+));
+commit;
+SQL
+PC2=$!
+
+wait "$PC1" || CONCC_RES1=$?
+wait "$PC2" || CONCC_RES2=$?
+
+if [[ "$CONCC_RES1" -ne 0 || "$CONCC_RES2" -ne 0 ]]; then
+  echo "FALHA_CONCORRENCIA_C: deadlock ou erro (s1=$CONCC_RES1, s2=$CONCC_RES2)" >&2
+  echo "--- s1 ---" >&2; cat "$PGWORK/concc_s1.log" >&2
+  echo "--- s2 ---" >&2; cat "$PGWORK/concc_s2.log" >&2
+  exit 1
+fi
+
+"${PSQL[@]}" -q <<'SQL'
+do $$
+declare
+  v_aluno uuid := '22222222-2222-2222-2222-222222222221';
+  v_cnt integer;
+  v_m_val integer;
+  v_bc private.beneficios_competencia;
+begin
+  select count(*), min(valor_centavos)
+  into v_cnt, v_m_val
+  from public.mensalidades
+  where aluno_id = v_aluno
+    and competencia = date '2027-04-01'
+    and descricao_avulsa is null;
+
+  if v_cnt <> 1 then
+    raise exception 'FALHA_CONCORRENCIA_C: esperado 1 mensalidade em abril, obtido %', v_cnt;
+  end if;
+
+  select * into strict v_bc
+  from private.beneficios_competencia
+  where aluno_id = v_aluno and competencia = date '2027-04-01';
+
+  if not (
+    (
+      v_m_val = 21000
+      and v_bc.status_competencia = 'congelada_pix'
+      and v_bc.divergencia_pix = false
+      and v_bc.pix_emitido_centavos = 21000
+      and v_bc.total_centavos = 21000
+    )
+    or
+    (
+      v_m_val = 25000
+      and v_bc.status_competencia = 'divergencia_pix'
+      and v_bc.divergencia_pix = true
+      and v_bc.pix_emitido_centavos = 25000
+      and v_bc.total_centavos = 21000
+    )
+  ) then
+    raise exception 'FALHA_CONCORRENCIA_C: invariante violado (mensalidade=%, bc=%)', v_m_val, to_jsonb(v_bc);
+  end if;
+end $$;
+SQL
+
+# 8) Integração real Formulário (proposta27 + termo27 + calendario27 + payload exato de liberar27) -> PG 16.16
+NODE_OPTIONS=--jitless node "$ROOT_DIR/local-dev/testes-0036/integracao_formulario_pg.mjs" "$PGSOCK"
+
+echo "OK: suíte real PostgreSQL 16 (migrações 0022, 0024-0030, 0032-0036 + idempotência 0036 + RLS/RBAC + Casos 1-10 + Concorrência A/B/C + Integração Formulário->PG) concluída."

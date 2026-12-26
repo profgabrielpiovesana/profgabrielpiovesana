@@ -52,7 +52,8 @@ declare
     'beneficios_historico',
     'avisos_beneficio',
     'indicacoes_acoes_idem',
-    'reservas_julho36'
+    'reservas_julho36',
+    'beneficios_competencia_params36'
   ];
 begin
   insert into auth.users (id, email) values
@@ -1670,5 +1671,577 @@ begin
   -- Turma: 25000 integral (SEM abater os 5000 de julho!)
   if v_val_ago_t is distinct from 25000 then
     raise exception 'FALHA_CASO6_AGO_TURMA: esperado 25000 em agosto (sem abater 20%% de julho), obtido %', v_val_ago_t;
+  end if;
+end $$;
+
+-- =============================================================================
+-- 7) CASO 7: RENOVAÇÃO CONTRATADA (ABAIXO, ACIMA, LÍQUIDA/AMBÍGUA E EM BRANCO)
+-- =============================================================================
+do $$
+declare
+  v_prof uuid := '00000000-0000-0000-0000-000000000001';
+  v_abaixo uuid := '70000000-0000-0000-0000-000000000001';
+  v_acima  uuid := '70000000-0000-0000-0000-000000000002';
+  v_liq    uuid := '70000000-0000-0000-0000-000000000003';
+  v_branco uuid := '70000000-0000-0000-0000-000000000004';
+  v_fila_id uuid;
+  v_fila_ver integer;
+  v_prop jsonb;
+  v_chave uuid;
+  v_mat_read jsonb;
+  v_fatura uuid;
+  v_aceito timestamptz;
+  v_termo text := repeat('Termo oficial de matricula 2027 com recesso em julho e regras de renovacao. ', 10);
+  v_px_val integer;
+  v_pb private.planos_base_beneficios36;
+  v_m_id uuid;
+  v_m_val integer;
+  v_fila_cnt integer;
+  v_bc private.beneficios_competencia;
+begin
+  perform set_config('request.jwt.claim.sub', v_prof::text, true);
+
+  insert into auth.users (id, email) values
+    (v_abaixo, 'c7-abaixo@local.invalid'),
+    (v_acima,  'c7-acima@local.invalid'),
+    (v_liq,    'c7-liq@local.invalid'),
+    (v_branco, 'c7-branco@local.invalid')
+  on conflict (id) do nothing;
+
+  insert into public.alunos (user_id, nome, email, ativo, cobranca_automatica) values
+    (v_abaixo, 'Caso7 Abaixo', 'c7-abaixo@local.invalid', true, false),
+    (v_acima,  'Caso7 Acima',  'c7-acima@local.invalid',  true, false),
+    (v_liq,    'Caso7 Liquida','c7-liq@local.invalid',    true, false),
+    (v_branco, 'Caso7 Branco', 'c7-branco@local.invalid', true, false)
+  on conflict (user_id) do nothing;
+
+  -- 7.1 Renovação negociada ABAIXO da tabela (tabela 30000, renovação 24000, sem desconto)
+  perform public.inscrever27(jsonb_build_object(
+    'modalidade', 'individual', 'nome', 'Caso7 Abaixo', 'whatsapp', '31999990701',
+    'serie', '3o EM', 'disciplina', 'matematica', 'formatoPreferido', 'online',
+    'ehMenor', false, 'turmasInteresseIds', '[]'::jsonb
+  ));
+  select id, versao into strict v_fila_id, v_fila_ver
+  from private.fila27 where contato->>'whatsapp' = '31999990701'
+  order by criado desc limit 1;
+
+  v_prop := public.propor_matricula27(v_fila_id, jsonb_build_object(
+    'modalidade', 'individual', 'versao', v_fila_ver,
+    'inicio', '2027-02-10', 'proxima', '2027-03-10',
+    'email', 'c7-abaixo@local.invalid', 'total', 30000, 'renovacao', 24000,
+    'termo', v_termo, 'aluno', v_abaixo, 'turno', null,
+    'calendario', jsonb_build_object(
+      '2027-03', '2027-03-10', '2027-04', '2027-04-12',
+      '_beneficios36', jsonb_build_object(
+        'valor_tabela_centavos', 30000,
+        'valor_renovacao_centavos', 24000,
+        'valor_bruto_centavos', 24000,
+        'percentual_aplicado', 0,
+        'desconto_liquido_em_renovacao', false,
+        'renovacao_bruta_confirmada', true,
+        'recesso_julho', true
+      )
+    )
+  ));
+  v_chave := (v_prop->>'chave')::uuid;
+  v_mat_read := public.matricula27(v_chave, 'c7-abaixo@local.invalid');
+  perform public.matricula27(v_chave, 'c7-abaixo@local.invalid', 'Caso7 Abaixo', v_mat_read->>'hash');
+  select fatura, aceito into strict v_fatura, v_aceito from private.matricula_link27 where chave = v_chave;
+  update public.mensalidades
+  set asaas_cliente_id = 'cus_c7_abaixo', asaas_payment_id = 'pay_c7_abaixo_01', pago_em = v_aceito + interval '1 second'
+  where id = v_fatura;
+
+  select valor into strict v_px_val from private.planos_pix where aluno_id = v_abaixo;
+  select * into strict v_pb from private.planos_base_beneficios36 where aluno_id = v_abaixo;
+  if v_px_val <> 24000 or v_pb.valor_bruto_centavos <> 24000 or v_pb.origem_base <> 'matricula27_renovacao' or v_pb.base_confiavel is not true then
+    raise exception 'FALHA_CASO7_ABAIXO_PLANO: px=% pb=%', v_px_val, to_jsonb(v_pb);
+  end if;
+
+  -- 7.2 Renovação ACIMA da tabela (tabela 30000, renovação 35000, sem desconto)
+  perform public.inscrever27(jsonb_build_object(
+    'modalidade', 'individual', 'nome', 'Caso7 Acima', 'whatsapp', '31999990702',
+    'serie', '3o EM', 'disciplina', 'matematica', 'formatoPreferido', 'online',
+    'ehMenor', false, 'turmasInteresseIds', '[]'::jsonb
+  ));
+  select id, versao into strict v_fila_id, v_fila_ver
+  from private.fila27 where contato->>'whatsapp' = '31999990702'
+  order by criado desc limit 1;
+
+  v_prop := public.propor_matricula27(v_fila_id, jsonb_build_object(
+    'modalidade', 'individual', 'versao', v_fila_ver,
+    'inicio', '2027-02-10', 'proxima', '2027-03-10',
+    'email', 'c7-acima@local.invalid', 'total', 30000, 'renovacao', 35000,
+    'termo', v_termo, 'aluno', v_acima, 'turno', null,
+    'calendario', jsonb_build_object(
+      '2027-03', '2027-03-10', '2027-04', '2027-04-12',
+      '_beneficios36', jsonb_build_object(
+        'valor_tabela_centavos', 30000,
+        'valor_renovacao_centavos', 35000,
+        'valor_bruto_centavos', 35000,
+        'percentual_aplicado', 0,
+        'desconto_liquido_em_renovacao', false,
+        'renovacao_bruta_confirmada', true,
+        'recesso_julho', true
+      )
+    )
+  ));
+  v_chave := (v_prop->>'chave')::uuid;
+  v_mat_read := public.matricula27(v_chave, 'c7-acima@local.invalid');
+  perform public.matricula27(v_chave, 'c7-acima@local.invalid', 'Caso7 Acima', v_mat_read->>'hash');
+  select fatura, aceito into strict v_fatura, v_aceito from private.matricula_link27 where chave = v_chave;
+  update public.mensalidades
+  set asaas_cliente_id = 'cus_c7_acima', asaas_payment_id = 'pay_c7_acima_01', pago_em = v_aceito + interval '1 second'
+  where id = v_fatura;
+
+  select valor into strict v_px_val from private.planos_pix where aluno_id = v_acima;
+  if v_px_val <> 35000 then
+    raise exception 'FALHA_CASO7_ACIMA_PLANO: esperado 35000, obtido %', v_px_val;
+  end if;
+
+  -- 7.3 Renovação LÍQUIDA / AMBÍGUA (percentual 10%, renovação 27000 < tabela 30000)
+  perform public.inscrever27(jsonb_build_object(
+    'modalidade', 'individual', 'nome', 'Caso7 Liquida', 'whatsapp', '31999990703',
+    'serie', '3o EM', 'disciplina', 'matematica', 'formatoPreferido', 'online',
+    'ehMenor', false, 'turmasInteresseIds', '[]'::jsonb
+  ));
+  select id, versao into strict v_fila_id, v_fila_ver
+  from private.fila27 where contato->>'whatsapp' = '31999990703'
+  order by criado desc limit 1;
+
+  v_prop := public.propor_matricula27(v_fila_id, jsonb_build_object(
+    'modalidade', 'individual', 'versao', v_fila_ver,
+    'inicio', '2027-02-10', 'proxima', '2027-03-10',
+    'email', 'c7-liq@local.invalid', 'total', 27000, 'renovacao', 27000,
+    'termo', v_termo, 'aluno', v_liq, 'turno', null,
+    'calendario', jsonb_build_object(
+      '2027-03', '2027-03-10', '2027-04', '2027-04-12',
+      '_beneficios36', jsonb_build_object(
+        'valor_tabela_centavos', 30000,
+        'valor_renovacao_centavos', 27000,
+        'valor_bruto_centavos', 27000,
+        'percentual_aplicado', 10,
+        'desconto_liquido_em_renovacao', true,
+        'renovacao_bruta_confirmada', false,
+        'recesso_julho', true
+      )
+    )
+  ));
+  v_chave := (v_prop->>'chave')::uuid;
+  v_mat_read := public.matricula27(v_chave, 'c7-liq@local.invalid');
+  perform public.matricula27(v_chave, 'c7-liq@local.invalid', 'Caso7 Liquida', v_mat_read->>'hash');
+  select fatura, aceito into strict v_fatura, v_aceito from private.matricula_link27 where chave = v_chave;
+  update public.mensalidades
+  set asaas_cliente_id = 'cus_c7_liq', asaas_payment_id = 'pay_c7_liq_01', pago_em = v_aceito + interval '1 second'
+  where id = v_fatura;
+
+  select * into strict v_pb from private.planos_base_beneficios36 where aluno_id = v_liq;
+  if v_pb.base_confiavel is not false or v_pb.origem_base <> 'renovacao_liquida' then
+    raise exception 'FALHA_CASO7_LIQ_PLANO: esperado base_confiavel=false/renovacao_liquida, obtido %', to_jsonb(v_pb);
+  end if;
+
+  -- 7.4 Renovação EM BRANCO (renovacao = null) -> NÃO cria private.planos_pix
+  perform public.inscrever27(jsonb_build_object(
+    'modalidade', 'individual', 'nome', 'Caso7 Branco', 'whatsapp', '31999990704',
+    'serie', '3o EM', 'disciplina', 'matematica', 'formatoPreferido', 'online',
+    'ehMenor', false, 'turmasInteresseIds', '[]'::jsonb
+  ));
+  select id, versao into strict v_fila_id, v_fila_ver
+  from private.fila27 where contato->>'whatsapp' = '31999990704'
+  order by criado desc limit 1;
+
+  v_prop := public.propor_matricula27(v_fila_id, jsonb_build_object(
+    'modalidade', 'individual', 'versao', v_fila_ver,
+    'inicio', '2027-02-10', 'proxima', '2027-03-10',
+    'email', 'c7-branco@local.invalid', 'total', 30000, 'renovacao', null,
+    'termo', v_termo, 'aluno', v_branco, 'turno', null,
+    'calendario', jsonb_build_object(
+      '2027-03', '2027-03-10', '2027-04', '2027-04-12',
+      '_beneficios36', jsonb_build_object(
+        'valor_tabela_centavos', 30000,
+        'valor_renovacao_centavos', null,
+        'valor_bruto_centavos', 30000,
+        'percentual_aplicado', 0,
+        'desconto_liquido_em_renovacao', false,
+        'renovacao_bruta_confirmada', false,
+        'recesso_julho', true
+      )
+    )
+  ));
+  v_chave := (v_prop->>'chave')::uuid;
+  v_mat_read := public.matricula27(v_chave, 'c7-branco@local.invalid');
+  perform public.matricula27(v_chave, 'c7-branco@local.invalid', 'Caso7 Branco', v_mat_read->>'hash');
+  select fatura, aceito into strict v_fatura, v_aceito from private.matricula_link27 where chave = v_chave;
+  update public.mensalidades
+  set asaas_cliente_id = 'cus_c7_branco', asaas_payment_id = 'pay_c7_branco_01', pago_em = v_aceito + interval '1 second'
+  where id = v_fatura;
+
+  if exists (select 1 from private.planos_pix where aluno_id = v_branco) then
+    raise exception 'FALHA_CASO7_BRANCO_PLANO: renovacao em branco nao deve criar planos_pix';
+  end if;
+
+  -- Executa reservar_pix para março (2027-03-06)
+  perform private.reservar_pix(date '2027-03-06');
+
+  -- Abaixo: emite 24000 + fila_pix
+  select id, valor_centavos into strict v_m_id, v_m_val
+  from public.mensalidades
+  where aluno_id = v_abaixo and competencia = date '2027-03-01' and descricao_avulsa is null;
+  select count(*) into v_fila_cnt from private.fila_pix where fatura = v_m_id;
+  if v_m_val <> 24000 or v_fila_cnt <> 1 then
+    raise exception 'FALHA_CASO7_ABAIXO_EMISSAO: esperado 24000 e 1 fila_pix, obtido val=% fila=%', v_m_val, v_fila_cnt;
+  end if;
+
+  -- Acima: emite 35000
+  select valor_centavos into strict v_m_val
+  from public.mensalidades
+  where aluno_id = v_acima and competencia = date '2027-03-01' and descricao_avulsa is null;
+  if v_m_val <> 35000 then
+    raise exception 'FALHA_CASO7_ACIMA_EMISSAO: esperado 35000, obtido %', v_m_val;
+  end if;
+
+  -- Líquida/ambígua: NÃO emite Pix e grava aguardando_conferencia_base
+  if exists (select 1 from public.mensalidades where aluno_id = v_liq and competencia = date '2027-03-01' and descricao_avulsa is null) then
+    raise exception 'FALHA_CASO7_LIQ_EMISSAO: renovacao liquida/ambigua nao deve emitir Pix';
+  end if;
+  select * into strict v_bc from private.beneficios_competencia where aluno_id = v_liq and competencia = date '2027-03-01';
+  if v_bc.status_competencia <> 'aguardando_conferencia_base' then
+    raise exception 'FALHA_CASO7_LIQ_STATUS: esperado aguardando_conferencia_base, obtido %', v_bc.status_competencia;
+  end if;
+
+  -- Em branco: NÃO emite Pix
+  if exists (select 1 from public.mensalidades where aluno_id = v_branco and competencia = date '2027-03-01' and descricao_avulsa is null) then
+    raise exception 'FALHA_CASO7_BRANCO_EMISSAO: renovacao em branco nao deve emitir Pix';
+  end if;
+end $$;
+
+-- =============================================================================
+-- 8) CASO 8: AJUSTE MENSAL, BASE E ARREDONDAMENTO (SIMULAÇÃO VS EFETIVO + PIX EMITIDO)
+-- =============================================================================
+do $$
+declare
+  v_prof uuid := '00000000-0000-0000-0000-000000000001';
+  v_aluno uuid := '80000000-0000-0000-0000-000000000001';
+  v_rec   uuid := '80000000-0000-0000-0000-000000000002';
+  v_res jsonb;
+  v_m_val integer;
+  v_bc private.beneficios_competencia;
+  v_params private.beneficios_competencia_params36;
+begin
+  perform set_config('request.jwt.claim.sub', v_prof::text, true);
+
+  insert into auth.users (id, email) values
+    (v_aluno, 'c8-aluno@local.invalid'),
+    (v_rec,   'c8-rec@local.invalid')
+  on conflict (id) do nothing;
+
+  insert into public.alunos (user_id, nome, email, ativo, cobranca_automatica) values
+    (v_aluno, 'Caso8 Aluno', 'c8-aluno@local.invalid', true, true),
+    (v_rec,   'Caso8 Rec',   'c8-rec@local.invalid',   true, true)
+  on conflict (user_id) do nothing;
+
+  insert into private.planos_pix (aluno_id, inicio, dia, valor, cliente, ativo) values
+    (v_aluno, date '2027-02-01', 10, 30000, 'cus_c8_aluno', true)
+  on conflict (aluno_id) do nothing;
+
+  insert into private.planos_base_beneficios36 (
+    aluno_id, valor_bruto_centavos, base_confiavel, origem_base, recesso_julho
+  ) values (
+    v_aluno, 30000, true, 'docente_confirmada', false
+  ) on conflict (aluno_id) do nothing;
+
+  -- Mensalidade de fevereiro paga para ambos (usada para elegibilidade de indicação em maio)
+  insert into public.mensalidades (
+    aluno_id, competencia, valor_centavos, vencimento, acesso_ate, asaas_cliente_id, pago_em
+  ) values
+    (v_aluno, date '2027-02-01', 30000, date '2027-02-10',
+     timestamptz '2027-03-13 00:00:00-03', 'cus_c8_aluno', timestamptz '2027-02-08 10:00:00-03'),
+    (v_rec,   date '2027-02-01', 30000, date '2027-02-10',
+     timestamptz '2027-03-13 00:00:00-03', 'cus_c8_rec',   timestamptz '2027-02-08 10:00:00-03')
+  on conflict (aluno_id, competencia) do nothing;
+
+  -- 8.1 previa_competencia com ajuste 21000 é apenas simulação (NÃO grava em params36 nem valores_pix)
+  v_res := public.indicacoes_painel('previa_competencia', jsonb_build_object(
+    'aluno_id', v_aluno, 'competencia', '2027-04-01',
+    'ajuste_manual_centavos', 21000, 'referencia_data', '2027-04-06'
+  ));
+  if exists (select 1 from private.beneficios_competencia_params36 where aluno_id = v_aluno and competencia = date '2027-04-01')
+     or exists (select 1 from private.valores_pix where aluno_id = v_aluno and mes = date '2027-04-01') then
+    raise exception 'FALHA_CASO8_PREVIA_GRAVOU: previa_competencia nao pode gravar params36 nem valores_pix';
+  end if;
+
+  -- 8.2 recalcular_competencia com ajuste 21000 grava em params36 e valores_pix
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-aj-21000', 'motivo', 'Define ajuste 21000 em abril',
+    'aluno_id', v_aluno, 'competencia', '2027-04-01',
+    'ajuste_manual_centavos', 21000, 'referencia_data', '2027-04-06'
+  ));
+  select * into strict v_params from private.beneficios_competencia_params36 where aluno_id = v_aluno and competencia = date '2027-04-01';
+  if v_params.ajuste_manual_centavos <> 21000
+     or (select valor from private.valores_pix where aluno_id = v_aluno and mes = date '2027-04-01') <> 21000 then
+    raise exception 'FALHA_CASO8_AJUSTE_GRAVACAO: params36/valores_pix nao gravaram 21000';
+  end if;
+
+  -- 8.3 Reavaliar elegibilidade SEM passar ajuste_manual_centavos MANTÉM 21000
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-reav-manter', 'motivo', 'Reavaliacao sem passar ajuste deve manter 21000',
+    'aluno_id', v_aluno, 'competencia', '2027-04-01',
+    'referencia_data', '2027-04-06'
+  ));
+  select * into strict v_params from private.beneficios_competencia_params36 where aluno_id = v_aluno and competencia = date '2027-04-01';
+  if v_params.ajuste_manual_centavos <> 21000 then
+    raise exception 'FALHA_CASO8_MANTER: reavaliacao descartou ajuste 21000 (%)', v_params.ajuste_manual_centavos;
+  end if;
+
+  -- 8.4 Substituir ajuste (21000 -> 22000) e emitir via reservar_pix -> emite 22000!
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-aj-22000', 'motivo', 'Substitui ajuste para 22000',
+    'aluno_id', v_aluno, 'competencia', '2027-04-01',
+    'ajuste_manual_centavos', 22000, 'referencia_data', '2027-04-06'
+  ));
+  perform private.reservar_pix(date '2027-04-06');
+
+  select valor_centavos into strict v_m_val
+  from public.mensalidades
+  where aluno_id = v_aluno and competencia = date '2027-04-01' and descricao_avulsa is null;
+  if v_m_val <> 22000 then
+    raise exception 'FALHA_CASO8_EMISSAO_AJUSTE: esperado 22000 na mensalidade, obtido %', v_m_val;
+  end if;
+
+  -- 8.5 Ajuste após Pix já emitido: mensalidades.valor_centavos permanece 22000 e divergencia_pix = true
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-aj-pos-pix', 'motivo', 'Ajuste apos Pix ja emitido',
+    'aluno_id', v_aluno, 'competencia', '2027-04-01',
+    'ajuste_manual_centavos', 19000, 'referencia_data', '2027-04-06'
+  ));
+  select valor_centavos into strict v_m_val
+  from public.mensalidades
+  where aluno_id = v_aluno and competencia = date '2027-04-01' and descricao_avulsa is null;
+  select * into strict v_bc from private.beneficios_competencia where aluno_id = v_aluno and competencia = date '2027-04-01';
+  if v_m_val <> 22000 or v_bc.divergencia_pix is not true then
+    raise exception 'FALHA_CASO8_POS_PIX: mensalidade=% divergencia=%', v_m_val, v_bc.divergencia_pix;
+  end if;
+
+  -- 8.6 Apagar ajuste (limpar_ajuste = true) em maio -> volta à base do plano (30000 - 10% = 27000)
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-mai-aj', 'motivo', 'Define ajuste temporario em maio',
+    'aluno_id', v_aluno, 'competencia', '2027-05-01',
+    'ajuste_manual_centavos', 21000, 'referencia_data', '2027-05-06'
+  ));
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-mai-limpar', 'motivo', 'Limpa ajuste em maio',
+    'aluno_id', v_aluno, 'competencia', '2027-05-01',
+    'limpar_ajuste', true, 'referencia_data', '2027-05-06'
+  ));
+  if exists (select 1 from private.beneficios_competencia_params36 where aluno_id = v_aluno and competencia = date '2027-05-01')
+     or exists (select 1 from private.valores_pix where aluno_id = v_aluno and mes = date '2027-05-01') then
+    raise exception 'FALHA_CASO8_LIMPAR: limpar_ajuste nao removeu params36/valores_pix';
+  end if;
+
+  -- 8.7 base_centavos override (25005) + arredondamento floor vs ceil persistidos e respeitados na emissão
+  -- Cria indicação 10% a partir de maio: 10% de 25005 = 2500.5 -> floor: desconto 2500 (total 22505); ceil: desconto 2501 (total 22504)
+  perform public.indicacoes_painel('criar_vinculo', jsonb_build_object(
+    'acao_key', 'c8-vinc-0001', 'motivo', 'Indicacao 10% para teste de arredondamento floor/ceil',
+    'tipo', 'indicacao_comum', 'indicador_aluno_id', v_aluno,
+    'indicado_aluno_id', v_rec, 'competencia_inicial', '2027-05-01'
+  ));
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-mai-floor', 'motivo', 'Base override 25005 com floor',
+    'aluno_id', v_aluno, 'competencia', '2027-05-01',
+    'base_centavos', 25005, 'arredondamento', 'floor', 'referencia_data', '2027-05-06'
+  ));
+  select * into strict v_bc from private.beneficios_competencia where aluno_id = v_aluno and competencia = date '2027-05-01';
+  if v_bc.total_centavos <> 22505 then
+    raise exception 'FALHA_CASO8_FLOOR: esperado 22505, obtido %', v_bc.total_centavos;
+  end if;
+
+  perform public.indicacoes_painel('recalcular_competencia', jsonb_build_object(
+    'acao_key', 'c8-mai-ceil', 'motivo', 'Altera arredondamento para ceil mantendo base 25005',
+    'aluno_id', v_aluno, 'competencia', '2027-05-01',
+    'arredondamento', 'ceil', 'referencia_data', '2027-05-06'
+  ));
+  perform private.reservar_pix(date '2027-05-06');
+  select valor_centavos into strict v_m_val
+  from public.mensalidades
+  where aluno_id = v_aluno and competencia = date '2027-05-01' and descricao_avulsa is null;
+  if v_m_val <> 22504 then
+    raise exception 'FALHA_CASO8_CEIL_EMISSAO: esperado 22504 (ceil com base 25005), obtido %', v_m_val;
+  end if;
+end $$;
+
+-- =============================================================================
+-- 9) CASO 9: JULHO OBRIGATÓRIO EM CONTRATOS 2027 VS LEGADOS + AGUARDANDO_RETORNO_AGOSTO
+-- =============================================================================
+do $$
+declare
+  v_prof uuid := '00000000-0000-0000-0000-000000000001';
+  v_c27  uuid := '90000000-0000-0000-0000-000000000001';
+  v_leg  uuid := '90000000-0000-0000-0000-000000000002';
+  v_fila_id uuid;
+  v_fila_ver integer;
+  v_prop jsonb;
+  v_chave uuid;
+  v_mat_read jsonb;
+  v_fatura uuid;
+  v_aceito timestamptz;
+  v_termo text := repeat('Termo oficial de matricula 2027 com recesso obrigatorio em julho. ', 10);
+  v_falhou boolean;
+  v_bc private.beneficios_competencia;
+  v_val_jul integer;
+  v_val_ago integer;
+begin
+  perform set_config('request.jwt.claim.sub', v_prof::text, true);
+
+  insert into auth.users (id, email) values
+    (v_c27, 'c9-c27@local.invalid'),
+    (v_leg, 'c9-leg@local.invalid')
+  on conflict (id) do nothing;
+
+  insert into public.alunos (user_id, nome, email, ativo, cobranca_automatica) values
+    (v_c27, 'Caso9 Contrato27', 'c9-c27@local.invalid', true, false),
+    (v_leg, 'Caso9 Legado',     'c9-leg@local.invalid', true, true)
+  on conflict (user_id) do nothing;
+
+  -- 9.1 propor_matricula27 com recesso_julho = false deve ser REJEITADO com RECESSO_OBRIGATORIO_CONTRATO27
+  perform public.inscrever27(jsonb_build_object(
+    'modalidade', 'individual', 'nome', 'Caso9 Contrato27', 'whatsapp', '31999990901',
+    'serie', '3o EM', 'disciplina', 'matematica', 'formatoPreferido', 'online',
+    'ehMenor', false, 'turmasInteresseIds', '[]'::jsonb
+  ));
+  select id, versao into strict v_fila_id, v_fila_ver
+  from private.fila27 where contato->>'whatsapp' = '31999990901'
+  order by criado desc limit 1;
+
+  v_falhou := false;
+  begin
+    perform public.propor_matricula27(v_fila_id, jsonb_build_object(
+      'modalidade', 'individual', 'versao', v_fila_ver,
+      'inicio', '2027-02-10', 'proxima', '2027-03-10',
+      'email', 'c9-c27@local.invalid', 'total', 30000, 'renovacao', 30000,
+      'termo', v_termo, 'aluno', v_c27, 'turno', null,
+      'calendario', jsonb_build_object(
+        '2027-03', '2027-03-10', '2027-08', '2027-08-10',
+        '_beneficios36', jsonb_build_object('valor_bruto_centavos', 30000, 'recesso_julho', false)
+      )
+    ));
+  exception when others then
+    if sqlerrm like '%RECESSO_OBRIGATORIO_CONTRATO27%' then
+      v_falhou := true;
+    end if;
+  end;
+  if not v_falhou then
+    raise exception 'FALHA_CASO9_PROPOR_RECESSO: propor_matricula27 aceitou recesso_julho=false';
+  end if;
+
+  -- Cria contrato 2027 válido (recesso_julho = true) e quita 1ª mensalidade
+  v_prop := public.propor_matricula27(v_fila_id, jsonb_build_object(
+    'modalidade', 'individual', 'versao', v_fila_ver,
+    'inicio', '2027-02-10', 'proxima', '2027-03-10',
+    'email', 'c9-c27@local.invalid', 'total', 30000, 'renovacao', 30000,
+    'termo', v_termo, 'aluno', v_c27, 'turno', null,
+    'calendario', jsonb_build_object(
+      '2027-03', '2027-03-10', '2027-08', '2027-08-10',
+      '_beneficios36', jsonb_build_object('valor_bruto_centavos', 30000, 'recesso_julho', true)
+    )
+  ));
+  v_chave := (v_prop->>'chave')::uuid;
+  v_mat_read := public.matricula27(v_chave, 'c9-c27@local.invalid');
+  perform public.matricula27(v_chave, 'c9-c27@local.invalid', 'Caso9 Contrato27', v_mat_read->>'hash');
+  select fatura, aceito into strict v_fatura, v_aceito from private.matricula_link27 where chave = v_chave;
+  update public.mensalidades
+  set asaas_cliente_id = 'cus_c9_c27', asaas_payment_id = 'pay_c9_c27_01', pago_em = v_aceito + interval '1 second'
+  where id = v_fatura;
+
+  -- 9.2 configurar_plano_beneficio com recesso_julho = false em contrato 2027 ativo -> REJEITADO
+  v_falhou := false;
+  begin
+    perform public.indicacoes_painel('configurar_plano_beneficio', jsonb_build_object(
+      'acao_key', 'c9-cfg-recesso-false', 'motivo', 'Tentativa de desligar recesso em contrato 2027',
+      'aluno_id', v_c27, 'recesso_julho', false
+    ));
+  exception when others then
+    if sqlerrm like '%RECESSO_OBRIGATORIO_CONTRATO27%' then
+      v_falhou := true;
+    end if;
+  end;
+  if not v_falhou then
+    raise exception 'FALHA_CASO9_CFG_RECESSO: configurar_plano_beneficio aceitou recesso_julho=false em contrato 2027';
+  end if;
+
+  -- 9.3 Contrato legado (sem matricula_link27) com recesso_julho = false
+  insert into private.planos_pix (aluno_id, inicio, dia, valor, cliente, ativo) values
+    (v_leg, date '2027-02-01', 10, 42000, 'cus_c9_leg', true)
+  on conflict (aluno_id) do nothing;
+  insert into private.planos_base_beneficios36 (
+    aluno_id, valor_bruto_centavos, base_confiavel, origem_base, recesso_julho
+  ) values (
+    v_leg, 42000, true, 'docente_confirmada', false
+  ) on conflict (aluno_id) do nothing;
+
+  -- Emite julho e agosto
+  perform private.reservar_pix(date '2027-07-06');
+  perform private.reservar_pix(date '2027-08-06');
+
+  -- Contrato 2027 em agosto sem retorno_agosto_confirmado: NÃO emite e grava aguardando_retorno_agosto
+  if exists (select 1 from public.mensalidades where aluno_id = v_c27 and competencia = date '2027-08-01' and descricao_avulsa is null) then
+    raise exception 'FALHA_CASO9_AGO_EMITIDO: contrato 2027 emitiu agosto sem retorno_agosto_confirmado';
+  end if;
+  select * into strict v_bc from private.beneficios_competencia where aluno_id = v_c27 and competencia = date '2027-08-01';
+  if v_bc.status_competencia <> 'aguardando_retorno_agosto' then
+    raise exception 'FALHA_CASO9_AGO_STATUS: esperado aguardando_retorno_agosto, obtido %', v_bc.status_competencia;
+  end if;
+
+  -- Legado emite julho e agosto normalmente
+  select valor_centavos into strict v_val_jul from public.mensalidades where aluno_id = v_leg and competencia = date '2027-07-01' and descricao_avulsa is null;
+  select valor_centavos into strict v_val_ago from public.mensalidades where aluno_id = v_leg and competencia = date '2027-08-01' and descricao_avulsa is null;
+  if v_val_jul <> 42000 or v_val_ago <> 42000 then
+    raise exception 'FALHA_CASO9_LEGADO: esperado 42000 em julho e agosto, obtido jul=% ago=%', v_val_jul, v_val_ago;
+  end if;
+end $$;
+
+-- =============================================================================
+-- 10) CASO 10: CALENDÁRIO COM DOIS MUNICÍPIOS + NULL SEGURO + VIRADA DE MÊS
+-- =============================================================================
+do $$
+declare
+  v_prof uuid := '00000000-0000-0000-0000-000000000001';
+  v_d1 date;
+  v_d2 date;
+  v_d3 date;
+  v_d4 date;
+  v_d5 date;
+begin
+  perform set_config('request.jwt.claim.sub', v_prof::text, true);
+
+  perform public.indicacoes_painel('registrar_feriado', jsonb_build_object(
+    'acao_key', 'c10-fer-sp-0413', 'motivo', 'Feriado municipal sintetico SP',
+    'data', '2027-04-13', 'escopo', 'municipal', 'uf', 'SP', 'municipio', 'cidade ficticia',
+    'nome', 'Aniversario Cidade Ficticia SP'
+  ));
+  perform public.indicacoes_painel('registrar_feriado', jsonb_build_object(
+    'acao_key', 'c10-fer-mg-0430', 'motivo', 'Feriado municipal sintetico MG virada de mes',
+    'data', '2027-04-30', 'escopo', 'municipal', 'uf', 'MG', 'municipio', 'congonhas',
+    'nome', 'Feriado Municipal Congonhas'
+  ));
+
+  v_d1 := private.proximo_dia_util_ind36(date '2027-04-13', 'MG', 'congonhas');
+  v_d2 := private.proximo_dia_util_ind36(date '2027-04-13', null, null);
+  v_d3 := private.proximo_dia_util_ind36(date '2027-04-13', 'SP', 'cidade ficticia');
+  v_d4 := private.proximo_dia_util_ind36(date '2027-04-30', 'MG', 'congonhas');
+  v_d5 := private.proximo_dia_util_ind36(date '2027-04-30', 'SP', 'cidade ficticia');
+
+  if v_d1 <> date '2027-04-13' then
+    raise exception 'FALHA_CASO10_D1: esperado 2027-04-13 (MG/congonhas), obtido %', v_d1;
+  end if;
+  if v_d2 <> date '2027-04-13' then
+    raise exception 'FALHA_CASO10_D2: esperado 2027-04-13 (null/null nao pode puxar feriado de SP), obtido %', v_d2;
+  end if;
+  if v_d3 <> date '2027-04-14' then
+    raise exception 'FALHA_CASO10_D3: esperado 2027-04-14 (SP/cidade ficticia), obtido %', v_d3;
+  end if;
+  if v_d4 <> date '2027-05-03' then
+    raise exception 'FALHA_CASO10_D4: esperado 2027-05-03 (MG/congonhas virada de mes + 01/05 + fim de semana), obtido %', v_d4;
+  end if;
+  if v_d5 <> date '2027-04-30' then
+    raise exception 'FALHA_CASO10_D5: esperado 2027-04-30 (SP/cidade ficticia), obtido %', v_d5;
   end if;
 end $$;
