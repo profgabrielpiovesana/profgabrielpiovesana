@@ -167,7 +167,13 @@ export function createPortalApi(client) {
       if (!row) throw new Error('Material indisponível.');
       return mappedMaterial(row);
     },
-    async publishMaterial({ metadata, file, studentIds }) {
+    async turmas(acao, dados = {}) {
+      const { data, error } = await client.rpc('turmas37', { acao, dados });
+      if (error) throw Error(error.code === '23505' ? 'Já existe uma turma com esse nome.'
+        : error.code === 'P0001' ? error.message : 'Não foi possível atualizar as turmas. Confira sua conexão e atualize.');
+      return data;
+    },
+    async publishMaterial({ metadata, file, studentIds, turma }) {
       await teacherOnly(this);
       const checked = validateMaterial({ ...metadata, studentIds });
       if (!checked.ok) throw new Error(Object.values(checked.errors).join(' '));
@@ -180,11 +186,12 @@ export function createPortalApi(client) {
         const upload = await bucket.upload(path, file, { contentType: 'application/pdf', upsert: false });
         if (upload.error) throw upload.error;
         rpcOutcome = 'unknown';
-        const { data, error } = await client.rpc('save_material', {
-          p_id: null,
-          p_metadata: materialMetadata(checked.data, { object_path: path, nome_original: file.name, publicado: true }),
-          p_student_ids: checked.data.studentIds,
-        });
+        const fields = materialMetadata(checked.data, { object_path: path, nome_original: file.name, publicado: true });
+        const { data, error } = turma
+          ? await client.rpc('turmas37', { acao: 'publicar', dados: {
+              id: turma.id, versao: turma.versao, alunos: checked.data.studentIds, metadata: fields,
+            } })
+          : await client.rpc('save_material', { p_id: null, p_metadata: fields, p_student_ids: checked.data.studentIds });
         if (error) {
           // A SQLSTATE from the database confirms the transaction was rejected.
           if (typeof error.code === 'string' && /^(22|23|42|P0)[0-9A-Z]{3}$/.test(error.code)) rpcOutcome = 'sql-rejected';

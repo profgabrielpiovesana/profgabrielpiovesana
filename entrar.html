@@ -24,7 +24,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="estilos/docente.css?v=36"><link rel="stylesheet" href="scripts/katex/katex.min.css"><link rel="stylesheet" href="estilos/formulas.css?v=38"></head>
+<link rel="stylesheet" href="estilos/docente.css?v=39"><link rel="stylesheet" href="scripts/katex/katex.min.css"><link rel="stylesheet" href="estilos/formulas.css?v=38"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container portal-header" aria-label="Navegação principal"><a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a class="portal-free-link" href="index.html#materiais">Materiais gratuitos</a>
   <div class="portal-header-actions">
@@ -213,7 +213,7 @@
       <a href="interessados.html" data-gp-icon="user">Interessados</a>
       <a href="interessados.html#matriculas" data-gp-icon="doc">Matrículas</a>
       <button type="button" data-gp-icon="people" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="false">Alunos</button>
-      <a href="interessados.html#resumo-turnos" data-gp-icon="book">Turmas</a>
+      <button type="button" data-gp-icon="book" data-teacher-page="teacher-turmas" aria-controls="teacher-turmas" aria-pressed="false">Turmas</button>
       <strong>Ensino</strong>
       <button type="button" data-gp-icon="folder" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
       <button type="button" data-gp-icon="video" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
@@ -226,6 +226,27 @@
       <div class="gp-title"><div><h3>Olá, Gabriel!</h3><span id="gp-date"></span></div><a class="btn dark" href="interessados.html#matriculas" data-gp-icon="doc">Ver matrículas</a></div>
       <div id="gp-summary" aria-live="polite">Carregando resumo…</div>
       <button type="button" id="gp-refresh" class="btn outline">Atualizar resumo</button>
+    </section>
+    <section id="teacher-turmas" hidden aria-labelledby="tur-title">
+      <div class="tur-head"><h3 id="tur-title">Turmas</h3><a href="interessados.html#resumo-turnos">Ver interessados por turno</a></div>
+      <p>Organize os alunos e envie PDFs para <strong>Enviados pra mim</strong>. A turma não altera contratos, cobranças ou permissões de acesso.</p>
+      <div class="actions"><button type="button" id="tur-new" class="btn dark">Nova turma</button>
+        <button type="button" id="tur-refresh" class="btn outline">Atualizar</button>
+        <label><input type="checkbox" id="tur-closed"> Mostrar encerradas</label></div>
+      <p id="tur-status" role="status"></p>
+      <form id="tur-form" hidden class="tur-card">
+        <h4 id="tur-heading">Nova turma</h4>
+        <label>Nome da turma<input required name="nome" maxlength="80" placeholder="Ex. ENEM • Manhã"></label>
+        <div class="tur-fields">
+          <label>Modalidade<select name="modalidade"><option value="turma-serie">Acompanhamento por série</option><option value="turma-enem">Preparatório ENEM</option><option value="turma-ifmg">Preparatório IFMG</option></select></label>
+          <label>Turno<select name="turno"><option value="indefinido">A definir</option><option value="manha">Manhã</option><option value="tarde">Tarde</option></select></label>
+          <label>Formato<select name="formato"><option value="indefinido">A definir</option><option value="online">Online</option><option value="presencial">Presencial</option></select></label>
+          <label>Capacidade<select name="capacidade"><option>5</option><option>4</option><option>3</option></select></label>
+        </div>
+        <p>Horário a definir</p>
+        <div class="actions"><button class="btn dark">Salvar turma</button><button class="btn outline" type="button" id="tur-cancel">Cancelar</button></div>
+      </form>
+      <div id="tur-grid"></div>
     </section>
     <section id="teacher-alunos" hidden aria-labelledby="students-title"><h3 id="students-title">Alunos</h3><p><a class="btn outline" href="interessados.html">Interessados e reservas 2027</a></p>
       <details class="teacher-form-panel"><summary>Convidar aluno</summary>
@@ -380,8 +401,10 @@
           <option value="">Escolha o destino</option>
           <option value="geral">Todos os alunos ativos</option>
           <option value="individual">Alunos selecionados</option>
+          <option value="turma">Turma inteira</option>
           <option value="legado" hidden>Manter na biblioteca dos destinatários atuais</option>
         </select>
+        <label id="tur-picker" hidden>Turma<select id="tur-target"></select></label>
         <fieldset id="teacher-recipients" hidden>
           <legend>Destinatários</legend>
           <div id="teacher-recipient-list"></div>
@@ -458,4 +481,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=38"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=39"></script></body></html>

@@ -1,3 +1,4 @@
+import { mountTurmas } from './turmas.mjs?v=37';
 import { validatePdf, validDate } from './rules.mjs?v=20261215-pdfs';
 
 const brazilianDate = iso => iso.split('-').reverse().join('/');
@@ -60,18 +61,43 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
   const audienceInput = $('#teacher-material-audience');
   const topicInput = $('#teacher-material-topic');
   const selectedRecipients = () => [...root.querySelectorAll('input[name="recipient"]:checked')].map(input => input.value);
+  const turmas = api.turmas && $('#tur-form') && mountTurmas(root, api, () => controller.students, () => {
+    const target = $('#tur-target').value;
+    if ($('#editing-material-id').value) clearEdit();
+    $('#tur-target').value = target;
+    audienceInput.value = 'turma';
+    root.querySelector('[data-teacher-page="teacher-pdfs"]').click();
+    $('#teacher-upload-panel').open = true;
+    renderDestination();
+    $('#teacher-material-title').focus();
+  }, () => renderDestination());
   const renderDestination = () => {
     const audience = audienceInput.value;
     const general = audience === 'geral';
     const subject = $('#teacher-material-subject').value;
     const type = $('#teacher-material-type').value === 'lista' ? 'Listas' : 'Materiais';
     const topic = topicInput.value.trim();
-    $('#teacher-recipients').hidden = !audience || general;
+    const collective = audience === 'turma';
+    if (turmas) {
+      $('#tur-picker').hidden = !collective;
+      $('#tur-target').required = collective;
+      audienceInput.querySelector('[value="turma"]').hidden = Boolean($('#editing-material-id').value);
+    }
+    $('#teacher-recipients').hidden = !audience || general || collective;
     topicInput.required = general;
     $('#teacher-topic-optional').hidden = general;
     const ids = selectedRecipients();
     const names = controller.students.filter(student => ids.includes(student.user_id)).map(student => student.nome);
     const destination = $('#teacher-material-destination');
+    if (collective) {
+      const group = turmas.current();
+      const list = turmas.recipients();
+      destination.textContent = !group ? 'Escolha uma turma.' : list.length
+        ? group.nome + ' · ' + list.length + ' destinatário(s) → Enviados pra mim · ' + list.map(s => s.nome).join(', ') +
+          (list.length < group.alunos.length ? ' · Contas inativas excluídas.' : '')
+        : 'Nenhum aluno ativo nesta turma.';
+      return;
+    }
     destination.textContent = general
       ? ['Todos os alunos ativos', ({ matematica: 'Matemática', fisica: 'Física' })[subject], topic, type].filter(Boolean).join(' → ')
       : audience && names.length
@@ -330,8 +356,9 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
       const refreshed = await controller.refresh();
       if (turn !== generation) return;
       if (refreshed.status !== 'ok') throw refreshed.error;
-      if (resetMaterial) clearEdit();
+      if (resetMaterial && success) clearEdit();
       const removed = render();
+      if (turmas && turn === generation) void turmas.load();
       announce(removed ? `${success} Um destinatário removido ou desativado foi removido da seleção.` : success);
     } catch (error) { if (turn === generation) announce(error?.message || 'Não foi possível concluir. Tente novamente.'); }
     finally {
@@ -354,8 +381,11 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
       const metadata = { title: $('#teacher-material-title').value, type: $('#teacher-material-type').value,
         subject: $('#teacher-material-subject').value,
         date: isoDate(dateInput.value), description: $('#teacher-material-description').value };
-      const studentIds = audienceInput.value === 'geral' ? [] : selectedRecipients();
-      metadata.audience = audienceInput.value;
+      const turma = audienceInput.value === 'turma' ? turmas.current() : null;
+      if (audienceInput.value === 'turma' && (!turma || $('#editing-material-id').value)) throw Error('Confira a turma antes de publicar.');
+      const roster = turma ? turmas.recipients() : [];
+      const studentIds = turma ? roster.map(s => s.user_id) : audienceInput.value === 'geral' ? [] : selectedRecipients();
+      metadata.audience = turma ? 'individual' : audienceInput.value;
       metadata.topic = topicInput.value;
       if (!metadata.audience) throw Error('Escolha quem vai receber os arquivos.');
       if (metadata.audience !== 'geral' && !studentIds.length) throw Error('Selecione os destinatários.');
@@ -373,17 +403,20 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
         const checked = await validatePdf(file);
         if (!checked.ok) throw Error(`${file.name}: ${Object.values(checked.errors).join(' ')}`);
       }
+      if (turn !== generation) return '';
+      if (turma && !confirm('Enviar ' + files.length + ' PDF(s) para ' + turma.nome + '?\n' + roster.map(s => s.nome + ' · ' + s.email).join('\n'))) return '';
       let published = 0;
       try {
         for (const file of files) {
           if (turn !== generation) return '';
           const title = files.length > 1 ? `${metadata.title} — ${file.name.replace(/\.pdf$/iu, '')}`.slice(0, 200) : metadata.title;
-          await api.publishMaterial({ metadata: { ...metadata, title }, studentIds, file });
+          await api.publishMaterial({ metadata: { ...metadata, title }, studentIds, file, turma });
           if (turn !== generation) return '';
           published++;
           selectedFiles = selectedFiles.filter(item => item !== file); renderFiles();
         }
       } catch (error) {
+        if (turma && turn === generation) void turmas.load();
         throw Error(`${published} arquivo(s) publicado(s). ${error.message} Os arquivos restantes continuam selecionados.`);
       }
       let notice = '';
@@ -406,12 +439,12 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
       if (!onSnapshot) announce('Carregando painel...');
       const result = await controller.refresh();
       if (turn !== generation) return;
-      if (result.status === 'ok') { render(); announce(''); }
+      if (result.status === 'ok') { render(); announce(''); if (turmas) void turmas.load(); }
       else {
         onSnapshot?.(null, null);
         announce(result.error?.message || 'Não foi possível carregar o painel.');
       }
     },
-    clear() { generation++; controller.clear(); busy = false; root.removeAttribute('aria-busy'); for (const button of root.querySelectorAll('button:not([data-logout])')) button.disabled = false; clearEdit(); $('#teacher-students').replaceChildren(); $('#teacher-materials').replaceChildren(); $('#teacher-recipient-list').replaceChildren(); },
+    clear() { generation++; if (turmas) turmas.clear(); controller.clear(); busy = false; root.removeAttribute('aria-busy'); for (const button of root.querySelectorAll('button:not([data-logout])')) button.disabled = false; clearEdit(); $('#teacher-students').replaceChildren(); $('#teacher-materials').replaceChildren(); $('#teacher-recipient-list').replaceChildren(); },
   };
 }
