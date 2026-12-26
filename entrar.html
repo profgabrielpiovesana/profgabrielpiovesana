@@ -24,7 +24,7 @@
     }
   })();
 </script>
-</head>
+<link rel="stylesheet" href="estilos/docente.css?v=36"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container portal-header" aria-label="Navegação principal"><a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a class="portal-free-link" href="index.html#materiais">Materiais gratuitos</a>
   <div class="portal-header-actions">
@@ -204,14 +204,27 @@
     <ul id="payments-list" class="portal-list" aria-label="Mensalidades"></ul>
   </section>
   <section class="portal-panel portal-teacher" id="teacher-view" aria-labelledby="teacher-title" hidden>
-    <div class="portal-heading"><div><p class="eyebrow">Área do professor</p><h2 id="teacher-title">Painel do professor</h2></div></div>
-    <nav class="teacher-nav" aria-label="Painel do professor">
-      <button type="button" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="true">Alunos</button>
-      <button type="button" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
-      <button type="button" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
-      <button id="teacher-payments-open" type="button" data-teacher-page="teacher-payments" aria-controls="teacher-payments" aria-pressed="false">Pagamentos</button>
+    <div class="gp-top"><button type="button" id="gp-menu" aria-controls="gp-nav" aria-expanded="true" data-gp-icon="menu">Menu</button><h2 id="teacher-title">Painel do professor</h2></div>
+    <nav id="gp-nav" class="teacher-nav" aria-label="Painel do professor">
+      <button type="button" data-gp-icon="home" data-teacher-page="teacher-home" aria-controls="teacher-home" aria-pressed="true">Visão geral</button>
+      <strong>Atendimento</strong>
+      <a href="interessados.html" data-gp-icon="user">Interessados</a>
+      <a href="interessados.html#matriculas" data-gp-icon="doc">Matrículas</a>
+      <button type="button" data-gp-icon="people" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="false">Alunos</button>
+      <a href="interessados.html#resumo-turnos" data-gp-icon="book">Turmas</a>
+      <strong>Ensino</strong>
+      <button type="button" data-gp-icon="folder" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
+      <button type="button" data-gp-icon="video" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
+      <strong>Gestão</strong>
+      <button id="teacher-payments-open" type="button" data-gp-icon="cash" data-teacher-page="teacher-payments" aria-controls="teacher-payments" aria-pressed="false">Financeiro</button>
+      <button type="button" id="gp-bell" data-gp-icon="bell">Notificações</button>
     </nav>
-    <section id="teacher-alunos" aria-labelledby="students-title"><h3 id="students-title">Alunos</h3><p><a class="btn outline" href="interessados.html">Interessados e reservas 2027</a></p>
+    <section id="teacher-home" aria-label="Visão geral">
+      <div class="gp-title"><div><h3>Olá, Gabriel!</h3><span id="gp-date"></span></div><a class="btn dark" href="interessados.html#matriculas" data-gp-icon="doc">Ver matrículas</a></div>
+      <div id="gp-summary" aria-live="polite">Carregando resumo…</div>
+      <button type="button" id="gp-refresh" class="btn outline">Atualizar resumo</button>
+    </section>
+    <section id="teacher-alunos" hidden aria-labelledby="students-title"><h3 id="students-title">Alunos</h3><p><a class="btn outline" href="interessados.html">Interessados e reservas 2027</a></p>
       <details class="teacher-form-panel"><summary>Convidar aluno</summary>
       <p>Convide um aluno por e-mail. Se o convite foi enviado mas a matrícula não foi salva, use “Completar matrícula” após a confirmação da conta.</p>
       <form id="student-form"><label for="teacher-student-name">Nome</label><input id="teacher-student-name" name="name" required maxlength="160"><label for="teacher-student-email">E-mail</label><input id="teacher-student-email" maxlength="254" name="email" type="email" required><div class="actions"><button class="btn dark" type="submit" data-student-action="invite">Convidar aluno</button><button class="btn outline" type="button" data-student-action="complete">Completar matrícula</button></div></form>
@@ -442,4 +455,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=matricula34"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=36"></script></body></html>

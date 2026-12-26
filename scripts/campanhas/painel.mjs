@@ -324,7 +324,7 @@ function mostrar(mensagemFixa = null){
     const nomeAluno = textoSeguro(c.nome) || 'Sem nome'
     const titulo=tituloPedido(r)
     const expiraRef = r.expira_em || r.prazo || null
-    if(filtro==='ativos' ? !['novo','atendimento','reserva'].includes(r.estado) : filtro!=='todos' && filtro!==r.estado) continue
+    if(filtro==='matriculas' ? !['reserva','confirmado'].includes(r.estado) : filtro==='ativos' ? !['novo','atendimento','reserva'].includes(r.estado) : filtro!=='todos' && filtro!==r.estado) continue
     const textoBusca = normalizarBusca([
       titulo, rotulos[r.estado] || r.estado, c.nome, c.serie, c.email, c.whatsapp,
       c.responsavel, c.telefoneResponsavel, c.disponibilidade, c.observacoes,
@@ -557,9 +557,19 @@ async function carregar(args={}){
   }finally{ocupado=false}
 }
 if (typeof document !== 'undefined') {
+  const destino = window.location.hash.slice(1)
+  if (['matriculas','reserva','confirmado','expirada'].includes(destino)) $('filtro').value=destino
   $('preferencia').onchange=$('filtro').onchange=$('busca').oninput=()=>mostrar()
   $('atualizar').onclick=()=>carregar()
   window.addEventListener('pagehide',()=>{limparPropostas();registros=[];acoesPendentes.clear();formulariosAbertos.clear();$('lista').replaceChildren();$('resumo-turnos')?.replaceChildren()})
   window.addEventListener('pageshow',e=>{if(e.persisted)carregar()})
-  carregar()
+  carregar().then(()=>{
+    if(destino==='resumo-turnos') $('resumo-turnos').scrollIntoView()
+    if(['matriculas','reserva','confirmado','expirada'].includes(destino)){
+      const scope=$('gp-scope')
+      scope.hidden=false
+      scope.style.scrollMarginTop='95px'
+      scope.scrollIntoView()
+    }
+  })
 }

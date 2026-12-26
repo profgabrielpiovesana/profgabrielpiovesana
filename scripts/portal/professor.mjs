@@ -27,7 +27,7 @@ export function createProfessorController(api) {
   };
 }
 
-export function mountProfessorPanel({ root, api, message }) {
+export function mountProfessorPanel({ root, api, message, onSnapshot }) {
   const $ = selector => root.querySelector(selector);
   const controller = createProfessorController(api);
   const studentForm = $('#student-form');
@@ -211,6 +211,7 @@ export function mountProfessorPanel({ root, api, message }) {
     }
     studentFilter.value = previousFilter;
     renderMaterials();
+    onSnapshot?.(controller.students, controller.materials);
     return removed;
   };
   const renderMaterials = () => {
@@ -402,11 +403,14 @@ export function mountProfessorPanel({ root, api, message }) {
     setTopics(topics) { catalogTopics = topics; renderTopicOptions(); },
     async open() {
       const turn = ++generation;
-      announce('Carregando painel...');
+      if (!onSnapshot) announce('Carregando painel...');
       const result = await controller.refresh();
       if (turn !== generation) return;
       if (result.status === 'ok') { render(); announce(''); }
-      else announce(result.error?.message || 'Não foi possível carregar o painel.');
+      else {
+        onSnapshot?.(null, null);
+        announce(result.error?.message || 'Não foi possível carregar o painel.');
+      }
     },
     clear() { generation++; controller.clear(); busy = false; root.removeAttribute('aria-busy'); for (const button of root.querySelectorAll('button:not([data-logout])')) button.disabled = false; clearEdit(); $('#teacher-students').replaceChildren(); $('#teacher-materials').replaceChildren(); $('#teacher-recipient-list').replaceChildren(); },
   };

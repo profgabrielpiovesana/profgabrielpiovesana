@@ -8,7 +8,8 @@ import { createPortalApi } from './api.mjs?v=matricula34';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
-import { mountProfessorPanel } from './professor.mjs?v=20261215-pdfs';
+import { mountProfessorPanel } from './professor.mjs?v=36';
+import { mountDashboard } from './painel-docente.mjs?v=36';
 
 const studyPhrases = [
   [
@@ -59,8 +60,11 @@ const studentView = $('#student-view');
 const paymentsView = $('#payments-view');
 const teacherView = $('#teacher-view');
 const status = $('#portal-status');
+let dashboard;
 const showTeacherPage = id => {
+  dashboard?.navigate(id);
   for (const button of document.querySelectorAll('[data-teacher-page]')) {
+    if (!button.getAttribute) continue;
     const page = button.getAttribute('data-teacher-page');
     button.setAttribute('aria-pressed', String(page === id));
     $('#' + page).hidden = page !== id;
@@ -77,6 +81,7 @@ const show = view => {
   studentView.hidden = view !== 'student';
   paymentsView.hidden = view !== 'payments';
   teacherView.hidden = view !== 'teacher';
+  if (teacherView.hidden) dashboard?.clear();
   const account = $('#student-profile');
   account.hidden = view === 'login';
   account.open = false;
@@ -94,7 +99,14 @@ try {
   const profile = mountStudentProfile({ root: $('#student-profile'), client, auth,
     onName: name => { $('#student-name').textContent = name; } });
   const library = createAlunoController({ api });
-  const teacher = mountProfessorPanel({ root: teacherView, api, message });
+  const teacher = mountProfessorPanel({ root: teacherView, api, message,
+    onSnapshot(students, materials) {
+      if (teacherView.hidden) return;
+      dashboard ??= mountDashboard(teacherView, api, client);
+      if (students) void dashboard.update(students, materials);
+      else dashboard.unavailable();
+    }
+  });
   const catalog = mountCatalogEditor({ root: teacherView, api, onTopics: topics => teacher.setTopics(topics) });
   notifications = mountNotifications({
     root: $('#portal-notifications'), client,
@@ -456,6 +468,7 @@ try {
     library.clear(); resetNavigation();
     if (access.status === 'professor') {
       show('teacher');
+      showTeacherPage('teacher-home');
       await Promise.all([teacher.open(), catalog.open()]);
       return;
     }
