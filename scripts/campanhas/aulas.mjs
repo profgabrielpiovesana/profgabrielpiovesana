@@ -1,3 +1,5 @@
+import { instalarSemana } from './semana.mjs?v=37';
+let lerDisponibilidade;
 import { getSessionClient } from '../portal/client.mjs';
 import {
   MODALIDADES,
@@ -676,7 +678,7 @@ async function enviarFormulario(ev) {
     formatoPreferido: form.formatoPreferido.value,
     origem: form.origem.value,
     turmasInteresseIds: turmasMarcadas,
-    disponibilidade: form.disponibilidade.value.trim(),
+    disponibilidade: lerDisponibilidade?.() ?? form.disponibilidade.value.trim(),
     ehMenor: Boolean(form.ehMenor.checked),
     responsavelNome: form.responsavelNome.value.trim(),
     responsavelWhatsapp: form.responsavelWhatsapp.value.trim(),
@@ -773,6 +775,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderizarModalidades();
   aplicarParametrosUrl();
   sincronizarBlocoMenor();
+  lerDisponibilidade=instalarSemana(document.querySelector('#interesse-form'));
   document.querySelector('#interesse-form').addEventListener('submit', enviarFormulario);
   carregarTurmas().then((ok) => {
     if (ok && !usuarioAlterouModalidade && new URLSearchParams(location.search).has('turma')) {

@@ -9,7 +9,7 @@
   <link rel="icon" href="imagem/C%C3%B3pia%20de%20Logo%20ig.png">
   <script src="scripts/tema.js"></script>
   <link rel="stylesheet" href="estilos/site.css?v=contato-azul">
-  <link rel="stylesheet" href="estilos/campanhas.css">
+  <link rel="stylesheet" href="estilos/campanhas.css?v=37">
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -211,8 +211,14 @@
               </div>
 
               <div class="camp-field camp-field-full">
-                <label for="f-disponibilidade">Disponibilidade de horários (turnos/dias)</label>
-                <input id="f-disponibilidade" name="disponibilidade" type="text" maxlength="200" placeholder="Ex.: terça e quinta à tarde, ou manhã">
+                <fieldset class="camp-fieldset" id="semana">
+                  <legend>Quando você pode estudar? (opcional)</legend>
+                  <p class="camp-help">Abra os dias e marque todos os intervalos possíveis, no horário de Brasília. Para uma hora de aula, marque dois blocos seguidos.</p>
+                  <div id="grade-semana"></div>
+                  <small>Se ainda não souber, deixe em branco. Os horários serão combinados antes da matrícula. Esta seleção não reserva uma vaga.</small>
+                  <label for="f-disponibilidade">Outros horários ou restrições</label>
+                  <input id="f-disponibilidade" name="disponibilidade" type="text" maxlength="140" placeholder="Ex.: terça a partir das 14h15">
+                </fieldset>
               </div>
 
               <div class="camp-field camp-field-full">
@@ -335,6 +341,6 @@
   </footer>
 
   <div id="camp-toast" class="camp-toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="scripts/campanhas/aulas.mjs?v=formatos35"></script>
+  <script type="module" src="scripts/campanhas/aulas.mjs?v=37"></script>
 </body>
 </html>

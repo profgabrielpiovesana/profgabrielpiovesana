@@ -1,3 +1,4 @@
+import { lerSemana } from './semana.mjs?v=37'
 import {abrirProposta,limparPropostas} from './editar-proposta27.mjs?v=35'
 import {getSessionClient} from '../portal/client.mjs'
 import {MODALIDADE_POR_ID, montarLinkWhatsApp, normalizarTelefone} from './dados-oficiais.mjs'
@@ -322,12 +323,13 @@ function mostrar(mensagemFixa = null){
     const c=r.contato && typeof r.contato === 'object' ? r.contato : {}
     if($('preferencia')?.value && c.formato!==$('preferencia').value)continue
     const nomeAluno = textoSeguro(c.nome) || 'Sem nome'
+    const semana=lerSemana(textoSeguro(c.disponibilidade))
     const titulo=tituloPedido(r)
     const expiraRef = r.expira_em || r.prazo || null
     if(filtro==='matriculas' ? !['reserva','confirmado'].includes(r.estado) : filtro==='ativos' ? !['novo','atendimento','reserva'].includes(r.estado) : filtro!=='todos' && filtro!==r.estado) continue
     const textoBusca = normalizarBusca([
       titulo, rotulos[r.estado] || r.estado, c.nome, c.serie, c.email, c.whatsapp,
-      c.responsavel, c.telefoneResponsavel, c.disponibilidade, c.observacoes,
+      c.responsavel, c.telefoneResponsavel, ...semana.linhas, semana.nota, c.observacoes,
     ].map(textoSeguro).join(' '))
     const telDigitos = [c.whatsapp, c.telefoneResponsavel].map(normalizarTelefone).join(' ')
     const casaBusca = !busca || textoBusca.includes(busca) || (buscaDigitos && telDigitos.includes(buscaDigitos))
@@ -338,7 +340,12 @@ function mostrar(mensagemFixa = null){
     incluir(el,'h3',nomeAluno)
     incluir(el,'strong',titulo)
     incluir(el,'p',[c.serie,c.disciplina,labelFormato[c.formato],c.origem].map(textoSeguro).filter(Boolean).join(' · '))
-    const obsTexto = [c.disponibilidade,c.observacoes].map(textoSeguro).filter(Boolean).join(' — ')
+    if(semana.linhas.length){
+      const horarios=incluir(el,'div','')
+      incluir(horarios,'strong','Disponibilidade · Brasília')
+      for(const linha of semana.linhas)incluir(horarios,'div',linha)
+    }
+    const obsTexto = [semana.nota,c.observacoes].map(textoSeguro).filter(Boolean).join(' — ')
     if(obsTexto) incluir(el,'p',obsTexto)
     incluir(el,'p',[c.email,c.whatsapp].map(textoSeguro).filter(Boolean).join(' · '))
     if(textoSeguro(c.responsavel)) incluir(el,'p','Responsável · '+textoSeguro(c.responsavel)+' '+textoSeguro(c.telefoneResponsavel))

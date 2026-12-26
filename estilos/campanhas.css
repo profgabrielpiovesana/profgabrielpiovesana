@@ -973,3 +973,18 @@ html[data-theme="dark"] .camp-feedback.is-wait {
     text-align: center;
   }
 }
+
+#semana{min-width:0;grid-template-columns:minmax(0,1fr)}
+#semana p{margin:0}
+#grade-semana details{border-top:1px solid var(--line);padding:0}
+#grade-semana summary{cursor:pointer;padding:12px 0;font-weight:650;font-size:.92rem}
+#grade-semana summary span{display:inline-block;vertical-align:top;margin-left:10px;color:#075f8f;font-size:.82rem;max-width:100%;overflow-wrap:anywhere}
+#grade-semana .semana-faixas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,114px),1fr));gap:6px;padding-bottom:12px}
+#grade-semana button{grid-column:1/-1;background:none;border:0;color:inherit;text-align:left;cursor:pointer;min-height:40px;font-weight:650;font-size:.86rem;padding:0}
+#grade-semana label{position:relative;cursor:pointer}
+#grade-semana input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;min-height:0;height:100%}
+#grade-semana label span{display:grid;place-items:center;min-height:42px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums;font-weight:550}
+#grade-semana input:focus-visible+span{outline:3px solid #d98200}
+#grade-semana input:checked+span{background:#075f8f;color:white;border-color:#075f8f;font-weight:800;box-shadow:inset 0 -3px #083a56}
+html[data-theme=dark] #grade-semana summary span{color:#7dd3fc}
+html[data-theme=dark] #grade-semana input:checked+span{background:#7dd3fc;color:#102138}
