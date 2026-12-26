@@ -1,3 +1,5 @@
+import { formulas, typeset } from './comment-math.mjs?v=38';
+
 export function commentTable(rows, columns) {
   const row = '| ' + Array(columns).fill(' ').join(' | ') + ' |';
   return [row, '| ' + Array(columns).fill('---').join(' | ') + ' |',
@@ -5,7 +7,30 @@ export function commentTable(rows, columns) {
 }
 
 export function renderCommentText(root, text) {
-  const lines = text.split('\n');
+  const {matches, incomplete} = formulas(text);
+  const marker = '\uE000';
+  let masked = '';
+  let offset = 0;
+  matches.forEach((formula, index) => {
+    masked += text.slice(offset,formula.index).replaceAll(marker,'�') + marker + index + marker;
+    offset = formula.end;
+  });
+  const lines = (masked + text.slice(offset).replaceAll(marker,'�')).split('\n');
+  function appendText(parent, value) {
+    for (const [index, part] of value.split(marker).entries()) {
+      if (index%2===0) parent.append(document.createTextNode(part));
+      else {
+        const node = document.createElement('span');
+        parent.append(node);
+        void typeset(node,matches[Number(part)]);
+      }
+    }
+  }
+  if (incomplete && root.hasAttribute?.('data-comment-preview')) {
+    const hint = document.createElement('small');
+    hint.textContent = 'Confira se fechou a fórmula com $ ou $$.';
+    root.append(hint);
+  }
   const cells = line => line.trim().slice(1, -1).split('|').map(cell => cell.trim());
   const isRow = line => /^\s*\|.*\|\s*$/.test(line || '');
   const inline = (node, value) => {
@@ -14,9 +39,9 @@ export function renderCommentText(root, text) {
       if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
         const bold = part.startsWith('**') && part.endsWith('**');
         const element = document.createElement(bold ? 'strong' : 'em');
-        element.textContent = part.slice(bold ? 2 : 1, bold ? -2 : -1);
+        appendText(element, part.slice(bold ? 2 : 1, bold ? -2 : -1));
         node.append(element);
-      } else node.append(document.createTextNode(part));
+      } else appendText(node, part);
     }
   };
   for (let i = 0; i < lines.length; i++) {

@@ -1,4 +1,5 @@
-import { commentTable, renderCommentText } from './comment-format.mjs?v=20261203-editor';
+import { commentTable, renderCommentText } from './comment-format.mjs?v=38';
+import { mathTools } from './comment-math.mjs?v=38';
 import { prepareCommentImage } from './comment-image.mjs';
 
 const authorName = item => item.professor ? 'Gabriel Piovesana' : item.autor_nome;
@@ -38,7 +39,12 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
     renderCommentText(preview, input.value);
   };
   preview?.closest('details').addEventListener('toggle', renderPreview);
-  input.addEventListener('input', renderPreview);
+  const tools = root.querySelector('.comment-tools');
+  if (tools && preview) mathTools(tools, input, preview.closest('details'));
+  input.addEventListener('input', () => {
+    if (preview && input.value.includes('$')) preview.closest('details').open = true;
+    renderPreview();
+  });
   let uploaded;
   const insert = (value, start = input.selectionStart, end = input.selectionEnd) => {
     if (input.value.length - (end - start) + value.length > input.maxLength) {
@@ -223,6 +229,22 @@ export function mountLessonComments({ root, api, moderate = false, onModerate = 
         if (!editor.hidden) { draft.focus(); return; }
         menu.open = false;
         draft.value = item.texto;
+        if (editor.ownerDocument && !editor.querySelector('.gp-math-picker')) {
+          const tools = document.createElement('div');
+          const live = document.createElement('details');
+          live.className = 'comment-preview';
+          live.innerHTML = '<summary>Prévia da mensagem</summary><div data-comment-preview></div>';
+          live.open = true;
+          draft.before(tools);
+          draft.after(live);
+          mathTools(tools,draft,live);
+          draft.oninput = () => {
+            const view = live.querySelector('div');
+            view.replaceChildren();
+            renderCommentText(view,draft.value);
+          };
+        }
+        draft.oninput?.();
         editor.hidden = false;
         message.hidden = true;
         draft.focus();

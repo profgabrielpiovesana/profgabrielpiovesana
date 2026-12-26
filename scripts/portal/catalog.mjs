@@ -1,4 +1,4 @@
-import { mountLessonComments } from './comments.mjs?v=20261208-editar-comentarios';
+import { mountLessonComments } from './comments.mjs?v=38';
 import { getYouTubeId, playLesson } from './videos.mjs?v=20261204-retomar';
 
 const subjects = { fisica: 'Física', matematica: 'Matemática' };

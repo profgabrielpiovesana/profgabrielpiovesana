@@ -1,5 +1,5 @@
 import { mountPlans } from './planos.mjs?v=20261214-avulso';
-import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=20261215-links';
+import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=38';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';

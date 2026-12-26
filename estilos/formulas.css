@@ -1,0 +1,25 @@
+.gp-math-picker{min-width:0;max-width:100%}
+.gp-math-picker[open]{flex-basis:100%}
+.gp-math-picker summary{cursor:pointer;font:bold italic 1.15rem Georgia,serif;list-style:none;padding:.45rem .65rem;border-radius:6px;width:fit-content}
+.gp-math-picker[open] summary,.gp-math-picker summary:hover{background:var(--paper)}
+.gp-math-picker>div{padding:.55rem;display:grid;gap:.55rem;grid-template-columns:minmax(0,1fr)}
+.gp-math-picker p{margin:0;font-size:.88rem}
+.gp-math-picker select{font:inherit;min-width:0;max-width:100%;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.55rem}
+.math-mode,.math-symbols{display:flex;flex-wrap:wrap;gap:.35rem}
+.gp-math-picker div button,.gp-formula button{color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:.45rem;min-width:40px;min-height:40px;width:auto;height:auto;font:inherit;cursor:pointer}
+.gp-math-picker div button:hover,.gp-formula button:hover{border-color:var(--blue)}
+.gp-formula{display:inline-flex;max-width:100%;align-items:center;vertical-align:middle;gap:.35em;white-space:normal;overflow-wrap:normal;line-height:normal}
+.gp-formula>span{overflow-x:auto;max-width:100%;padding:.35em .1em}
+.gp-formula.block-math{display:flex;justify-content:center;margin:.6em 0}
+.gp-formula .katex-display{margin:.35em 0}
+.gp-formula button{font-size:.94rem;min-width:28px;min-height:28px;padding:.2rem;flex:none}
+.gp-formula small{overflow-wrap:anywhere}
+.comment-preview,.comment-edit-form,[data-comment-preview],.comment-editor{min-width:0;max-width:100%}
+.lesson-comments,.lesson-comments form,.lesson-comments .comment-tools,.lesson-comments .comment-edit-form>div{min-width:0;max-width:100%}
+.lesson-comments .comment-edit-form>div,.lesson-comments .comment-edit-form .comment-preview{flex:1 0 100%}
+.lesson-comments .gp-formula .katex{white-space:normal}
+.lesson-comments .gp-formula .katex .base{white-space:nowrap}
+.comment-tools details:not([open])>:not(summary){display:none}
+.comment-tools .comment-table-picker[open]{flex-basis:100%}
+.comment-tools .comment-image-picker{position:relative;overflow:hidden}
+.comment-tools .comment-image-picker input.portal-sr-only{position:absolute;inset:0;width:1px;min-width:0;height:1px;min-height:0;padding:0;margin:0}
