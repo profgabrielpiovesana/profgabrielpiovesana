@@ -41,6 +41,7 @@
     <summary aria-label="Menu da conta" title="Menu da conta"><img alt="" width="26" height="26" hidden><span data-account-fallback aria-hidden="true">Conta</span></summary>
     <div class="portal-account-menu">
         <button type="button" data-open-profile disabled>Meu perfil</button>
+        <button id="open-enrollment" type="button" aria-haspopup="dialog" hidden>Minha matrícula</button>
         <button id="student-payments-open" type="button" hidden>Pagamentos</button>
         <a id="student-benefits-link" href="beneficios.html" hidden>Benefícios</a>
         <button id="student-tour-replay" type="button" hidden>Ver tour</button>
@@ -73,6 +74,8 @@
   </details>
   </div>
 </nav></header>
+<link rel="stylesheet" href="estilos/matricula-aluno.css?v=38">
+<script type="module" src="scripts/portal/minha-matricula.mjs?v=38"></script>
 <main id="conteudo" class="portal-layout container">
   <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
   <section class="portal-panel" id="portal-loading" aria-live="polite">
@@ -99,6 +102,11 @@
           <button class="text-button" type="button" data-tour-dismiss>Agora não</button>
         </div></div>
     </div>
+    <nav id="student-hub" aria-label="Minha conta e pagamentos">
+      <button type="button" data-hub="enrollment" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16q3-5 6 0M15 10h3m-3 4h3"/></svg><span>Minha matrícula<small>Plano e contrato</small></span></button>
+      <button type="button" data-hub="payments" hidden><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>Pagamentos<small>Pix e mensalidades</small></span></button>
+      <a href="beneficios.html"><svg viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Benefícios<small>Descontos e histórico</small></span></a>
+    </nav>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
       <span id="breadcrumb-divider" aria-hidden="true">/</span><button id="back-categories" type="button"></button>
@@ -194,6 +202,23 @@
     </section>
     <p id="student-footer-phrase" class="student-footer"></p>
   </section>
+  <dialog id="enrollment" aria-labelledby="enroll-title">
+    <header><div><p class="eyebrow">Área do aluno</p><h2 id="enroll-title">Minha matrícula</h2></div>
+      <button type="button" id="enroll-close" aria-label="Fechar matrícula" autofocus>×</button>
+    </header>
+    <div class="enroll-body">
+      <p id="enroll-message" role="status"></p>
+      <button type="button" id="enroll-retry" hidden>Tentar novamente</button>
+      <section id="enroll-data" hidden>
+        <div class="enroll-plan"><h3 id="enroll-plan"></h3><span id="enroll-state"></span></div>
+        <dl id="enroll-facts"></dl>
+        <p class="enroll-note">Valores do contrato original. Consulte Pagamentos para conferir as cobranças com ajustes e descontos.</p>
+        <div class="enroll-actions"><h3>Contrato aceito</h3><button id="enroll-pdf" type="button">Baixar PDF</button></div>
+        <p id="enroll-when"></p>
+        <details id="enroll-details"><summary>Ver contrato completo</summary><div id="enroll-text"></div></details>
+      </section>
+    </div>
+  </dialog>
   <section class="portal-panel" id="payments-view" aria-labelledby="payments-title" hidden>
     <h2 id="payments-title" tabindex="-1">Pagamentos</h2>
     <p id="payments-access-message" hidden></p>
@@ -458,4 +483,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=38"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=39"></script></body></html>

@@ -1,0 +1,74 @@
+#student-hub:not([hidden]) {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));
+  gap:.8rem;margin-top:1rem;
+}
+#student-hub > :is(a,button):not([hidden]) {
+  display:flex;gap:.85rem;align-items:center;text-align:left;padding:1rem;
+  border:1px solid var(--student-border);border-radius:12px;
+  background:var(--student-panel);color:var(--student-text);
+  font:650 1rem/1.4 var(--sans);text-decoration:none;cursor:pointer;
+}
+#student-hub > :is(a,button):hover {background:var(--student-hover);border-color:var(--student-accent)}
+#student-hub small {display:block;font-size:.84rem;font-weight:400;color:var(--student-muted);margin-top:.15rem}
+#student-hub svg {width:24px;height:24px;flex:none;fill:none;stroke:var(--student-accent);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#student-hub > :focus-visible,#enrollment :focus-visible {outline:3px solid #ffbc75;outline-offset:3px}
+#student-view:has(#student-hub:not([hidden])) .student-section-heading {margin:2rem 0 1.1rem}
+#student-view .student-welcome {background:linear-gradient(110deg,var(--student-panel) 55%,var(--student-hover))}
+#enrollment {
+  width:min(710px,94vw);max-width:none;max-height:88dvh;padding:0;
+  color:var(--student-text);background:var(--student-bg);border:1px solid var(--student-border);
+  border-radius:18px;box-shadow:0 20px 80px #07122640;overflow:auto;
+  overscroll-behavior:contain;overflow-wrap:anywhere;
+}
+#enrollment [hidden],#student-hub[hidden],#student-hub [hidden],#open-enrollment[hidden]{display:none!important}
+#enrollment::backdrop{background:#081527a8}
+body:has(#enrollment[open]){overflow:hidden}
+#enrollment>header,.enroll-plan,.enroll-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+#enrollment>header {position:sticky;top:0;z-index:1;background:var(--student-panel);border-bottom:1px solid var(--student-border);padding:1.2rem clamp(1rem,4vw,2rem)}
+#enrollment :is(h2,h3,p,dd){margin:0}
+#enrollment h2 {font:600 clamp(1.4rem,4vw,1.8rem)/1.3 var(--sans)}
+#enrollment h3 {font:650 1.1rem/1.4 var(--sans)}
+#enrollment .eyebrow {color:var(--student-accent);font-size:.73rem;letter-spacing:.13em;margin-bottom:.25rem}
+#enrollment button,#enroll-state {font:600 .92rem var(--sans);border-radius:10px;padding:.7rem 1rem;border:1px solid var(--student-border);background:var(--student-panel);color:var(--student-text)}
+#enrollment button{cursor:pointer;min-height:44px}
+#enrollment #enroll-close {font-size:1.5rem;line-height:1;padding:.4rem;width:44px}
+#enrollment #enroll-pdf {background:var(--student-accent);color:var(--student-action-text)}
+#enroll-state {font-size:.82rem;border-radius:2rem;padding:.35rem .7rem;color:var(--student-accent);background:var(--student-hover)}
+.enroll-body {padding:clamp(1rem,4vw,2rem)}
+#enroll-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--student-border);background:var(--student-border);border-radius:12px;overflow:hidden}
+#enroll-facts div {background:var(--student-panel);padding:1rem}
+#enroll-facts dd {font-weight:600;padding-top:.25rem}
+#enroll-facts dt,#enroll-when,.enroll-note {color:var(--student-muted);font-size:.88rem}
+.enroll-actions{margin:1.5rem 0 .6rem}
+#enroll-details,#enroll-retry{margin-top:1rem}
+#enroll-details{border-top:1px solid var(--student-border)}
+#enroll-details summary{padding:.9rem 0;cursor:pointer;color:var(--student-accent);font-weight:600}
+#enroll-text{white-space:pre-wrap;line-height:1.65;font-size:.95rem}
+@media(max-width:620px){
+  #student-hub:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+  #student-hub [data-hub=enrollment]{grid-column:1/-1}
+  #student-hub:has([data-hub=payments][hidden]) [data-hub=enrollment]{grid-column:auto}
+  #student-hub > :is(a,button):not([hidden]){padding:.8rem;font-size:.9rem;gap:.5rem}
+  #student-hub small{display:none}
+  #student-hub svg{width:19px;height:19px}
+  #enroll-facts div{padding:.7rem}
+  #enrollment>header{padding:.9rem}
+}
+@media(max-width:365px){#student-hub:not([hidden]),#enroll-facts{grid-template-columns:1fr}}
+#enroll-data{padding:0}
+#enroll-facts div:last-child:nth-child(odd){grid-column:1/-1}
+#student-hub{min-height:0;padding:0}
+#student-view #student-title:focus{outline:none}
+#student-view #student-title:focus-visible{outline:2px solid var(--student-accent);outline-offset:3px}
+html[data-theme=dark] #student-view .student-card {background:var(--student-panel);color:var(--student-text);border-color:var(--student-border)}
+html[data-theme=dark] #student-view .student-card:hover{background:var(--student-hover);border-color:var(--student-accent)}
+html[data-theme=dark] #student-view [data-tour-start]{border-color:var(--student-accent);color:var(--student-accent)}
+@media(max-width:450px){
+  body:has(:is(#student-view,#payments-view):not([hidden])) .portal-header{gap:4px;width:95vw}
+  body:has(:is(#student-view,#payments-view):not([hidden])) .portal-header .theme-toggle{font-size:.78rem;min-width:0;padding:.35rem}
+  body:has(:is(#student-view,#payments-view):not([hidden])) .portal-header-actions{gap:4px}
+  body:has(:is(#student-view,#payments-view):not([hidden])) .portal-free-link{font-size:.72rem}
+}
+@media(max-width:352px){
+  body:has(:is(#student-view,#payments-view):not([hidden])) .portal-header [data-theme-action]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}

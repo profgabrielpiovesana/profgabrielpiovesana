@@ -86,6 +86,8 @@ const show = view => {
   account.hidden = view === 'login';
   account.open = false;
   $('[data-open-profile]').hidden = view !== 'student';
+  $('#open-enrollment').hidden = view !== 'student' && view !== 'payments';
+  if ($('#enrollment').open) $('#enrollment').close();
   const benefitsLink = $('#student-benefits-link');
   if (benefitsLink) benefitsLink.hidden = view !== 'student' && view !== 'payments';
   $('#student-tour-replay').hidden = view !== 'student';
@@ -280,6 +282,8 @@ try {
     if (accessTimer !== undefined) clearTimeout(accessTimer);
     accessTimer = undefined;
     $('#student-payments-open').hidden = true;
+    $('#open-enrollment').hidden = true;
+    if ($('#enrollment').open) $('#enrollment').close();
     const benefitsLink = $('#student-benefits-link');
     if (benefitsLink) benefitsLink.hidden = true;
     $('#payments-list').replaceChildren();
@@ -314,6 +318,8 @@ try {
     const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
     const topicLabel = topic || 'Sem tema';
     $('#student-greeting').hidden = Boolean(subject);
+    $('#student-hub').hidden = Boolean(subject);
+    $('[data-hub="payments"]').hidden = !paymentAccess;
     $('#library-step').hidden = Boolean(subject);
     $('#subject-choices').hidden = Boolean(subject);
     $('#topic-choices').hidden = !inTopics;
