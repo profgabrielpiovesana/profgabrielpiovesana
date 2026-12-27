@@ -4,7 +4,7 @@ import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes'
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=tur37';
+import { createPortalApi } from './api.mjs?v=40';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
@@ -210,7 +210,7 @@ try {
       for (const invoice of invoices) {
         const item = document.createElement('li'); item.className = 'portal-item';
         const title = document.createElement('h3'); title.textContent = invoice.descricao_avulsa ? "Avulsa · " + invoice.descricao_avulsa : month.format(new Date(invoice.competencia));
-        const state = invoice.estornado_em ? 'Estornada' : invoice.pago_em ? 'Paga' : invoice.cancelada_em ? 'Cancelada' : 'Em aberto';
+        const state = invoice.estornado_em ? 'Estornada' : invoice.devolvido_centavos > 0 ? 'Estorno parcial de ' + money.format(invoice.devolvido_centavos / 100) : invoice.pago_em ? 'Paga' : invoice.cancelada_em ? 'Cancelada' : 'Em aberto';
         const detail = document.createElement('p');
         detail.textContent = `${money.format(invoice.valor_centavos / 100)} · Vencimento em ${date.format(new Date(invoice.vencimento))} · ${state}`;
         item.append(title, detail);

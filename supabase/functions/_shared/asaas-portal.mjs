@@ -41,10 +41,34 @@ export function matchesInvoice(payment, invoice) {
     Math.round(payment.value * 100) >= invoice.valor_centavos;
 }
 
+// Só muda o prazo do Pix novo. A competência e o vencimento contratual ficam no portal.
+export function payloadEmissao(saved, now = new Date()) {
+  const hoje = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Sao_Paulo'}).format(now);
+  const payload = pixPayload(saved);
+  if (payload.dueDate < hoje) payload.dueDate = hoje;
+  return payload;
+}
+
+export function devolvido(payment) {
+  const total = (payment.refunds ?? []).reduce((sum, refund) => {
+    if (refund.status !== 'DONE') return sum;
+    const cents = Math.round(Number(refund.value) * 100);
+    if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error('estorno_invalido');
+    return sum + cents;
+  }, 0);
+  if (total > Math.round(payment.value * 100)) throw new Error('estorno_divergente');
+  return total;
+}
+
 export function receiptAction(payment, invoice) {
   if (!matchesInvoice(payment, invoice)) return null;
-  if (payment.status === 'RECEIVED') return 'received';
-  if (payment.status === 'REFUNDED' || payment.status === 'PARTIALLY_REFUNDED') return 'refunded';
+  if (payment.status === 'REFUNDED') return 'refunded';
+  if (['RECEIVED','PARTIALLY_REFUNDED'].includes(payment.status)) {
+    const total = devolvido(payment);
+    if (total === Math.round(payment.value * 100)) return 'refunded';
+    if (total > 0) return 'partial';
+    if (payment.status === 'RECEIVED') return 'received';
+  }
   return null;
 }
 

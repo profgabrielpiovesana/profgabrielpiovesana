@@ -17,7 +17,8 @@ type PendingInvoice = {
 async function synchronize(invoice: PendingInvoice) {
   const payment = await asaasRequest('/payments/' + invoice.asaas_payment_id);
   if (!matchesInvoice(payment, invoice)) throw new Error('cobranca_divergente');
-  const received = receiptAction(payment, invoice) === 'received';
+  const action = receiptAction(payment, invoice);
+  const received = action === 'received' || action === 'partial';
   const deleted = payment.deleted === true && !received;
   if (!received && !deleted && !invoice.cancelada_em) return false;
   if (!deleted && !received && !['PENDING','OVERDUE'].includes(payment.status)) return false;

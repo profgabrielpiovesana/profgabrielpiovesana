@@ -264,7 +264,7 @@ export function createPortalApi(client) {
     },
     async listInvoices() {
       return unwrap(await client.from('mensalidades')
-        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,estornado_em,cancelada_em,descricao_avulsa')
+        .select('id,competencia,valor_centavos,vencimento,fatura_url,pago_em,devolvido_centavos,estornado_em,cancelada_em,descricao_avulsa')
         .order('competencia', { ascending: false }));
     },
     async syncPix(student, payload) {

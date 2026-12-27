@@ -87,3 +87,27 @@ test('Pix aplica encargos sobre o valor de cada mês sem antecipar o acréscimo'
     assert.equal(p.billingType, 'PIX');
   }
 });
+
+import { payloadEmissao, devolvido } from '../../supabase/functions/_shared/asaas-portal.mjs';
+
+test('Pix retroativo preserva o contrato e usa a data de São Paulo sem modificar a cobrança futura', () => {
+  const saved = invoiceInput(provision).invoice;
+  const p = payloadEmissao(saved,new Date('2026-12-28T02:59Z'));
+  assert.equal(p.dueDate,'2026-12-27');
+  assert.equal(saved.vencimento,'2026-12-11');
+  assert.equal(p.fine.value,2);
+  assert.equal(p.interest.value,1);
+  assert.equal(payloadEmissao(saved,new Date('2026-12-01T12:00Z')).dueDate,saved.vencimento);
+});
+
+test('estorno parcial DONE continua RECEIVED no Sandbox e não revoga a matrícula', () => {
+  const invoice = {...invoiceInput(provision).invoice, id:'ref', asaas_payment_id:'pay_test'};
+  const pix = {...pixPayload(invoice),externalReference:'ref',id:'pay_test',status:'RECEIVED',
+    refunds:[{status:'DONE',value:10},{status:'PENDING',value:5}]};
+  assert.equal(receiptAction(pix,invoice),'partial');
+  assert.equal(devolvido(pix),1000);
+  assert.equal(receiptAction({...pix,status:'PARTIALLY_REFUNDED'},invoice),'partial');
+  assert.equal(receiptAction({...pix,customer:'outro'},invoice),null);
+  pix.refunds.push({status:'DONE',value:165});
+  assert.equal(receiptAction(pix,invoice),'refunded');
+});
