@@ -51,7 +51,7 @@ export function mountTurmas(root,api,students,onSend,onDestination) {
       if(old && rows.some(g=>g.id===old.id && g.versao===old.versao)) target.value=old.id;
       onDestination();
       render();
-      status.textContent=message;
+      status.textContent=old && !target.value ? (message+' A turma mudou. Selecione novamente os destinatários antes de enviar.').trim() : message;
     } catch(e) {if(version===epoch)status.textContent=e.message;}
   }
   async function save(acao,t,fields={},question='') {

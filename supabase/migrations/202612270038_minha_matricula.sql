@@ -2,7 +2,7 @@ begin;
 set local lock_timeout = '4s';
 
 -- A consulta não aceita identificador de aluno, chave do convite ou e-mail.
-create function public.minha_matricula38()
+create or replace function public.minha_matricula38()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   titular uuid := auth.uid();

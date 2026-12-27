@@ -478,7 +478,7 @@ try {
     library.clear(); resetNavigation();
     if (access.status === 'professor') {
       show('teacher');
-      showTeacherPage('teacher-home');
+      showTeacherPage(globalThis.location?.search && new URLSearchParams(globalThis.location.search).get('aba') === 'turmas' ? 'teacher-turmas' : 'teacher-home');
       await Promise.all([teacher.open(), catalog.open()]);
       return;
     }

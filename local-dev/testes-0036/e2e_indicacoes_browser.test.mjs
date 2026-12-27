@@ -921,7 +921,16 @@ function startMockServer(state) {
         if (url.pathname === '/__mock/rpc/tabela_comercial39') {
           state.tabelas ??= {};
           const rows = state.tabelas[body.p_ano] ??= [];
-          if (body.p_regras) rows.unshift({versao:rows.length+1,regras:body.p_regras,criado:new Date().toISOString()});
+          if (body.p_regras && !state.pedido39) {
+            state.pedido39=body.p_pedido;
+            rows.unshift({versao:rows.length+1,regras:body.p_regras,criado:new Date().toISOString()});
+            res.end(JSON.stringify({error:{message:'Resposta perdida'}}));
+            return;
+          }
+          if (body.p_regras && (!body.p_pedido || state.pedido39!==body.p_pedido)) {
+            res.end(JSON.stringify({error:{message:'VERSAO_DESATUALIZADA'}}));
+            return;
+          }
           res.end(JSON.stringify({data:rows,error:null}));
           return;
         }
@@ -1304,8 +1313,11 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
     q('ind').dispatchEvent(new Event('input',{bubbles:true}));
   })()`);
   assert.match(await avaliar(pageCdp, "document.querySelector('#tc-saida').textContent"), /30%.*224,35/);
+  assert.equal(await avaliar(pageCdp,"document.querySelector('#tc-org').disabled"),true);
   await salvarCaptura(pageCdp, '10-tabela.png', {beyondViewport:false});
   await avaliar(pageCdp, `window.confirm=()=>true;document.querySelector('#tc-salvar').click()`);
+  await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('sem confirmação')");
+  await avaliar(pageCdp, "document.querySelector('#tc-salvar').click()");
   await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('Versão salva')");
   await avaliar(pageCdp, "document.querySelector('#tc-abrir').click()");
   await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('carregada')");

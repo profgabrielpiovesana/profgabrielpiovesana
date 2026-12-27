@@ -2,7 +2,7 @@ begin;
 set local lock_timeout='4s';
 
 -- Organização docente. Não cria matrícula financeira, conta ou direito de biblioteca.
-create table private.turmas37 (
+create table if not exists private.turmas37 (
  id uuid primary key default gen_random_uuid(),
  nome text not null check(length(btrim(nome)) between 1 and 80),
  modalidade text not null check(modalidade in ('turma-serie','turma-ifmg','turma-enem')),
@@ -12,8 +12,8 @@ create table private.turmas37 (
  versao bigint not null default 1,
  encerrada_em timestamptz
 );
-create unique index turmas37_nome on private.turmas37(lower(btrim(nome))) where encerrada_em is null;
-create table private.integrantes37 (
+create unique index if not exists turmas37_nome on private.turmas37(lower(btrim(nome))) where encerrada_em is null;
+create table if not exists private.integrantes37 (
  turma uuid not null references private.turmas37,
  aluno uuid not null references public.alunos(user_id) on delete cascade,
  entrada timestamptz not null default clock_timestamp(),
@@ -21,10 +21,10 @@ create table private.integrantes37 (
  autor uuid not null,
  primary key(turma,aluno,entrada)
 );
-create unique index integrantes37_ativos on private.integrantes37(turma,aluno) where saida is null;
+create unique index if not exists integrantes37_ativos on private.integrantes37(turma,aluno) where saida is null;
 -- Um PDF por edição. A lista de destinatários não depende da composição futura.
 -- A entrega não comprova leitura. A cobertura de questões aguarda mapeamento.
-create table private.entregas37 (
+create table if not exists private.entregas37 (
  material uuid primary key,
  turma uuid not null references private.turmas37,
  versao bigint not null,
@@ -33,14 +33,14 @@ create table private.entregas37 (
  autor uuid not null,
  criado timestamptz not null default clock_timestamp()
 );
-create table private.destinos37 (
+create table if not exists private.destinos37 (
  material uuid references private.entregas37,
  aluno uuid not null references public.alunos(user_id) on delete cascade,
  cobertura_pendente boolean not null default true,
  primary key(material,aluno)
 );
-create index destinos37_aluno on private.destinos37(aluno);
-create index entregas37_turma on private.entregas37(turma,criado);
+create index if not exists destinos37_aluno on private.destinos37(aluno);
+create index if not exists entregas37_turma on private.entregas37(turma,criado);
 alter table private.turmas37 enable row level security;
 alter table private.integrantes37 enable row level security;
 alter table private.entregas37 enable row level security;
@@ -51,7 +51,7 @@ alter table private.entregas37 force row level security;
 alter table private.destinos37 force row level security;
 revoke all on private.turmas37,private.integrantes37,private.entregas37,private.destinos37 from public,anon,authenticated,service_role;
 
-create function public.turmas37(acao text, dados jsonb default '{}')
+create or replace function public.turmas37(acao text, dados jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  t private.turmas37;

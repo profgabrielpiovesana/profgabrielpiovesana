@@ -40,7 +40,7 @@ export function editor39($,client,moeda,negar) {
   }
   const saida=$('tc-saida'), plano=$('tc-plano')
   const inputs={}
-  let historico=[], ativo=null, geracao=0, mudou=false
+  let pendente=null, historico=[], ativo=null, geracao=0, mudou=false
   for(const [titulo,grupo,min,max] of campos) {
     if(titulo) {
       const h=document.createElement('h3')
@@ -62,13 +62,15 @@ export function editor39($,client,moeda,negar) {
   plano.value='i1'
   function ler(){
     const r=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,Math.round(i.valueAsNumber*(k in precos?100:1))]))
-    if(r.minimo>r.maximo || r.indicacao>r.teto || r.irmaos2>r.irmaos3 || r.org2>r.org3 || r.org3>r.org4) return null
+    if([1,2,3,4].some(n=>r['i'+n]>r['i'+(n+1)]) || r.minimo>r.maximo || r.indicacao>r.teto || r.irmaos2>r.irmaos3 || r.org2>r.org3 || r.org3>r.org4) return null
     return r
   }
   function simular(){
+    const org=$('tc-org')
+    org.disabled=org.parentElement.hidden=!['serie','enem','ifmg'].includes(plano.value)
     const r=ler()
     if(!form.checkValidity() || !r) {
-      saida.textContent='Confira valores, limites e ordem das faixas de desconto.'
+      saida.textContent='Confira os limites. Preços individuais e descontos não podem diminuir nas faixas seguintes.'
       return
     }
     const c=cotacao39(r,plano.value,{
@@ -91,6 +93,7 @@ export function editor39($,client,moeda,negar) {
     salvar.disabled=b
   }
   function limpar(){
+    pendente=null
     geracao++
     historico=[]
     ativo=null
@@ -110,6 +113,9 @@ export function editor39($,client,moeda,negar) {
       const ultima=historico[0]?.versao ?? 0
       if(!confirm('Salvar a versão '+(ultima+1)+' de '+destino+' para orçamentos internos? Os contratos e as cobranças permanecem iguais.')) return
       Object.assign(dados,{p_versao:ultima,p_regras:ler()})
+      const conteudo=JSON.stringify(dados)
+      if(pendente?.conteudo!==conteudo)pendente={conteudo,id:crypto.randomUUID()}
+      dados.p_pedido=pendente.id
     } else if(mudou && !confirm('Descartar as alterações não salvas?')) return
     const ticket=++geracao
     travar(true)
@@ -119,17 +125,18 @@ export function editor39($,client,moeda,negar) {
       const {data,error}=await client.rpc('tabela_comercial39',dados)
       if(ticket!==geracao)return
       if(error)throw error
+      pendente=null
       historico=data
       ativo=destino
       $('tc-copiar').hidden=destino===2028
       versao.replaceChildren(...data.map(v=>new Option('Versão '+v.versao+' · '+new Date(v.criado).toLocaleDateString('pt-BR'),v.versao)),new Option('Copiar tabela de 2027',0))
       travar(false)
       preencher()
-      aviso.textContent=gravar?'Versão salva para '+ativo+'.':data.length?'Tabela de '+ativo+' carregada.':'Ano novo. Use a tabela de 2027 como ponto de partida.'
+      aviso.textContent=gravar?'Versão salva para '+ativo+'. Exibindo a versão mais recente ('+data[0].versao+').':data.length?'Tabela de '+ativo+' carregada.':'Ano novo. Use a tabela de 2027 como ponto de partida.'
     } catch(e){
       if(ticket!==geracao)return
       if(e.code==='42501'){negar(e);return}
-      aviso.textContent=e.message?.includes('VERSAO_DESATUALIZADA')?'Outra versão foi salva. Reabra o ano antes de continuar.':'Não foi possível confirmar a operação. Reabra o ano para conferir.'
+      aviso.textContent=e.message?.includes('VERSAO_DESATUALIZADA')?'A tabela já foi atualizada. Reabra o ano antes de continuar.':'Operação sem confirmação. Tente de novo com os mesmos valores ou reabra o ano.'
       if(ativo===destino)travar(false)
     } finally {
       if(ticket===geracao)ano.disabled=$('tc-abrir').disabled=false
