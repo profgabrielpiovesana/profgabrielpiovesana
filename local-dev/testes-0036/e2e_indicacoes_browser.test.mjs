@@ -917,6 +917,14 @@ function startMockServer(state) {
           res.end(JSON.stringify({ data: { status: state.role === 'professor' ? 'professor' : 'aluno' }, error: null }));
           return;
         }
+        // TABELAS39
+        if (url.pathname === '/__mock/rpc/tabela_comercial39') {
+          state.tabelas ??= {};
+          const rows = state.tabelas[body.p_ano] ??= [];
+          if (body.p_regras) rows.unshift({versao:rows.length+1,regras:body.p_regras,criado:new Date().toISOString()});
+          res.end(JSON.stringify({data:rows,error:null}));
+          return;
+        }
         if (url.pathname === '/__mock/rpc/indicacoes_painel') {
           const out = processarIndicacoesPainel(state, body.p_acao, body.p_dados || {});
           res.end(JSON.stringify({ data: out.data ?? null, error: out.error ?? null }));
@@ -1286,6 +1294,32 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
   await esperarCondicao(pageCdp, "document.querySelectorAll('#com-retornos article').length === 2");
   await assertSemOverflow('comercial');
   await salvarCaptura(pageCdp, '09-comercial.png', {beyondViewport:false});
+  await avaliar(pageCdp, `document.querySelector('#tc-editor').open=true;document.querySelector('#tc-abrir').click()`);
+  await esperarCondicao(pageCdp, "!document.querySelector('#tc-edicao').disabled");
+  await avaliar(pageCdp, `(() => {
+    const q = id => document.getElementById('tc-'+id);
+    q('i1').value='320.50';
+    q('indicacao').value='15';
+    q('ind').value='2';
+    q('ind').dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  assert.match(await avaliar(pageCdp, "document.querySelector('#tc-saida').textContent"), /30%.*224,35/);
+  await salvarCaptura(pageCdp, '10-tabela.png', {beyondViewport:false});
+  await avaliar(pageCdp, `window.confirm=()=>true;document.querySelector('#tc-salvar').click()`);
+  await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('Versão salva')");
+  await avaliar(pageCdp, "document.querySelector('#tc-abrir').click()");
+  await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('carregada')");
+  assert.equal(await avaliar(pageCdp, "document.querySelector('#tc-i1').valueAsNumber"),320.5);
+  await setViewport(390,844,true);
+  await avaliar(pageCdp, "document.querySelector('#tc-ano').value=2029;document.querySelector('#tc-abrir').click()");
+  await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('Ano novo')");
+  assert.equal(await avaliar(pageCdp, "document.querySelector('#tc-i1').valueAsNumber"),220);
+  await avaliar(pageCdp, "document.querySelector('#tc-copiar').click()");
+  await esperarCondicao(pageCdp, "document.querySelector('#tc-status').textContent.includes('copiados')");
+  assert.equal(await avaliar(pageCdp, "document.querySelector('#tc-i1').valueAsNumber"),320.5);
+  await assertSemOverflow('tabela-celular');
+  await setViewport(1440,900,false);
+  await avaliar(pageCdp, "document.querySelector('#tc-editor').open=false;delete window.confirm");
   assert.match(await avaliar(pageCdp, `(() => {
     const q = id => document.getElementById(id);
     q('com-base').value = '200';

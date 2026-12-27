@@ -1,3 +1,4 @@
+import { editor39 } from './tabelas39.mjs';
 import { iniciarComercial } from './comercial.mjs?v=39';
 import { getSessionClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=matricula34';
@@ -279,6 +280,7 @@ export function mountIndicacoesDocente({
 } = {}) {
   const $ = id => root.ownerDocument.getElementById(id);
   const comercial = iniciarComercial($, moeda);
+  const limparEditor = new URLSearchParams(location.search).get("comercial") === "1" ? editor39($, client, moeda, error => bloquearAcesso(error)) : null;
   const statusEl = $('ind-status');
   const deniedSection = $('ind-access-denied');
   const fallbackSection = $('ind-fallback');
@@ -336,6 +338,7 @@ export function mountIndicacoesDocente({
   const nomeAluno = id => state.alunosMap.get(id)?.curto || `Aluno #${String(id || '').slice(0, 8)}`;
 
   const limparTudo = ({ mostrarNegado = false, mensagem = '' } = {}) => {
+    limparEditor?.();
     $('com-retornos')?.replaceChildren();
     if ($('com-pendentes')) $('com-pendentes').onchange = null;
     $('ind-form-plano-base')?.reset();
