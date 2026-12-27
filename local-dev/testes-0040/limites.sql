@@ -14,11 +14,32 @@ perform set_config('teste.agora','2026-12-19 23:59:59-03',true);
 assert (select acesso_valido from private.acesso_por_pagamento());
 perform set_config('teste.agora','2026-12-20 00:00-03',true);
 assert not (select acesso_valido from private.acesso_por_pagamento());
+update public.mensalidades set vencimento_anterior41=vencimento,vencimento='2026-12-21',asaas_payment_id='pay_retro41' where id=f;
+perform set_config('teste.agora','2026-12-23 23:59:59-03',true);
+assert (select acesso_valido from private.acesso_por_pagamento());
+perform set_config('teste.agora','2026-12-24 00:00-03',true);
+assert not (select acesso_valido from private.acesso_por_pagamento());
 perform set_config('teste.agora','2026-12-27 12:00-03',true);
 update public.mensalidades set pago_em=current_setting('teste.agora')::timestamptz where id=f;
 assert (select acesso_valido from private.acesso_por_pagamento());
 perform private.reservar_pix('2027-01-12');
 assert t='2027-01-21 00:00-03'::timestamptz; assert (select vencimento=date '2027-01-18' from public.mensalidades where aluno_id=u and competencia='2027-01-01');
+update public.mensalidades set vencimento_anterior41=vencimento,vencimento='2027-01-22',asaas_payment_id='pay_ren41'
+ where aluno_id=u and competencia='2027-01-01';
+perform set_config('teste.agora','2027-01-24 23:59:59-03',true);
+assert (select acesso_valido from private.acesso_por_pagamento());
+perform set_config('teste.agora','2027-01-25 00:00-03',true);
+assert not (select acesso_valido from private.acesso_por_pagamento());
+perform private.reservar_pix('2027-02-12');
+assert (select vencimento=date '2027-02-17' from public.mensalidades where aluno_id=u and competencia='2027-02-01');
+-- 31/01 é domingo. O limite de 04/02 pertence à competência de janeiro.
+update public.mensalidades set vencimento_anterior41='2027-02-01',vencimento='2027-02-05'
+ where aluno_id=u and competencia='2027-01-01';
+assert private.prazo_retro41(u,'2027-02-04 00:00-03')='2027-02-08 00:00-03'::timestamptz;
+assert private.prazo_retro41(u,'2027-01-21 00:00-03')='2027-01-21 00:00-03'::timestamptz;
+update public.mensalidades set cancelada_em=now() where aluno_id=u and competencia='2027-01-01';
+assert private.prazo_retro41(u,'2027-02-04 00:00-03')='2027-02-04 00:00-03'::timestamptz;
+perform set_config('teste.agora','2026-12-27 12:00-03',true);
 update public.mensalidades set estornado_em=now() where id=f;
 assert not (select acesso_valido from private.acesso_por_pagamento());
 raise notice 'D+2 D+3 tardio estorno OK';

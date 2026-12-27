@@ -12,6 +12,6 @@ awk '/-- Estorno da 1a mensalidade da matricula27/ {armed=1}
        armed=0
      }' "$TEST_SQL" > "$0.sql"
 grep -q 'exatamente uma vez' "$0.sql"
-"${PSQL[@]}" -q -f supabase/migrations/*0039* -f supabase/migrations/*0040* -f "$0.sql" -f local-dev/testes-0040/limites.sql
+"${PSQL[@]}" -q -f supabase/migrations/*0039* -f supabase/migrations/*0040* -f supabase/migrations/*0041* -f "$0.sql" -f local-dev/testes-0040/limites.sql
 END
 bash "$tmp"

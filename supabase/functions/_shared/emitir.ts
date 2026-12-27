@@ -25,8 +25,12 @@ export async function issue(db: SupabaseClient, saved: Invoice) {
       !['www.asaas.com', 'asaas.com', 'sandbox.asaas.com'].includes(link.hostname)) {
     throw new Error('link_asaas_invalido');
   }
+  // Na recuperação, vale o prazo confirmado pelo provedor, nunca o dia do replay.
+  const retro = saved.competencia && !saved.descricao_avulsa && payment.dueDate > saved.vencimento
+    ? { vencimento_anterior41: saved.vencimento, vencimento: payment.dueDate }
+    : {};
   const { error: updateError } = await db.from('mensalidades')
-    .update({ asaas_payment_id: payment.id, fatura_url: link.href }).eq('id', saved.id).is('cancelada_em', null);
+    .update({ asaas_payment_id: payment.id, fatura_url: link.href, ...retro }).eq('id', saved.id).is('cancelada_em', null);
   if (updateError) throw updateError;
   return link.href;
 }
