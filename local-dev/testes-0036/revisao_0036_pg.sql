@@ -1583,6 +1583,15 @@ begin
     raise exception 'FALHA_CASO6_RES_TURMA: cobranca avulsa de 20%% (5000) invalida %', v_res_t;
   end if;
 
+  -- A emissão sem pagamento não pode estender o contrato até agosto.
+  perform set_config('request.jwt.claim.sub', v_indiv::text, true);
+  v_status := private.direito_link27();
+  if (v_status->>'acesso_ate') is null or
+     (v_status->>'acesso_ate')::timestamptz > timestamptz '2027-07-01 00:00:00-03' then
+    raise exception 'Reserva não paga prorrogou acesso ou limite ausente';
+  end if;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+
   -- Quita ambas as reservas -> dispara trg_reserva_julho36_pagamento
   update public.mensalidades
   set pago_em = clock_timestamp()

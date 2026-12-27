@@ -1282,6 +1282,32 @@ test('E2E Chromium real 0036: docente, irmãos simétricos, piso Pix R$ 4,50, ba
   state.role = 'professor';
   state.mode = 'ok';
   await setViewport(1440, 900, false);
+  await pageCdp.send('Page.navigate', {url: baseUrl + '/indicacoes.html?comercial=1'});
+  await esperarCondicao(pageCdp, "document.querySelectorAll('#com-retornos article').length === 2");
+  await assertSemOverflow('comercial');
+  await salvarCaptura(pageCdp, '09-comercial.png', {beyondViewport:false});
+  assert.match(await avaliar(pageCdp, `(() => {
+    const q = id => document.getElementById(id);
+    q('com-base').value = '200';
+    q('com-ind').value = '2';
+    q('com-irmaos').value = '3';
+    q('com-ind').dispatchEvent(new Event('input',{bubbles:true}));
+    return q('com-total').textContent;
+  })()`), /20%.*160,00/);
+  assert.deepEqual(await avaliar(pageCdp, `(() => {
+    const q = id => document.getElementById('ind-plano-' + id);
+    document.querySelector('#com-retornos button').click();
+    const antes = q('base').value;
+    q('motivo').value = 'Dados do anterior';
+    q('aluno').value = '${ALUNOS[0].user_id}';
+    q('aluno').dispatchEvent(new Event('change'));
+    document.getElementById('com-pendentes').click();
+    return [antes,q('base').value,q('motivo').value,q('retorno-agosto').checked,q('turma').value,
+      document.querySelectorAll('#com-retornos article').length];
+  })()`), ['300.00','','',false,'',0]);
+  await setViewport(390,844,true);
+  await assertSemOverflow('comercial-celular');
+  await setViewport(1440,900,false);
   await pageCdp.send('Page.navigate', { url: `${baseUrl}/indicacoes.html` });
   await esperarCondicao(pageCdp, `!document.getElementById('ind-content').hidden && document.querySelectorAll('#ind-vinculos-list li').length === 3`);
 

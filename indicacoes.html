@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="estilos/site.css?v=20261204-unidades">
 <link rel="stylesheet" href="estilos/portal.css?v=20261215-pdfs">
 <link rel="stylesheet" href="estilos/docente.css?v=36">
-<link rel="stylesheet" href="estilos/indicacoes.css?v=36">
+<link rel="stylesheet" href="estilos/indicacoes.css?v=39">
 </head><body class="ind-page">
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container ind-header-nav" aria-label="Navegação principal">
@@ -45,6 +45,7 @@
     <strong>Gestão</strong>
     <a href="entrar.html">Financeiro</a>
     <a href="indicacoes.html" aria-current="page">Indicações</a>
+    <a href="indicacoes.html?comercial=1" id="com-link">Configurações comerciais</a>
   </nav>
 
   <div class="ind-main">
@@ -67,6 +68,29 @@
     </section>
 
     <div id="ind-content" class="ind-main" hidden>
+      <section id="comercial" class="ind-card" hidden aria-labelledby="com-titulo">
+        <h2 id="com-titulo">Simular mensalidade</h2>
+        <p>Tabela de 2027 · Aula avulsa individual <strong id="com-avulsa"></strong> por encontro. Turmas de 3 a 5 alunos. O convite de matrícula vale por 48 horas.</p>
+        <form id="com-form" class="ind-form-grid">
+          <label class="ind-field">Plano mensal<select id="com-plano"></select></label>
+          <label class="ind-field">Valor ajustado (R$)<input id="com-base" type="number" min="5" step=".01" max="999999.99" placeholder="Usar tabela"></label>
+          <label class="ind-field">Indicações pagas<input id="com-ind" type="number" min="0" max="999" value="0" required></label>
+          <label class="ind-field">Irmãos, incluindo o aluno<input id="com-irmaos" type="number" min="1" max="999" value="1" required></label>
+          <label class="ind-field" hidden>Alunos organizados em dia<input id="com-org" type="number" min="0" max="5" value="0" required></label>
+        </form>
+        <p>O maior desconto é aplicado uma vez sobre o valor ajustado ou, se estiver em branco, sobre a tabela. A simulação não salva alterações nem gera cobranças.</p>
+        <output id="com-total" for="com-plano com-base com-ind com-irmaos com-org"></output>
+        <div class="actions">
+          <a class="btn outline" href="#ind-plano-base-title">Editar plano e retorno</a>
+          <a class="btn outline" href="#ind-reserva-julho-title">Reserva de julho</a>
+          <a class="btn outline" href="#ind-feriados-title">Feriados</a>
+          <a class="btn outline" href="#ind-previa-title">Ajustar mensalidade</a>
+        </div>
+        <h2>Recesso de julho de 2027</h2>
+        <p>A reserva paga preserva o acesso do plano durante julho. Sem reserva, o recesso não prorroga o acesso. A volta em agosto exige confirmação separada e o valor da reserva não é abatido.</p>
+        <label class="ind-check"><input type="checkbox" id="com-pendentes"> Apenas retornos pendentes</label>
+        <div id="com-retornos"></div>
+      </section>
       <section class="ind-kpis" aria-label="Indicadores de indicações e benefícios">
         <article class="ind-kpi">
           <span>Vínculos ativos</span>
@@ -518,5 +542,5 @@
   </form>
 </dialog>
 
-<script type="module" src="scripts/portal/indicacoes-docente.mjs?v=36"></script>
+<script type="module" src="scripts/portal/indicacoes-docente.mjs?v=39"></script>
 </body></html>

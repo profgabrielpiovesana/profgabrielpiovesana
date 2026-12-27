@@ -754,3 +754,10 @@ html[data-theme="dark"] .ind-page .btn.dark {
     min-width: 520px;
   }
 }
+
+#comercial [hidden] { display:none }
+#com-total { display:block; padding:1rem; margin:1rem 0; border-radius:12px; background:var(--ind-surface-soft); color:var(--ind-accent); font-weight:700 }
+#comercial .actions { margin-bottom:1.6rem; display:flex; flex-wrap:wrap; gap:.5rem }
+#com-retornos article { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; border-top:1px solid var(--ind-border); padding:.85rem 0; overflow-wrap:anywhere }
+#com-retornos strong { flex:1 1 12rem; min-width:0 }
+#comercial select { width:100%; min-width:0 }
