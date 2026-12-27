@@ -102,9 +102,10 @@ export function mountDashboard(root,api,client) {
     row(tasks,'cash','Cobranças em aberto',finance?finance.open+' em aberto · '+finance.late+(finance.late===1?' vencida':' vencidas'):bills===undefined?'Consultando…':'Abra o financeiro para conferir','payments','green');
     const shortcuts=card(grid,'Acesso rápido');
     row(shortcuts,'doc','Matrículas e propostas',confirmed?confirmed.length+' com confirmação':'Consultar pedidos','#matriculas','sky');
+    row(shortcuts,'people','Gerenciar turmas','Integrantes e envios coletivos','turmas','sky');
     row(shortcuts,'folder','Materiais',materials.filter(m=>m.published).length+' publicados · enviar PDF','pdfs','green');
     row(shortcuts,'video','Videoaulas','Organizar temas e aulas','catalog','purple');
-    const groups=card(box,'Turmas e vagas');
+    const groups=card(box,'Interesse e vagas por turno');
     if(!offers||!queue) add(groups,'p','',offers===undefined?'Consultando turnos…':'Turnos indisponíveis. Atualize o resumo.');
     else {
       const list=add(groups,'div','gp-groups');

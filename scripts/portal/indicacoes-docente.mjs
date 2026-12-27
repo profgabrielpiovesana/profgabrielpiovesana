@@ -1,3 +1,5 @@
+import { editor39 } from './tabelas39.mjs';
+import { iniciarComercial } from './comercial.mjs?v=39';
 import { getSessionClient } from './client.mjs';
 import { createPortalApi } from './api.mjs?v=matricula34';
 import {
@@ -277,6 +279,8 @@ export function mountIndicacoesDocente({
   onDenied,
 } = {}) {
   const $ = id => root.ownerDocument.getElementById(id);
+  const comercial = iniciarComercial($, moeda);
+  const limparEditor = new URLSearchParams(location.search).get("comercial") === "1" ? editor39($, client, moeda, error => bloquearAcesso(error)) : null;
   const statusEl = $('ind-status');
   const deniedSection = $('ind-access-denied');
   const fallbackSection = $('ind-fallback');
@@ -334,6 +338,11 @@ export function mountIndicacoesDocente({
   const nomeAluno = id => state.alunosMap.get(id)?.curto || `Aluno #${String(id || '').slice(0, 8)}`;
 
   const limparTudo = ({ mostrarNegado = false, mensagem = '' } = {}) => {
+    limparEditor?.();
+    $('com-retornos')?.replaceChildren();
+    if ($('com-pendentes')) $('com-pendentes').onchange = null;
+    $('ind-form-plano-base')?.reset();
+    $('ind-form-reserva-julho')?.reset();
     generation += 1;
     state = {
       alunos: [],
@@ -667,6 +676,7 @@ export function mountIndicacoesDocente({
   };
 
   const render = () => {
+    comercial(state);
     const ativos = state.vinculos.filter(v =>
       ['ativa', 'em_tolerancia', 'perda_confirmada', 'suspensa_conferencia', 'aguardando_primeiro_pagamento'].includes(v.status),
     );
@@ -1257,6 +1267,9 @@ export function mountIndicacoesDocente({
       limparAcaoKey('plano_base');
       const alunoId = $('ind-plano-aluno').value;
       const existente = state.planosBase.find(pb => pb.aluno_id === alunoId);
+      formPlanoBase.reset();
+      $('ind-plano-aluno').value = alunoId;
+      $('ind-plano-feedback').textContent = '';
       if (!existente) return;
       $('ind-plano-base').value = existente.valor_bruto_centavos != null ? (existente.valor_bruto_centavos / 100).toFixed(2) : '';
       $('ind-plano-turma').value = existente.turma_id || '';
@@ -1333,6 +1346,13 @@ export function mountIndicacoesDocente({
   // Reserva opcional de julho (20%) — emitir_reserva_julho
   const formReservaJulho = $('ind-form-reserva-julho');
   if (formReservaJulho) {
+    $('ind-reserva-aluno').addEventListener('change', event => {
+      const aluno = event.target.value;
+      formReservaJulho.reset();
+      event.target.value = aluno;
+      $('ind-reserva-feedback').textContent = '';
+      limparAcaoKey('reserva_julho');
+    });
     formReservaJulho.addEventListener('input', () => limparAcaoKey('reserva_julho'));
     formReservaJulho.addEventListener('submit', async event => {
       event.preventDefault();

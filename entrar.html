@@ -24,7 +24,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="estilos/docente.css?v=36"><link rel="stylesheet" href="scripts/katex/katex.min.css"><link rel="stylesheet" href="estilos/formulas.css?v=38"></head>
+<link rel="stylesheet" href="estilos/docente.css?v=39"><link rel="stylesheet" href="scripts/katex/katex.min.css"><link rel="stylesheet" href="estilos/formulas.css?v=38"></head>
 <body><a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><nav class="container portal-header" aria-label="Navegação principal"><a class="brand" href="index.html" aria-label="Página inicial do Prof. Gabriel Piovesana"><img src="imagem/C%C3%B3pia%20de%20Logo%20ig.png" alt=""><span>Prof. Gabriel Piovesana</span></a><a class="portal-free-link" href="index.html#materiais">Materiais gratuitos</a>
   <div class="portal-header-actions">
@@ -41,6 +41,7 @@
     <summary aria-label="Menu da conta" title="Menu da conta"><img alt="" width="26" height="26" hidden><span data-account-fallback aria-hidden="true">Conta</span></summary>
     <div class="portal-account-menu">
         <button type="button" data-open-profile disabled>Meu perfil</button>
+        <button id="open-enrollment" type="button" aria-haspopup="dialog" hidden>Minha matrícula</button>
         <button id="student-payments-open" type="button" hidden>Pagamentos</button>
         <a id="student-benefits-link" href="beneficios.html" hidden>Benefícios</a>
         <button id="student-tour-replay" type="button" hidden>Ver tour</button>
@@ -73,6 +74,8 @@
   </details>
   </div>
 </nav></header>
+<link rel="stylesheet" href="estilos/matricula-aluno.css?v=38">
+<script type="module" src="scripts/portal/minha-matricula.mjs?v=38"></script>
 <main id="conteudo" class="portal-layout container">
   <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
   <section class="portal-panel" id="portal-loading" aria-live="polite">
@@ -99,6 +102,11 @@
           <button class="text-button" type="button" data-tour-dismiss>Agora não</button>
         </div></div>
     </div>
+    <nav id="student-hub" aria-label="Minha conta e pagamentos">
+      <button type="button" data-hub="enrollment" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16q3-5 6 0M15 10h3m-3 4h3"/></svg><span>Minha matrícula<small>Plano e contrato</small></span></button>
+      <button type="button" data-hub="payments" hidden><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>Pagamentos<small>Pix e mensalidades</small></span></button>
+      <a href="beneficios.html"><svg viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Benefícios<small>Descontos e histórico</small></span></a>
+    </nav>
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
       <span id="breadcrumb-divider" aria-hidden="true">/</span><button id="back-categories" type="button"></button>
@@ -194,6 +202,23 @@
     </section>
     <p id="student-footer-phrase" class="student-footer"></p>
   </section>
+  <dialog id="enrollment" aria-labelledby="enroll-title">
+    <header><div><p class="eyebrow">Área do aluno</p><h2 id="enroll-title">Minha matrícula</h2></div>
+      <button type="button" id="enroll-close" aria-label="Fechar matrícula" autofocus>×</button>
+    </header>
+    <div class="enroll-body">
+      <p id="enroll-message" role="status"></p>
+      <button type="button" id="enroll-retry" hidden>Tentar novamente</button>
+      <section id="enroll-data" hidden>
+        <div class="enroll-plan"><h3 id="enroll-plan"></h3><span id="enroll-state"></span></div>
+        <dl id="enroll-facts"></dl>
+        <p class="enroll-note">Valores do contrato original. Consulte Pagamentos para conferir as cobranças com ajustes e descontos.</p>
+        <div class="enroll-actions"><h3>Contrato aceito</h3><button id="enroll-pdf" type="button">Baixar PDF</button></div>
+        <p id="enroll-when"></p>
+        <details id="enroll-details"><summary>Ver contrato completo</summary><div id="enroll-text"></div></details>
+      </section>
+    </div>
+  </dialog>
   <section class="portal-panel" id="payments-view" aria-labelledby="payments-title" hidden>
     <h2 id="payments-title" tabindex="-1">Pagamentos</h2>
     <p id="payments-access-message" hidden></p>
@@ -213,19 +238,41 @@
       <a href="interessados.html" data-gp-icon="user">Interessados</a>
       <a href="interessados.html#matriculas" data-gp-icon="doc">Matrículas</a>
       <button type="button" data-gp-icon="people" data-teacher-page="teacher-alunos" aria-controls="teacher-alunos" aria-pressed="false">Alunos</button>
-      <a href="interessados.html#resumo-turnos" data-gp-icon="book">Turmas</a>
+      <button type="button" data-gp-icon="book" data-teacher-page="teacher-turmas" aria-controls="teacher-turmas" aria-pressed="false">Turmas</button>
       <strong>Ensino</strong>
       <button type="button" data-gp-icon="folder" data-teacher-page="teacher-pdfs" aria-controls="teacher-pdfs" aria-pressed="false">Materiais</button>
       <button type="button" data-gp-icon="video" data-teacher-page="teacher-catalog" aria-controls="teacher-catalog" aria-pressed="false">Videoaulas</button>
       <strong>Gestão</strong>
       <button id="teacher-payments-open" type="button" data-gp-icon="cash" data-teacher-page="teacher-payments" aria-controls="teacher-payments" aria-pressed="false">Financeiro</button>
       <a href="indicacoes.html" data-gp-icon="share">Indicações</a>
+      <a href="indicacoes.html?comercial=1" data-gp-icon="cash">Configurações comerciais</a>
       <button type="button" id="gp-bell" data-gp-icon="bell">Notificações</button>
     </nav>
     <section id="teacher-home" aria-label="Visão geral">
       <div class="gp-title"><div><h3>Olá, Gabriel!</h3><span id="gp-date"></span></div><a class="btn dark" href="interessados.html#matriculas" data-gp-icon="doc">Ver matrículas</a></div>
       <div id="gp-summary" aria-live="polite">Carregando resumo…</div>
       <button type="button" id="gp-refresh" class="btn outline">Atualizar resumo</button>
+    </section>
+    <section id="teacher-turmas" hidden aria-labelledby="tur-title">
+      <div class="tur-head"><h3 id="tur-title">Turmas</h3><a href="interessados.html#resumo-turnos">Ver interessados por turno</a></div>
+      <p>Organize os alunos e envie PDFs para <strong>Enviados pra mim</strong>. A turma não altera contratos, cobranças ou permissões de acesso.</p>
+      <div class="actions"><button type="button" id="tur-new" class="btn dark">Nova turma</button>
+        <button type="button" id="tur-refresh" class="btn outline">Atualizar</button>
+        <label><input type="checkbox" id="tur-closed"> Mostrar encerradas</label></div>
+      <p id="tur-status" role="status"></p>
+      <form id="tur-form" hidden class="tur-card">
+        <h4 id="tur-heading">Nova turma</h4>
+        <label>Nome da turma<input required name="nome" maxlength="80" placeholder="Ex. ENEM • Manhã"></label>
+        <div class="tur-fields">
+          <label>Modalidade<select name="modalidade"><option value="turma-serie">Acompanhamento por série</option><option value="turma-enem">Preparatório ENEM</option><option value="turma-ifmg">Preparatório IFMG</option></select></label>
+          <label>Turno<select name="turno"><option value="indefinido">A definir</option><option value="manha">Manhã</option><option value="tarde">Tarde</option></select></label>
+          <label>Formato<select name="formato"><option value="indefinido">A definir</option><option value="online">Online</option><option value="presencial">Presencial</option></select></label>
+          <label>Capacidade<select name="capacidade"><option>5</option><option>4</option><option>3</option></select></label>
+        </div>
+        <p>Horário a definir</p>
+        <div class="actions"><button class="btn dark">Salvar turma</button><button class="btn outline" type="button" id="tur-cancel">Cancelar</button></div>
+      </form>
+      <div id="tur-grid"></div>
     </section>
     <section id="teacher-alunos" hidden aria-labelledby="students-title"><h3 id="students-title">Alunos</h3><p><a class="btn outline" href="interessados.html">Interessados e reservas 2027</a></p>
       <details class="teacher-form-panel"><summary>Convidar aluno</summary>
@@ -380,8 +427,10 @@
           <option value="">Escolha o destino</option>
           <option value="geral">Todos os alunos ativos</option>
           <option value="individual">Alunos selecionados</option>
+          <option value="turma">Turma inteira</option>
           <option value="legado" hidden>Manter na biblioteca dos destinatários atuais</option>
         </select>
+        <label id="tur-picker" hidden>Turma<select id="tur-target"></select></label>
         <fieldset id="teacher-recipients" hidden>
           <legend>Destinatários</legend>
           <div id="teacher-recipient-list"></div>
@@ -458,4 +507,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=38"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=39"></script></body></html>
