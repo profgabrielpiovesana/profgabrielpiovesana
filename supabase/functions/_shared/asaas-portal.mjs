@@ -94,3 +94,26 @@ export function invoiceInput(input) {
     contact: { aluno_id, nome, email: email || null },
   };
 }
+
+// Caminho único para webhook, consulta agendada e sincronização docente.
+export async function reconcileReceipt(db, payment, invoice) {
+  const action = receiptAction(payment, invoice);
+  if (payment.status === 'PARTIALLY_REFUNDED' && !action) throw new Error('estorno_incompleto');
+  if (action === 'partial') {
+    // O acumulado nunca diminui por reenvio fora de ordem.
+    const total = devolvido(payment);
+    const { error } = await db.from('mensalidades').update({ devolvido_centavos: total })
+      .eq('id', invoice.id).eq('asaas_payment_id', payment.id).is('estornado_em', null).lt('devolvido_centavos', total);
+    if (error) throw error;
+  }
+  if (action === 'received' || action === 'partial') {
+    const { error } = await db.from('mensalidades').update({ pago_em: new Date().toISOString(), cancelada_em: null })
+      .eq('id', invoice.id).eq('asaas_payment_id', payment.id).is('pago_em', null).is('estornado_em', null);
+    if (error) throw error;
+  } else if (action === 'refunded') {
+    const { error } = await db.from('mensalidades').update({ estornado_em: new Date().toISOString(), devolvido_centavos: Math.round(payment.value * 100) })
+      .eq('id', invoice.id).eq('asaas_payment_id', payment.id).is('estornado_em', null);
+    if (error) throw error;
+  }
+  return action;
+}

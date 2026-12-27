@@ -2,12 +2,12 @@ begin;
 set local lock_timeout='4s';
 
 -- Data anterior à emissão tardia. O vencimento corrente alimenta avisos e extratos.
-alter table public.mensalidades add column vencimento_anterior41 date;
+alter table public.mensalidades add column if not exists vencimento_anterior41 date;
 
-create function private.prazo_retro41(aluno uuid, cobertura timestamptz)
+create or replace function private.prazo_retro41(aluno uuid, cobertura timestamptz)
 returns timestamptz language sql stable security definer set search_path='' as $$
  select greatest(cobertura, (
-   select max((private.util40(f.vencimento,aluno)+3)::timestamp at time zone 'America/Sao_Paulo')
+   select max(least((private.util40(f.vencimento,aluno)+3)::timestamp at time zone 'America/Sao_Paulo', f.acesso_ate))
    from public.mensalidades f
    join private.planos_pix p on p.aluno_id=f.aluno_id and p.ativo
    where f.aluno_id=aluno and f.competencia>=p.inicio and f.descricao_avulsa is null
@@ -20,12 +20,13 @@ $$;
 revoke all on function private.prazo_retro41(uuid,timestamptz) from public,anon,authenticated;
 
 -- Uma substituição autorizada gera outro ID, sem herdar o prazo excepcional.
-create function private.reset_retro41() returns trigger language plpgsql set search_path='' as $$
+create or replace function private.reset_retro41() returns trigger language plpgsql set search_path='' as $$
 begin
  new.vencimento_anterior41:=null;
  return new;
 end $$;
 revoke all on function private.reset_retro41() from public,anon,authenticated;
+drop trigger if exists reset_retro41 on public.mensalidades;
 create trigger reset_retro41 before update of id on public.mensalidades
  for each row when (old.id is distinct from new.id) execute function private.reset_retro41();
 

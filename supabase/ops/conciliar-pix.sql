@@ -6,7 +6,11 @@ begin
   for item in
     insert into private.consultas_pix(fatura)
     select id from public.mensalidades where asaas_payment_id is not null
-      and pago_em is null and estornado_em is null and cancelada_em is null
+      and estornado_em is null and cancelada_em is null
+      -- Pendentes em toda rodada. Pagas recentes e uma faixa diária das antigas.
+      and (pago_em is null or pago_em>=now()-interval '7 days'
+        or (extract(hour from now() at time zone 'America/Sao_Paulo')=6
+          and mod(abs(hashtext(id::text)::bigint),7)=extract(isodow from now() at time zone 'America/Sao_Paulo')-1))
     on conflict(fatura) do update set criada=now(),chave=gen_random_uuid()
     returning chave
   loop

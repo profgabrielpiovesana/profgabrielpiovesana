@@ -111,3 +111,34 @@ test('estorno parcial DONE continua RECEIVED no Sandbox e não revoga a matrícu
   pix.refunds.push({status:'DONE',value:165});
   assert.equal(receiptAction(pix,invoice),'refunded');
 });
+
+import { reconcileReceipt } from '../../supabase/functions/_shared/asaas-portal.mjs';
+
+test('conciliação recupera estornos sem webhook, sem regredir total nem sobrescrever a baixa', async () => {
+  const invoice = {...invoiceInput(provision).invoice, id:'ref', asaas_payment_id:'pay_test'};
+  const pix = {...pixPayload(invoice), externalReference:'ref',id:'pay_test',status:'RECEIVED'};
+  const row = {...invoice, pago_em:'original', estornado_em:null,devolvido_centavos:0};
+  const db = {from: () => ({update: updates => {
+    let match = true;
+    return {
+      eq(k,v){ match &&= row[k]===v; return this; },
+      is(k,v){ return this.eq(k,v); },
+      lt(k,v){ match &&= row[k]<v; return this; },
+      then(resolve){ if(match) Object.assign(row,updates); resolve({error:null}); },
+    };
+  }})};
+  const partial = value => reconcileReceipt(db,{...pix,refunds:[{status:'DONE',value}]},invoice);
+  for(const value of [10,20,20,10]) await partial(value);
+  assert.equal(row.devolvido_centavos,2000);
+  assert.equal(row.pago_em,'original');
+  assert.equal(row.estornado_em,null);
+  await reconcileReceipt(db,{...pix,status:'REFUNDED'},invoice);
+  assert.ok(row.estornado_em);
+  await partial(50);
+  assert.equal(row.devolvido_centavos,17500);
+  row.devolvido_centavos=0;
+  row.estornado_em=row.pago_em=null;
+  await partial(10);
+  assert.ok(row.pago_em);
+  assert.equal(row.devolvido_centavos,1000);
+});

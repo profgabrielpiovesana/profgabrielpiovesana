@@ -4,13 +4,19 @@ import { asaasId, asaasRequest, matchesInvoice } from './asaas-portal.mjs';
 type Invoice = { id: string; asaas_cliente_id: string; valor_centavos: number; vencimento: string; competencia: string | null; descricao_avulsa?: string | null };
 
 export async function issue(db: SupabaseClient, saved: Invoice) {
+  const payload = payloadEmissao(saved);
+  if (saved.competencia && !saved.descricao_avulsa && payload.dueDate > saved.vencimento) {
+    const { data, error } = await db.rpc('vencimento_emissao40', { fatura: saved.id });
+    if (error || !data || data < payload.dueDate) throw new Error('calendario_indisponivel');
+    payload.dueDate = data;
+  }
   const { data: claim, error: claimError } = await db.from('mensalidades')
     .update({ emissao_iniciada_em: new Date().toISOString() })
     .eq('id', saved.id).is('emissao_iniciada_em', null).select('id').maybeSingle();
   if (claimError) throw claimError;
   let payment;
   if (claim) {
-    payment = await asaasRequest('/payments', payloadEmissao(saved));
+    payment = await asaasRequest('/payments', payload);
   } else {
     const results = await asaasRequest('/payments?externalReference=' + saved.id);
     const found = results.data?.filter((item: { externalReference: string }) => item.externalReference === saved.id);

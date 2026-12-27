@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.75.0';
-import { asaasRequest, invoiceInput, uuid, matchesInvoice, receiptAction } from '../_shared/asaas-portal.mjs';
+import { asaasRequest, invoiceInput, uuid, matchesInvoice, reconcileReceipt } from '../_shared/asaas-portal.mjs';
 
 import { issue } from '../_shared/emitir.ts';
 const url = Deno.env.get('SUPABASE_URL')!;
@@ -17,16 +17,14 @@ type PendingInvoice = {
 async function synchronize(invoice: PendingInvoice) {
   const payment = await asaasRequest('/payments/' + invoice.asaas_payment_id);
   if (!matchesInvoice(payment, invoice)) throw new Error('cobranca_divergente');
-  const action = receiptAction(payment, invoice);
-  const received = action === 'received' || action === 'partial';
-  const deleted = payment.deleted === true && !received;
-  if (!received && !deleted && !invoice.cancelada_em) return false;
-  if (!deleted && !received && !['PENDING','OVERDUE'].includes(payment.status)) return false;
-  if (!deleted && !received && !/^https:\/\/(www\.|sandbox\.)?asaas\.com\/i\/[a-zA-Z0-9_-]+$/.test(payment.invoiceUrl)) {
+  if (await reconcileReceipt(db, payment, invoice)) return false;
+  const deleted = payment.deleted === true;
+  if (!deleted && !invoice.cancelada_em) return false;
+  if (!deleted && !['PENDING','OVERDUE'].includes(payment.status)) return false;
+  if (!deleted && !/^https:\/\/(www\.|sandbox\.)?asaas\.com\/i\/[a-zA-Z0-9_-]+$/.test(payment.invoiceUrl)) {
     throw new Error('link_invalido');
   }
-  const changes = received ? { pago_em: new Date().toISOString(), cancelada_em: null }
-    : deleted ? { cancelada_em: invoice.cancelada_em ?? new Date().toISOString() }
+  const changes = deleted ? { cancelada_em: invoice.cancelada_em ?? new Date().toISOString() }
     : { cancelada_em: null, fatura_url: payment.invoiceUrl };
   const { error } = await db.from('mensalidades').update(changes).eq('id', invoice.id)
     .eq('asaas_payment_id', payment.id).is('pago_em', null).is('estornado_em', null);
@@ -91,8 +89,10 @@ Deno.serve(async request => {
   if (body?.acao === 'sincronizar' || body?.acao === 'reemitir') {
     if (!uuid(body.aluno_id)) return reply({},400);
     try {
-      const {data, error} = await db.from('mensalidades').select('*').eq('aluno_id',body.aluno_id)
-        .is('pago_em',null).is('estornado_em',null).not('asaas_payment_id','is',null);
+      let query = db.from('mensalidades').select('*').eq('aluno_id',body.aluno_id)
+        .is('estornado_em',null).not('asaas_payment_id','is',null);
+      if (body.acao === 'reemitir') query = query.is('pago_em',null);
+      const {data, error} = await query;
       if (error) throw error;
       if (body.acao === 'sincronizar') {
         for (const f of data) await synchronize(f);
