@@ -44,6 +44,10 @@ export const getClient=async()=>client,getSessionClient=getClient;
   await page.goto('https://portal.test/entrar.html');
   await page.waitForSelector('#student-view');
   assert.equal(await page.isVisible('#subject-fisica'),width!==360);
+  assert.equal(await page.locator('#subject-choices [data-conhecer]:visible').count(),width===360?2:0);
+  assert.equal(await page.locator('#subject-choices :disabled:visible').count(),2);
+  assert.equal(await page.locator('#subject-choices a[href="beneficios.html"]:visible').count(),1);
+  assert.equal(await page.locator('#subject-choices > :visible').first().getAttribute('id'),width===360?'subject-individual':'subject-matematica');
   for(const theme of ['dark','light']){
    await page.evaluate(t=>{document.activeElement.blur();document.documentElement.dataset.theme=t},theme);await page.waitForTimeout(450);
    if(dir)await page.screenshot({path:path.join(dir,'inicio-'+theme+width+'.png'),fullPage:true});

@@ -1,0 +1,35 @@
+#subject-choices:not([hidden]) {grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+#subject-choices [hidden] {display:none}
+#subject-choices .student-card:not([hidden]) {
+ display:flex;flex-flow:column;align-items:flex-start;gap:.48rem;padding:1.25rem;
+ min-height:13.5rem;text-decoration:none;font:inherit;line-height:1.45;color:var(--student-muted);
+ font-size:.9rem;overflow-wrap:anywhere
+}
+#subject-choices img {width:64px;height:64px;display:block}
+#subject-choices strong {font-size:1.16rem;color:var(--student-text);line-height:1.25;margin-top:.45rem}
+#subject-choices .card-content {display:flex;flex-direction:column;gap:.48rem}
+#subject-choices .card-kicker {order:1;font-size:.9rem}
+#subject-choices .card-count {order:2;font-weight:600}
+#subject-choices .card-arrow {right:1rem;top:1rem;width:32px;height:32px}
+#subject-choices .trava {position:absolute;right:1.25rem;top:1.25rem;width:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+#subject-choices .student-card:disabled {border:1.5px dashed var(--student-muted);cursor:default;transform:none;background:var(--student-panel)}
+#subject-choices :disabled img {opacity:.58;filter:saturate(.6)}
+#subject-choices .soon {position:absolute;right:1rem;top:1rem;border:1px solid var(--student-border);border-radius:2rem;padding:.24rem .6rem;font-size:.78rem;color:var(--student-text);font-weight:600}
+@media(max-width:850px){#subject-choices:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){
+ #subject-choices:not([hidden]){gap:.65rem}
+ #subject-choices .student-card:not([hidden]){padding:.85rem;font-size:.82rem;min-height:11rem}
+ #subject-choices strong{font-size:1rem}
+ #subject-choices img{width:42px;height:42px}
+ #subject-choices .soon{font-size:.7rem;padding:.18rem .34rem;right:.5rem;top:.8rem}
+ #subject-choices .card-arrow{right:.7rem;top:.8rem;width:26px;height:26px}
+}
+@media(max-width:370px){#subject-choices:not([hidden]){grid-template-columns:1fr}}
+
+@media(min-width:851px){
+ #subject-choices:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr))}
+ #subject-choices > .student-card{grid-column:span 2}
+ #subject-choices > :disabled,
+ #subject-choices:has([data-hub=payments][hidden]) > :is([data-hub=enrollment],a[href="beneficios.html"]){grid-column:span 3}
+ #subject-choices > #subject-outros{grid-column:1/-1}
+}

@@ -152,6 +152,7 @@ try {
   let authBusy = false;
   const logoutKey = 'portal-prof-gabriel:logout';
   let studentActive = false;
+  let somenteEnviados = false;
   let paymentAccess;
   let paymentsRequest = 0;
   let accessTimer;
@@ -318,7 +319,6 @@ try {
     const currentFiles = individual ? personal : disciplineFiles.filter(item => (item.topic || '') === topic);
     const topicLabel = topic || 'Sem tema';
     $('#student-greeting').hidden = Boolean(subject);
-    $('#student-hub').hidden = Boolean(subject);
     $('[data-hub="payments"]').hidden = !paymentAccess;
     $('#library-step').hidden = Boolean(subject);
     $('#subject-choices').hidden = Boolean(subject);
@@ -340,7 +340,7 @@ try {
     breadcrumb.setAttribute('aria-current', breadcrumb.textContent ? 'page' : 'false');
     $('#back-categories').setAttribute('aria-current', $('#back-categories').disabled ? 'page' : 'false');
     $('#library-step').textContent = subject && !individual ? subjects[subject] : 'Sua biblioteca';
-    $('#library-title').textContent = categories[category] || (topic ? topicLabel : subjects[subject]) || 'Seus materiais';
+    $('#library-title').textContent = categories[category] || (topic ? topicLabel : subjects[subject]) || 'Por onde vamos começar?';
     $('#library-description').textContent = inTopics ? (topics.length ? 'Escolha um tema.' : 'Ainda não há materiais nesta disciplina.') : '';
     for (const id of ['matematica', 'fisica']) {
       const videos = catalogTopics.filter(row => row.disciplina === id).reduce((count, row) => count + row.aulas_portal.length, 0);
@@ -355,7 +355,7 @@ try {
       $('#subject-' + id).setAttribute('data-empty', String(!files.length && !videos));
     }
     $('#count-individual').textContent = countLabel(personal.length);
-    $('#subject-outros').hidden = !general.some(item => !item.subject);
+    $('#subject-outros').hidden = somenteEnviados || !general.some(item => !item.subject);
     const topicChoices = $('#topic-choices');
     topicChoices.replaceChildren();
     if (inTopics) {
@@ -503,7 +503,14 @@ try {
     if (result.status === 'cancelled') return;
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
-    for (const id of ['matematica','fisica']) $('#subject-' + id).hidden = !!access.somenteEnviados;
+    somenteEnviados = !!access.somenteEnviados;
+    for (const id of ['matematica','fisica']) {
+      $('#subject-' + id).hidden = somenteEnviados;
+      $('[data-conhecer="' + id + '"]').hidden = !somenteEnviados;
+    }
+    $('#future-guide span').textContent = somenteEnviados
+      ? 'Planejamento exclusivo do acompanhamento individual.'
+      : 'Organize as aulas e as listas de acordo com seu tempo.';
     studentId = access.studentId;
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
@@ -542,7 +549,7 @@ try {
       }
       if (access.status !== 'aluno' && access.status !== 'mensalidade') return await showAccess(access);
       if (access.status === 'mensalidade' && studentActive) return await showAccess(access);
-      if (access.status === 'aluno' && (openLibrary || (!studentActive && access.status !== previous.status))) {
+      if (access.status === 'aluno' && (openLibrary || (studentActive && !!access.somenteEnviados !== somenteEnviados) || (!studentActive && access.status !== previous.status))) {
         return await showAccess(access, { restore: history.state?.portal });
       }
       paymentAccess = access;
@@ -864,6 +871,11 @@ try {
   });
   const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
+    if (somenteEnviados && nextSubject && nextSubject !== 'individual') {
+      nextSubject = '';
+      nextTopic = null;
+      nextCategory = '';
+    }
     closeShortcuts();
     if (record) tour.stop();
     if (record) history.pushState({ portal: { subject: nextSubject, topic: nextTopic, category: nextCategory } }, '');

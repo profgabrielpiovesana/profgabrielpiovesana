@@ -75,6 +75,7 @@
   </div>
 </nav></header>
 <link rel="stylesheet" href="estilos/matricula-aluno.css?v=38">
+<link rel="stylesheet" href="estilos/biblioteca.css?v=1">
 <script type="module" src="scripts/portal/minha-matricula.mjs?v=38"></script>
 <main id="conteudo" class="portal-layout container">
   <div class="portal-intro"><p class="eyebrow">Acompanhamento particular</p><h1>Seu espaço de estudo</h1><p class="lead">Acesse os materiais e as listas que foram liberados para você.</p></div>
@@ -102,11 +103,7 @@
           <button class="text-button" type="button" data-tour-dismiss>Agora não</button>
         </div></div>
     </div>
-    <nav id="student-hub" aria-label="Minha conta e pagamentos">
-      <button type="button" data-hub="enrollment" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16q3-5 6 0M15 10h3m-3 4h3"/></svg><span>Minha matrícula<small>Plano e contrato</small></span></button>
-      <button type="button" data-hub="payments" hidden><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>Pagamentos<small>Pix e mensalidades</small></span></button>
-      <a href="beneficios.html"><svg viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="9" r="1.5"/></svg><span>Benefícios<small>Descontos e histórico</small></span></a>
-    </nav>
+
     <nav class="student-breadcrumb" aria-label="Caminho da biblioteca" id="library-breadcrumb" hidden>
       <button id="back-subjects" type="button">Biblioteca</button>
       <span id="breadcrumb-divider" aria-hidden="true">/</span><button id="back-categories" type="button"></button>
@@ -134,11 +131,52 @@
         <span class="card-illustration"><img src="imagem/portal/matematica.svg" alt="" width="128" height="128"></span>
         <span class="card-content"><span class="card-kicker">Raciocinar · Resolver · Descobrir</span><strong>Matemática</strong><span class="card-count" id="count-matematica"></span></span><span class="card-arrow" aria-hidden="true">→</span>
       </button>
+
       <button class="student-card subject-card" id="subject-fisica" type="button">
         <span class="card-illustration"><img src="imagem/portal/fisica.svg" alt="" width="128" height="128"></span>
         <span class="card-content"><span class="card-kicker">Observar · Investigar · Entender</span><strong>Física</strong><span class="card-count" id="count-fisica"></span></span><span class="card-arrow" aria-hidden="true">→</span>
       </button>
-      <button class="student-card legacy-card" id="subject-individual" type="button"><strong>Enviados para mim</strong><span id="count-individual"></span><span aria-hidden="true">→</span></button>
+
+      <button class="student-card" type="button" id="subject-individual">
+        <img src="imagem/portal/enviados.svg" alt="" width="64" height="64">
+        <strong>Enviados pra mim</strong><span>Materiais que o professor enviou para você.</span><span class="card-count" id="count-individual"></span>
+        <span class="card-arrow" aria-hidden="true">↗</span>
+      </button>
+      <a class="student-card" href="aulas.html#modalidades" data-conhecer="matematica" hidden>
+        <img src="imagem/portal/matematica.svg" alt="" width="64" height="64">
+        <strong>Matemática</strong><span>Videoaulas e listas do acompanhamento individual.</span><span class="card-count">Conhecer o plano individual ↗</span>
+        <svg class="trava" aria-label="Exclusivo do individual" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      </a>
+      <a class="student-card" href="aulas.html#modalidades" data-conhecer="fisica" hidden>
+        <img src="imagem/portal/fisica.svg" alt="" width="64" height="64">
+        <strong>Física</strong><span>Videoaulas e listas do acompanhamento individual.</span><span class="card-count">Conhecer o plano individual ↗</span>
+        <svg class="trava" aria-label="Exclusivo do individual" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      </a>
+      <button class="student-card" type="button" id="future-generator" disabled>
+        <img src="imagem/portal/gerador.svg" alt="" width="64" height="64">
+        <strong>Gerador de listas</strong><span>Combine temas de Matemática e Física em uma lista personalizada.</span>
+        <span class="soon">Em breve</span>
+      </button>
+      <button class="student-card" type="button" id="future-guide" disabled>
+        <img src="imagem/portal/guia.svg" alt="" width="64" height="64">
+        <strong>Guia de estudos</strong><span>Organize as aulas e as listas de acordo com seu tempo.</span>
+        <span class="soon">Em breve</span>
+      </button>
+      <button class="student-card" type="button" data-hub="enrollment" aria-haspopup="dialog">
+        <img src="imagem/portal/matricula.svg" alt="" width="64" height="64">
+        <strong>Minha matrícula</strong><span>Consulte seu plano e os termos da matrícula.</span>
+        <span class="card-arrow" aria-hidden="true">↗</span>
+      </button>
+      <button class="student-card" type="button" data-hub="payments" hidden>
+        <img src="imagem/portal/mensalidades.svg" alt="" width="64" height="64">
+        <strong>Mensalidades</strong><span>Consulte vencimentos e pagamentos por Pix.</span>
+        <span class="card-arrow" aria-hidden="true">↗</span>
+      </button>
+      <a class="student-card" href="beneficios.html">
+        <img src="imagem/portal/indicacoes.svg" alt="" width="64" height="64">
+        <strong>Indicações</strong><span>Acompanhe seus descontos e benefícios.</span>
+        <span class="card-arrow" aria-hidden="true">↗</span>
+      </a>
       <button class="student-card legacy-card" id="subject-outros" type="button" hidden><strong>Outros materiais</strong><span>Arquivos ainda sem disciplina</span><span aria-hidden="true">→</span></button>
     </div>
     <div class="student-cards" id="topic-choices" hidden></div>
@@ -507,4 +545,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=40"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=41"></script></body></html>
