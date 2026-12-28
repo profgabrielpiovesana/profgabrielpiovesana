@@ -207,7 +207,65 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
         options.open = false;
         summary.focus();
       });
-      options.append(summary, remove);
+      const access = document.createElement('details');
+      const accessTitle = document.createElement('summary');
+      accessTitle.textContent = 'Acessos individuais';
+      const accessBody = document.createElement('div');
+      access.append(accessTitle, accessBody);
+      access.addEventListener('toggle', async () => {
+        if (!access.open || accessBody.dataset.loading) return;
+        accessBody.dataset.loading = 'true';
+        accessBody.textContent = 'Carregando acessos…';
+        const renderAccess = rows => {
+          accessBody.replaceChildren();
+          for (const [resource, label] of Object.entries({
+            fisica: 'Física', matematica: 'Matemática', guia: 'Guia de estudos (em breve)', gerador: 'Gerador (em breve)',
+          })) {
+            const row = rows.find(item => item.recurso === resource);
+            const form = document.createElement('form');
+            const title = document.createElement('strong');
+            title.textContent = label + (row ? (row.vigente ? ' · Liberado' : ' · Expirado') : ' · Sem liberação individual');
+            const dateLabel = document.createElement('label');
+            dateLabel.textContent = 'Validade (deixe em branco para liberar sem prazo)';
+            const date = document.createElement('input');
+            date.type = 'date';
+            date.value = row?.ate ?? '';
+            dateLabel.append(date);
+            const save = document.createElement('button');
+            save.textContent = 'Salvar liberação';
+            const revoke = document.createElement('button');
+            revoke.type = 'button';
+            revoke.textContent = 'Revogar liberação';
+            const status = document.createElement('p');
+            status.setAttribute('role', 'status');
+            const change = async allow => {
+              accessBody.querySelectorAll('button').forEach(button => { button.disabled = true; });
+              try {
+                renderAccess(await api.individualAccess(student.user_id, {resource, allow, until: allow ? date.value || null : null}));
+                accessBody.querySelector('[role=status]').textContent = allow ? 'Liberação salva.' : 'Liberação revogada.';
+              } catch (error) {
+                status.textContent = error.message;
+              } finally {
+                accessBody.querySelectorAll('button').forEach(button => { button.disabled = false; });
+              }
+            };
+            form.addEventListener('submit', event => { event.preventDefault(); void change(true); });
+            revoke.addEventListener('click', () => void change(false));
+            form.append(title, dateLabel, save);
+            if (row) form.append(revoke);
+            form.append(status);
+            accessBody.append(form);
+          }
+        };
+        try {
+          renderAccess(await api.individualAccess(student.user_id));
+        } catch (error) {
+          accessBody.textContent = error.message;
+        } finally {
+          delete accessBody.dataset.loading;
+        }
+      });
+      options.append(summary, access, remove);
       li.append(options);
       studentList.append(li);
     }

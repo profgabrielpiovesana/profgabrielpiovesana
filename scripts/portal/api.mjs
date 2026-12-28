@@ -23,6 +23,14 @@ const mappedMaterial = row => ({
 export function createPortalApi(client) {
   if (!client) throw new Error('Cliente de autenticação ausente.');
   return {
+    async individualAccess(studentId, change = {}) {
+      const { data, error } = await client.rpc('acessos_individuais42', {
+        p_aluno: studentId, p_recurso: change.resource ?? null,
+        p_conceder: change.allow ?? null, p_ate: change.until ?? null,
+      });
+      if (error) throw new Error('Não foi possível atualizar os acessos. Confira a data e tente novamente.');
+      return data ?? [];
+    },
     async admin(action, fields = {}) {
       await teacherOnly(this);
       const { data, error } = await client.functions.invoke('gerenciar-alunos', { body: { action, ...fields } });
@@ -258,6 +266,7 @@ export function createPortalApi(client) {
         billing: billing.habilitada,
         hasInvoices: billing.tem_faturas,
         ...(billing.somente_enviados ? { somenteEnviados: true } : {}),
+        ...(Array.isArray(billing.disciplinas_individuais) ? { individualSubjects: billing.disciplinas_individuais } : {}),
         manualSuspension: !aluno.ativo,
         accessUntil: billing?.acesso_ate,
       };

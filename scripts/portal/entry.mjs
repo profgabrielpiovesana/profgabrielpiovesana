@@ -4,11 +4,11 @@ import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes'
 import { mountStudentProfile } from './profile.mjs?v=20261204-polir';
 import { filterMaterials } from './rules.mjs';
 import { getSessionClient as getClient } from './client.mjs';
-import { createPortalApi } from './api.mjs?v=40';
+import { createPortalApi } from './api.mjs?v=42';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
-import { mountProfessorPanel } from './professor.mjs?v=39';
+import { mountProfessorPanel } from './professor.mjs?v=42';
 import { mountDashboard } from './painel-docente.mjs?v=39';
 
 const studyPhrases = [
@@ -153,6 +153,8 @@ try {
   const logoutKey = 'portal-prof-gabriel:logout';
   let studentActive = false;
   let somenteEnviados = false;
+  let individualSubjects = [];
+  const subjectAllowed = id => !somenteEnviados || individualSubjects.includes(id);
   let paymentAccess;
   let paymentsRequest = 0;
   let accessTimer;
@@ -498,15 +500,16 @@ try {
         access.status === 'expired' ? 'Sua sessão terminou. Entre novamente.' : 'Não foi possível consultar o acesso. Tente novamente.');
       return;
     }
-    const topicsRequest = access.somenteEnviados ? Promise.resolve({topics:[]}) : api.listTopics().then(topics => ({ topics }), () => ({ topics: [], failed: true }));
+    const topicsRequest = access.somenteEnviados && !access.individualSubjects?.length ? Promise.resolve({topics:[]}) : api.listTopics().then(topics => ({ topics }), () => ({ topics: [], failed: true }));
     const [result, catalogResult] = await Promise.all([library.refresh(), topicsRequest]);
     if (result.status === 'cancelled') return;
     if (result.status !== 'aluno') return showAccess(result);
     catalogTopics = catalogResult.topics;
     somenteEnviados = !!access.somenteEnviados;
+    individualSubjects = access.individualSubjects ?? [];
     for (const id of ['matematica','fisica']) {
-      $('#subject-' + id).hidden = somenteEnviados;
-      $('[data-conhecer="' + id + '"]').hidden = !somenteEnviados;
+      $('#subject-' + id).hidden = !subjectAllowed(id);
+      $('[data-conhecer="' + id + '"]').hidden = subjectAllowed(id);
     }
     $('#future-guide span').textContent = somenteEnviados
       ? 'Planejamento exclusivo do acompanhamento individual.'
@@ -549,7 +552,7 @@ try {
       }
       if (access.status !== 'aluno' && access.status !== 'mensalidade') return await showAccess(access);
       if (access.status === 'mensalidade' && studentActive) return await showAccess(access);
-      if (access.status === 'aluno' && (openLibrary || (studentActive && !!access.somenteEnviados !== somenteEnviados) || (!studentActive && access.status !== previous.status))) {
+      if (access.status === 'aluno' && (openLibrary || (studentActive && (!!access.somenteEnviados !== somenteEnviados || String(access.individualSubjects ?? []) !== String(individualSubjects))) || (!studentActive && access.status !== previous.status))) {
         return await showAccess(access, { restore: history.state?.portal });
       }
       paymentAccess = access;
@@ -871,7 +874,7 @@ try {
   });
   const navigate = (nextSubject, nextTopic = null, nextCategory = '', record = true, notification) => {
     if (!studentActive) return;
-    if (somenteEnviados && nextSubject && nextSubject !== 'individual') {
+    if (nextSubject && nextSubject !== 'individual' && !subjectAllowed(nextSubject)) {
       nextSubject = '';
       nextTopic = null;
       nextCategory = '';

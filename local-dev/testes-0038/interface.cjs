@@ -13,7 +13,7 @@ const client={
    return q;
  },
  async rpc(name){
-   if(name==='meu_status_mensalidade')return {data:{habilitada:true,acesso_valido:true,tem_faturas:true,somente_enviados:!!window.restrita}};
+   if(name==='meu_status_mensalidade')return {data:{habilitada:true,acesso_valido:true,tem_faturas:true,somente_enviados:!!window.restrita,disciplinas_individuais:window.fisica ? ['fisica'] : []}};
    if(name!=='minha_matricula38')return {data:[]};
    if(window.fail)return {error:{code:'42501'}};
    if(window.legacy)return {data:{estado:'sem_aceite'}};
@@ -32,7 +32,7 @@ export const getClient=async()=>client,getSessionClient=getClient;
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,160))});
-  await page.addInitScript(flag=>window.restrita=flag,width===360);
+  await page.addInitScript(w=>{window.restrita=w===360||w===390;window.fisica=w===390},width);
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!=='https://portal.test')return route.abort();
@@ -44,10 +44,10 @@ export const getClient=async()=>client,getSessionClient=getClient;
   await page.goto('https://portal.test/entrar.html');
   await page.waitForSelector('#student-view');
   assert.equal(await page.isVisible('#subject-fisica'),width!==360);
-  assert.equal(await page.locator('#subject-choices [data-conhecer]:visible').count(),width===360?2:0);
+  assert.equal(await page.locator('#subject-choices [data-conhecer]:visible').count(),width===360?2:width===390?1:0);
   assert.equal(await page.locator('#subject-choices :disabled:visible').count(),2);
   assert.equal(await page.locator('#subject-choices a[href="beneficios.html"]:visible').count(),1);
-  assert.equal(await page.locator('#subject-choices > :visible').first().getAttribute('id'),width===360?'subject-individual':'subject-matematica');
+  assert.equal(await page.locator('#subject-choices > :visible').first().getAttribute('id'),width===360?'subject-individual':width===390?'subject-fisica':'subject-matematica');
   for(const theme of ['dark','light']){
    await page.evaluate(t=>{document.activeElement.blur();document.documentElement.dataset.theme=t},theme);await page.waitForTimeout(450);
    if(dir)await page.screenshot({path:path.join(dir,'inicio-'+theme+width+'.png'),fullPage:true});
