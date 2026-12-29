@@ -24,9 +24,9 @@ export function createPortalApi(client) {
   if (!client) throw new Error('Cliente de autenticação ausente.');
   return {
     async individualAccess(studentId, change = {}) {
-      const { data, error } = await client.rpc('acessos_individuais42', {
+      const { data, error } = await client.rpc('acessos_individuais43', {
         p_aluno: studentId, p_recurso: change.resource ?? null,
-        p_conceder: change.allow ?? null, p_ate: change.until ?? null,
+        p_conceder: change.allow ?? null, p_ate: change.until ?? null, p_modalidade: change.mode ?? null,
       });
       if (error) throw new Error('Não foi possível atualizar os acessos. Confira a data e tente novamente.');
       return data ?? [];

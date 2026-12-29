@@ -231,6 +231,20 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
             date.type = 'date';
             date.value = row?.ate ?? '';
             dateLabel.append(date);
+            const modeLabel = document.createElement('label');
+            modeLabel.textContent = 'Tipo de acesso ao gerador';
+            const mode = document.createElement('select');
+            mode.required = resource === 'gerador';
+            for (const [value, text] of [
+              ['', 'Selecione o tipo de acesso'], ['pago', 'Pago · 5 listas por dia'], ['cortesia', 'Cortesia · 3 listas por dia'],
+            ]) {
+              const option = document.createElement('option');
+              option.value = value;
+              option.textContent = text;
+              mode.append(option);
+            }
+            mode.value = row?.modalidade ?? '';
+            modeLabel.append(mode);
             const save = document.createElement('button');
             save.textContent = 'Salvar liberação';
             const revoke = document.createElement('button');
@@ -241,7 +255,7 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
             const change = async allow => {
               accessBody.querySelectorAll('button').forEach(button => { button.disabled = true; });
               try {
-                renderAccess(await api.individualAccess(student.user_id, {resource, allow, until: allow ? date.value || null : null}));
+                renderAccess(await api.individualAccess(student.user_id, {resource, allow, until: allow ? date.value || null : null, mode: allow && resource === 'gerador' ? mode.value : null}));
                 accessBody.querySelector('[role=status]').textContent = allow ? 'Liberação salva.' : 'Liberação revogada.';
               } catch (error) {
                 status.textContent = error.message;
@@ -251,7 +265,9 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
             };
             form.addEventListener('submit', event => { event.preventDefault(); void change(true); });
             revoke.addEventListener('click', () => void change(false));
-            form.append(title, dateLabel, save);
+            form.append(title);
+            if (resource === 'gerador') form.append(modeLabel);
+            form.append(dateLabel, save);
             if (row) form.append(revoke);
             form.append(status);
             accessBody.append(form);
