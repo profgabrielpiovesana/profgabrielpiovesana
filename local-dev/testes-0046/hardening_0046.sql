@@ -371,6 +371,8 @@ begin
   assert not (v_resp ? 'erro'), format('T6: aluno deve poder gerar nova lista imediatamente apos expiracao: %s', v_resp);
 
   -- =========================================================================
+  insert into private.catalogo_gerador46(edicao,hash_pacote,questoes)
+    select 'GP46-EXTRA','extra',questoes from private.catalogo_gerador46 where edicao='GP45-1';
   -- 7) primeira_autorizacao_download_em + retenção segura (limpar_pdfs_expirados46) + multi-edição
   -- =========================================================================
   insert into private.planos_pix (aluno_id, inicio, dia, valor, cliente, ativo)
@@ -385,7 +387,7 @@ begin
   insert into private.fila_listas44 (aluno, chave, filtros, estado, pdf, sha256, criado_em, concluido_em)
   values (
     v_ret, gen_random_uuid(),
-    jsonb_build_object('ids', array['Q000016', 'Q000017'], 'repetir', false, 'edicao', 'GP46-EXTRA'),
+    jsonb_build_object('ids', array['Q000016', 'Q000017'], 'repetir', false, 'edicao', 'GP46-EXTRA','hash_pacote','extra'),
     'concluido', decode(v_pdf_ok, 'base64'), encode(sha256(decode(v_pdf_ok, 'base64')), 'hex'),
     statement_timestamp() - interval '35 days', statement_timestamp() - interval '35 days'
   ) returning id into v_id;
@@ -441,6 +443,8 @@ begin
   values (v_mat_id, v_turma, 1, 'Lista Enviada C4A', '00000000-0000-0000-0000-000000000046.pdf', v_prof);
   insert into private.destinos37 (material, aluno, cobertura_pendente) values (v_mat_id, v_cat_al, true);
 
+  perform set_config('request.jwt.claim.sub', v_cat_al::text, true);
+  assert (public.minhas_listas45()->>'disponiveis_ineditas')::int=0;
   assert private.registrar_cobertura_entrega46(v_mat_id, array['Q000016', 'Q000017', 'Q000018']) = 3,
     'T8a: registrar_cobertura_entrega46 deve retornar 3';
   assert (select cobertura_pendente from private.destinos37 where material = v_mat_id and aluno = v_cat_al) is false,
@@ -461,11 +465,64 @@ begin
   assert (v_resp->>'total_estoque')::int = 13 and (v_resp->>'disponiveis_ineditas')::int = 10,
     format('T8b: esperado total_estoque=13 e disponiveis_ineditas=10, obtido %s', v_resp);
 
+  begin
+    perform private.registrar_cobertura_entrega46(v_mat_id,array['Q000018']);
+    raise exception 'aceitou mapa truncado';
+  exception when raise_exception then assert sqlerrm='MAPA_DIVERGENTE_NOVA_EDICAO'; end;
+  assert private.registrar_cobertura_entrega46(v_mat_id,array['Q000018','Q000016','Q000017'])=3;
+  -- Outra entrega, outro destinatário. O histórico antigo sobrevive à despublicação.
+  begin
+    update public.materiais_privados set publicado=false where id=v_mat_id;
+    delete from public.acessos_materiais where material_id=v_mat_id;
+    insert into public.materiais_privados(id,titulo,disciplina,tipo,publico,publicado,object_path,nome_original,data_referencia)
+    values(gen_random_uuid(),'Nova edição','matematica','lista','individual',true,'00000000-0000-0000-0000-000000000047.pdf','nova.pdf',v_hoje)
+    returning id into v_mat_id;
+    insert into private.entregas37(material,turma,versao,titulo,caminho,autor)
+    values(v_mat_id,v_turma,2,'Nova edição','00000000-0000-0000-0000-000000000047.pdf',v_prof);
+    insert into private.destinos37 values(v_mat_id,v_ret,true);
+    assert private.registrar_cobertura_entrega46(v_mat_id,array['Q000020'])=1;
+    assert (public.minhas_listas45()->>'disponiveis_ineditas')::int=10;
+    perform set_config('request.jwt.claim.sub',v_ret::text,true);
+    assert (public.minhas_listas45()->>'disponiveis_ineditas')::int=10; -- 16,17 e 20
+    raise sqlstate 'Z0046';
+  exception when sqlstate 'Z0046' then null; end;
+  -- Desativação individual antes de retirar o pedido.
+  begin
+    v_resp:=public.gerar_lista45(gen_random_uuid(),1,false);
+    v_id:=(v_resp->>'id')::uuid;
+    select ticket into strict v_ticket_hash from private.fila_listas44 where id=v_id;
+    update private.catalogo_gerador46 c set questoes=(
+      select jsonb_agg(case when q->>'id'=(select filtros->'ids'->>0 from private.fila_listas44 where id=v_id)
+                            then q || '{"ativa":false}'::jsonb else q end order by i)
+      from jsonb_array_elements(c.questoes) with ordinality t(q,i))
+    where edicao='GP45-1';
+    assert public.retirar_pdf44(v_ticket_hash) is null;
+    assert (select estado='falhou' from private.fila_listas44 where id=v_id);
+    raise sqlstate 'Z0046';
+  exception when sqlstate 'Z0046' then null; end;
+  assert (public.minhas_listas45()->>'disponiveis_ineditas')::int=10;
+  begin
+  v_resp:=public.gerar_lista45(gen_random_uuid(),1,false);
+  v_id:=(v_resp->>'id')::uuid;
+  select ticket into strict v_ticket_hash from private.fila_listas44 where id=v_id;
+  v_claim:=public.retirar_pdf44(v_ticket_hash);
+  assert length(v_claim->>'hash_pacote')=64;
+  begin
+    update private.catalogo_gerador46 set ativo=false,retirado_em=statement_timestamp() where edicao='GP45-1';
+    assert public.entregar_pdf44((v_claim->>'token')::uuid,v_pdf_ok) is false;
+    assert (select estado='falhou' from private.fila_listas44 where id=v_id);
+    raise sqlstate 'Z0046';
+  exception when sqlstate 'Z0046' then null; end;
+  assert public.entregar_pdf44((v_claim->>'token')::uuid,v_pdf_ok);
+  update private.catalogo_gerador46 set ativo=false where edicao='GP45-1';
+  assert public.minhas_listas45(v_id) ? 'pdf';
   -- Retirar edição ativa -> MANUTENCAO
   update private.catalogo_gerador46 set ativo = false, retirado_em = statement_timestamp() where edicao = 'GP45-1';
   assert public.gerar_lista45(gen_random_uuid(), 1, false)->>'erro' = 'MANUTENCAO',
     'T8c: sem edicao ativa deve retornar MANUTENCAO';
-  update private.catalogo_gerador46 set retirado_em = null, ativo = true where edicao = 'GP45-1';
+  assert public.minhas_listas45(v_id) is null;
+  raise sqlstate 'Z0046';
+  exception when sqlstate 'Z0046' then null; end;
 
   -- =========================================================================
   -- 9) Limite global: ativo=false, max_em_andamento, max_hora, max_dia

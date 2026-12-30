@@ -150,7 +150,7 @@ with novo as (
   insert into private.fila_listas44 (aluno, chave, filtros, estado, tentativa, tentativas, vence_em)
   values (
     '46200000-0000-0000-0000-000000000015', gen_random_uuid(),
-    jsonb_build_object('ids', array['Q000017'], 'repetir', true, 'edicao', 'GP45-1'),
+    jsonb_build_object('ids', array['Q000017'], 'repetir', true, 'hash_pacote',(select hash_pacote from private.catalogo_gerador46 where edicao='GP45-1'), 'edicao', 'GP45-1'),
     'executando', gen_random_uuid(), 1, statement_timestamp() + interval '100 seconds'
   ) returning tentativa
 )
@@ -189,6 +189,47 @@ if [[ "$C4_RES" != "f" || "$C4_CONCL" -ne 3 ]]; then
   exit 1
 fi
 echo "CONC-4 OK: corrida downgrade vs entregar_pdf44 serializada sem deadlock (entregue=$C4_RES, concluidas=$C4_CONCL)"
+
+# Duas ordens reais. O primeiro escritor só solta a trava após observar o segundo em espera.
+for ordem in entrega retirada; do
+  token=$("${PSQL[@]}" -tAq <<SQL
+update private.acessos_individuais42 set modalidade_gerador='pago'
+ where aluno_id='46200000-0000-0000-0000-000000000015' and recurso='gerador';
+insert into private.catalogo_gerador46(edicao,hash_pacote,questoes)
+ select 'teste-$ordem',hash_pacote,questoes from private.catalogo_gerador46 where edicao='GP45-1';
+insert into private.fila_listas44(aluno,chave,filtros,estado,tentativa,tentativas,vence_em)
+ select '46200000-0000-0000-0000-000000000015',gen_random_uuid(),
+ jsonb_build_object('ids',array['Q000016'],'edicao',edicao,'hash_pacote',hash_pacote),
+ 'executando',gen_random_uuid(),1,now()+interval '100 seconds'
+ from private.catalogo_gerador46 where edicao='teste-$ordem' returning tentativa;
+SQL
+)
+  entrega="select public.entregar_pdf44('$token','$PDF_B64');"
+  retirada="update private.catalogo_gerador46 set retirado_em=now() where edicao='teste-$ordem';"
+  primeiro=$entrega segundo=$retirada esperado=t
+  if [[ $ordem == retirada ]]; then primeiro=$retirada segundo=$entrega esperado=f; fi
+  "${PSQL[@]}" -tAq >"$TMPDIR_C/primeiro" <<SQL &
+begin;
+$primeiro
+\! touch "$TMPDIR_C/$ordem"
+do \$\$
+begin
+  for i in 1..250 loop
+    perform pg_stat_clear_snapshot();
+    if exists(select from pg_stat_activity where pg_backend_pid()=any(pg_blocking_pids(pid))) then return; end if;
+    perform pg_sleep(0.02);
+  end loop;
+  raise exception 'sem bloqueio real';
+end \$\$;
+commit;
+SQL
+  pid=$!
+  for i in {1..250}; do [[ -f "$TMPDIR_C/$ordem" ]] && break; sleep .02; done
+  "${PSQL[@]}" -tAq -c "$segundo" >"$TMPDIR_C/segundo"
+  wait "$pid"
+  [[ $(cat "$TMPDIR_C/primeiro" "$TMPDIR_C/segundo") == "$esperado" ]]
+  echo "CONC OK: $ordem primeiro, entrega=$esperado"
+done
 
 # Limpeza dos dados fictícios de concorrência
 "${PSQL[@]}" -q -c "delete from auth.users where id::text like '46200000-0000-0000-0000-0000000000%'; delete from private.destino45 where url='https://gp44-conc.a.run.app/pdf'; delete from vault.decrypted_secrets where id='46200000-0000-0000-0000-000000000099';"

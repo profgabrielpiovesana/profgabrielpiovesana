@@ -23,29 +23,48 @@ alter table private.catalogo_gerador46 enable row level security;
 alter table private.catalogo_gerador46 force row level security;
 revoke all on private.catalogo_gerador46 from public, anon, authenticated;
 
-insert into private.catalogo_gerador46 (edicao, hash_pacote, ativo, retirado_em, questoes)
-values (
-  'GP45-1',
-  encode(sha256(convert_to('GP45-1:Q000016..Q000029', 'UTF8')), 'hex'),
-  true,
-  null,
-  (
-    select jsonb_agg(
-      jsonb_build_object(
-        'id', 'Q' || lpad(i::text, 6, '0'),
-        'ativa', true,
-        'disciplina', 'matematica',
-        'tema', 'Propriedades matemáticas'
-      )
-      order by i
-    )
-    from generate_series(16, 29) as i
-  )
-)
-on conflict (edicao) do nothing;
+-- GP45-1 exportada do pacote conferido. Nunca substituir uma edição já registrada.
+insert into private.catalogo_gerador46(edicao,hash_pacote,ativo,questoes)
+select 'GP45-1','e553e1dc263dba00b86565c2f6944a35a9ae525f8faf201650d6453221d2b6f7',true,'[{"ativa":true,"disciplina":"matematica","hash_conteudo":"8453615773c6239745c5993f220e7aff6673e1bc9ca4f50334639add48669cfe","id":"Q000016","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"e723fb29fbf27c6121e8e757c1318292cd610a52422fac242f5511efdbd26234","id":"Q000017","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"6abaf71da3442b3b8292ac15e0fda7924bf966bd9ef054b5519b49a4b30868d1","id":"Q000018","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"d520b528377750421bf24cb54cd25c2d8ddeaf48b4b80b84ada19e052955dfa4","id":"Q000019","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"41a2863b4869ffa601d246e5d12b634869e3bbd5c39f0906c031f0de0335fd13","id":"Q000020","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"3c7badf66b2d9f60cefffc63f310dbbb41725cfe65996e53d3e4a2b205677013","id":"Q000021","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"690c0d6730cb702bfc174178c269cb938069dd69e9792412bc2331a171d581c3","id":"Q000022","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"da5d3caf9909b1c5bd1280f8b8f06b93fdeb4d8aee48f873f99c9206c56f6044","id":"Q000023","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"144fe9978e6b337a6cd681b2d44c8f2f2ba81597480a33aa2ffaa1675b0550b7","id":"Q000024","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"391446d123c28ba784e22468d09f2cad9385ba2ba943deeccdf4059ff8c8509b","id":"Q000025","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"02b574ed4196b0901d661fe4ca840945867972eca76c12b2a4af981ba694bdb8","id":"Q000026","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"46d03844adb506a6326571e05de849418261d9b76ac825b52a93f19e1d07478d","id":"Q000027","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"f892c61eba5886cea918e9b334419b214cff7322942ff0e3729f5c1e4062d385","id":"Q000028","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"},{"ativa":true,"disciplina":"matematica","hash_conteudo":"f3bef7333abcb6d02553cc0d49f904ffcd364c9f00545a1ffc3724987714399c","id":"Q000029","revisao":2,"tema":"Propriedades matemáticas","tipo":"discursiva"}]'::jsonb
+where not exists (select from private.catalogo_gerador46);
+
+create or replace function private.proteger_catalogo46() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  if tg_op='DELETE' or old.edicao <> new.edicao or old.hash_pacote <> new.hash_pacote
+     or (old.retirado_em is not null and new.retirado_em is distinct from old.retirado_em)
+     or (not old.ativo and new.ativo)
+     or jsonb_array_length(old.questoes) <> jsonb_array_length(new.questoes)
+     or exists (
+       select from jsonb_array_elements(old.questoes) with ordinality t(q,i)
+       where new.questoes->(i::int-1) <> q
+         and new.questoes->(i::int-1) <> (q || jsonb_build_object('ativa',false))
+     ) then raise exception 'EDICAO_IMUTAVEL'; end if;
+  return new;
+end $$;
+drop trigger if exists proteger_catalogo46 on private.catalogo_gerador46;
+create trigger proteger_catalogo46 before update or delete on private.catalogo_gerador46
+for each row execute function private.proteger_catalogo46();
+
+create or replace function private.edicao_valida46(f jsonb, historico boolean)
+returns boolean language plpgsql set search_path='' as $$
+declare c private.catalogo_gerador46;
+begin
+  select * into c from private.catalogo_gerador46 where edicao=f->>'edicao' for share;
+  if not found or c.retirado_em is not null or jsonb_typeof(f->'ids') is distinct from 'array'
+    or (c.hash_pacote is distinct from (f->>'hash_pacote')
+        and not (historico and not (f ? 'hash_pacote') and c.edicao='GP45-1'))
+    then return false; end if;
+  return jsonb_array_length(f->'ids') > 0 and not exists (
+    select from jsonb_array_elements_text(f->'ids') t(id)
+    where not exists (select from jsonb_array_elements(c.questoes) q
+      where q->>'id'=t.id and q->'ativa'='true'::jsonb)
+  );
+end $$;
+revoke all on function private.edicao_valida46(jsonb,boolean), private.proteger_catalogo46() from public,anon,authenticated;
 
 create table if not exists private.cobertura_entrega46 (
-  material_id uuid not null references public.materiais_privados(id) on delete cascade,
+  material_id uuid not null,
   questao_id text not null check (questao_id ~ '^Q[0-9]{6}$'),
   registrado_em timestamptz not null default statement_timestamp(),
   primary key (material_id, questao_id)
@@ -363,6 +382,15 @@ begin
   return v_count;
 end $$;
 
+-- Uma entrega 0037 tem material próprio. Guardar o mapa mesmo após despublicação.
+alter table private.cobertura_entrega46 drop constraint if exists cobertura_entrega46_material_id_fkey;
+create table if not exists private.exposicoes46(
+ aluno uuid references public.alunos(user_id) on delete cascade,
+ material uuid not null, questao text not null, primary key(aluno,material,questao)
+);
+alter table private.exposicoes46 enable row level security;
+alter table private.exposicoes46 force row level security;
+revoke all on private.exposicoes46 from public,anon,authenticated;
 create or replace function private.registrar_cobertura_entrega46(p_material uuid, p_questoes text[])
 returns integer
 language plpgsql
@@ -376,7 +404,7 @@ begin
   if p_material is null then
     raise exception 'MATERIAL_INVALIDO' using errcode = '22023';
   end if;
-  perform 1 from public.materiais_privados where id = p_material;
+  perform 1 from public.materiais_privados where id = p_material for update;
   if not found then
     raise exception 'MATERIAL_INEXISTENTE' using errcode = '22023';
   end if;
@@ -393,9 +421,17 @@ begin
   select array_agg(distinct q order by q) into v_limpas
   from unnest(p_questoes) as q;
 
-  delete from private.cobertura_entrega46
-   where material_id = p_material
-     and not (questao_id = any(v_limpas));
+  perform 1 from private.entregas37 e where e.material=p_material for update;
+  if exists (select from private.entregas37 e join public.materiais_privados m on m.id=e.material
+             where e.material=p_material and e.caminho is distinct from m.object_path)
+     or exists (select from private.cobertura_entrega46 where material_id=p_material
+                group by material_id having array_agg(questao_id order by questao_id) <> v_limpas)
+  then raise exception 'MAPA_DIVERGENTE_NOVA_EDICAO'; end if;
+
+  insert into private.exposicoes46
+    select a.aluno_id,p_material,q from public.acessos_materiais a cross join unnest(v_limpas) q
+    where a.material_id=p_material
+    on conflict do nothing;
 
   insert into private.cobertura_entrega46 (material_id, questao_id)
   select p_material, q
@@ -498,7 +534,7 @@ begin
        and estado = 'concluido'
        and concluido_em is not null
        and pdf is not null
-       and pdf_expirado_em is null
+       and pdf_expirado_em is null and private.edicao_valida46(filtros,true)
      returning jsonb_build_object('pdf', encode(pdf, 'base64'), 'sha', sha256)
        into v_res;
     return v_res;
@@ -526,6 +562,8 @@ begin
       count(*) filter (where coalesce((q->>'ativa')::boolean, false)),
       count(*) filter (
         where coalesce((q->>'ativa')::boolean, false)
+          and not exists (select from private.destinos37 d where d.aluno=a and d.cobertura_pendente)
+          and not exists (select from private.exposicoes46 x where x.aluno=a and x.questao=q->>'id')
           and not exists (
             select 1
             from private.fila_listas44 f
@@ -567,7 +605,7 @@ begin
         'estado', s.estado,
         'quantidade', jsonb_array_length(s.filtros->'ids'),
         'edicao', s.filtros->>'edicao',
-        'baixavel', (s.estado = 'concluido' and s.concluido_em is not null and s.pdf is not null and s.pdf_expirado_em is null),
+        'baixavel', (s.estado = 'concluido' and s.concluido_em is not null and s.pdf is not null and s.pdf_expirado_em is null and private.edicao_valida46(s.filtros,true)),
         'pdf_expirado', (s.estado = 'concluido' and (s.pdf_expirado_em is not null or s.pdf is null)),
         'baixado', (s.primeira_autorizacao_download_em is not null)
       )
@@ -654,7 +692,7 @@ begin
   select * into v_cat
   from private.catalogo_gerador46
   where ativo and retirado_em is null
-  limit 1;
+  limit 1 for share;
   if not found then
     return jsonb_build_object('erro', 'MANUTENCAO');
   end if;
@@ -719,7 +757,9 @@ begin
       and (
         p_repetir
         or (
-          not exists (
+          not exists (select from private.destinos37 d where d.aluno=a and d.cobertura_pendente)
+          and not exists (select from private.exposicoes46 x where x.aluno=a and x.questao=q->>'id')
+          and not exists (
             select 1
             from private.fila_listas44 f
             where f.aluno = a
@@ -765,7 +805,7 @@ begin
   values (
     a,
     p_chave,
-    jsonb_build_object('ids', sel, 'repetir', p_repetir, 'edicao', v_cat.edicao),
+    jsonb_build_object('ids', sel, 'repetir', p_repetir, 'edicao', v_cat.edicao, 'hash_pacote',v_cat.hash_pacote),
     encode(extensions.hmac('claim:' || v::text, senha, 'sha256'), 'hex')
   )
   returning * into r;
@@ -836,7 +876,7 @@ begin
     and criado_em >= v_dia::timestamp at time zone 'America/Sao_Paulo'
     and criado_em < (v_dia + 1)::timestamp at time zone 'America/Sao_Paulo';
 
-  if v_limite = 0 or v_usadas > v_limite then
+  if v_limite = 0 or v_usadas > v_limite or not private.edicao_valida46(r.filtros,false) then
     update private.fila_listas44
        set estado = 'falhou',
            ticket = null,
@@ -856,7 +896,7 @@ begin
   return jsonb_build_object(
     'token', t,
     'ids', r.filtros->'ids',
-    'edicao', r.filtros->>'edicao'
+    'edicao', r.filtros->>'edicao', 'hash_pacote',r.filtros->>'hash_pacote'
   );
 end $$;
 
@@ -912,7 +952,7 @@ begin
     and criado_em >= v_dia::timestamp at time zone 'America/Sao_Paulo'
     and criado_em < (v_dia + 1)::timestamp at time zone 'America/Sao_Paulo';
 
-  if v_limite = 0 or v_usadas > v_limite then
+  if v_limite = 0 or v_usadas > v_limite or not private.edicao_valida46(r.filtros,false) then
     update private.fila_listas44
        set estado = 'falhou',
            ticket = null,

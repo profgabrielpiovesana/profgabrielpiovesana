@@ -163,6 +163,13 @@ if [[ -f "$MIG_DIR/202612300046_hardening_gerador.sql" ]]; then
   "${PSQL[@]}" -q -f "$MIG_DIR/202612300046_hardening_gerador.sql"
   "${PSQL[@]}" -q -f "$MIG_DIR/202612300046_hardening_gerador.sql"
 
+  if [[ -n "${GP_PACOTE_A:-}" ]]; then
+    "${PSQL[@]}" -q -f "$GP_PACOTE_A"
+    "${PSQL[@]}" -q -f "$GP_PACOTE_A"
+    if "${PSQL[@]}" -q -f "${GP_PACOTE_B:?}" 2>"$PGWORK/divergencia"; then exit 1; fi
+    grep -q EDICAO_RETIRADA_OU_DIVERGENTE "$PGWORK/divergencia"
+    echo "PACOTES OK: replay A e rejeição B"
+  fi
   echo "==> Rodando regressão 0042/0043..."
   "${PSQL[@]}" -q -f "$ROOT_DIR/local-dev/testes-0042/acessos.sql"
   "${PSQL[@]}" -q -f "$ROOT_DIR/local-dev/testes-0043/modalidades.sql"
