@@ -1,4 +1,4 @@
-import { montarGerador } from './gerador.mjs?v=45';
+import { montarGerador } from './gerador.mjs?v=46';
 import { mountPlans } from './planos.mjs?v=20261214-avulso';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=38';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
@@ -521,7 +521,7 @@ try {
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
     studentActive = true;
-    gerador.abrirAluno();
+    gerador.abrirAluno(studentId);
     paymentAccess = access.billing || access.hasInvoices ? access : undefined;
     $('#student-payments-open').hidden = !paymentAccess;
     scheduleAccessCheck(access);
@@ -560,7 +560,10 @@ try {
         return await showAccess(access, { restore: history.state?.portal });
       }
       paymentAccess = access;
-      if (studentActive) scheduleAccessCheck(access);
+      if (studentActive) {
+        scheduleAccessCheck(access);
+        gerador.sincronizar?.();
+      }
       if (!paymentsView.hidden && reloadInvoices) await renderPayments(access);
     } finally {
       authBusy = false;
@@ -579,6 +582,7 @@ try {
   $('#payments-back').addEventListener('click', () => refreshPaymentAccess({ openLibrary: true, reloadInvoices: true }));
   globalThis.addEventListener('focus', () => {
     if (paymentAccess) void refreshPaymentAccess({ reloadInvoices: !paymentsView.hidden });
+    else if (studentActive) gerador.sincronizar?.();
   });
   $('#teacher-payments-open').addEventListener('click', async () => {
     if (teacherView.hidden) return;

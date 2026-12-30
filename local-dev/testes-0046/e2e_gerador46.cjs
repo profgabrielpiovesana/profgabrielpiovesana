@@ -1,0 +1,515 @@
+#!/usr/bin/env node
+'use strict';
+
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const { chromium } = require('playwright-core');
+
+const ROOT = path.resolve(__dirname, '../..');
+const MIG_DIR = path.join(ROOT, 'supabase/migrations');
+const CHROME_BIN = process.env.CHROME_BIN || path.join(os.homedir(), '.cache/puppeteer/chrome/linux-156.0.8078.47/chrome-linux64/chrome');
+
+const PG_BIN_CANDIDATES = [
+  '/home/gabriel/Projetos/GP-Homologacao/pg16/usr/lib/postgresql/16/bin',
+  '/tmp/gp36/pg/usr/lib/postgresql/16/bin',
+];
+const PG_LIB_CANDIDATES = [
+  '/home/gabriel/Projetos/GP-Homologacao/pg16/usr/lib/x86_64-linux-gnu',
+  '/tmp/gp36/pg/usr/lib/x86_64-linux-gnu',
+];
+
+function buildPgEnv() {
+  const env = { ...process.env };
+  for (const dir of PG_BIN_CANDIDATES) {
+    if (fs.existsSync(path.join(dir, 'initdb'))) {
+      env.PATH = `${dir}:${env.PATH || ''}`;
+      break;
+    }
+  }
+  for (const dir of PG_LIB_CANDIDATES) {
+    if (fs.existsSync(dir)) {
+      env.LD_LIBRARY_PATH = env.LD_LIBRARY_PATH ? `${dir}:${env.LD_LIBRARY_PATH}` : dir;
+      break;
+    }
+  }
+  return env;
+}
+
+const PG_ENV = buildPgEnv();
+
+function startPgCluster() {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'gp46-e2e-'));
+  const dataDir = path.join(work, 'data');
+  const sockDir = path.join(work, 'sock');
+  fs.mkdirSync(sockDir);
+
+  execFileSync('initdb', ['-D', dataDir, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--no-locale'], {
+    env: PG_ENV,
+    stdio: 'ignore',
+  });
+  execFileSync('pg_ctl', ['-D', dataDir, '-l', path.join(work, 'pg.log'), '-o', `-h '' -k ${sockDir}`, 'start'], {
+    env: PG_ENV,
+    stdio: 'ignore',
+  });
+
+  const psql = (sql, { quiet = true } = {}) => execFileSync(
+    'psql',
+    ['-X', '-h', sockDir, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', ...(quiet ? ['-tAq'] : [])],
+    { env: PG_ENV, input: sql, encoding: 'utf8' },
+  ).trim();
+
+  const stop = () => {
+    try {
+      execFileSync('pg_ctl', ['-D', dataDir, '-m', 'fast', 'stop'], { env: PG_ENV, stdio: 'ignore' });
+    } catch { /* ignore */ }
+    fs.rmSync(work, { recursive: true, force: true });
+  };
+
+  return { work, sockDir, psql, stop };
+}
+
+function bootstrapAndMigrate(psql) {
+  psql(`
+    do $$
+    begin
+      if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
+      if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin noinherit; end if;
+      if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin noinherit bypassrls; end if;
+    end $$;
+    create schema if not exists extensions;
+    create extension if not exists pgcrypto with schema extensions;
+    grant usage on schema extensions to anon, authenticated, service_role;
+    create schema if not exists auth;
+    create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb default '{}'::jsonb);
+    create or replace function auth.uid() returns uuid language sql stable as $$
+      select nullif(coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')), '')::uuid;
+    $$;
+    grant usage on schema auth to anon, authenticated, service_role;
+    grant execute on function auth.uid() to anon, authenticated, service_role;
+    create schema if not exists storage;
+    create table if not exists storage.buckets (id text primary key, name text not null, public boolean not null default false, file_size_limit bigint, allowed_mime_types text[]);
+    create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null references storage.buckets(id), name text not null);
+    alter table storage.objects enable row level security;
+    create or replace function storage.allow_any_operation(ops text[]) returns boolean language sql immutable as $$ select true $$;
+    grant usage on schema storage to anon, authenticated, service_role;
+    grant execute on function storage.allow_any_operation(text[]) to anon, authenticated, service_role;
+    create schema if not exists vault;
+    create table if not exists vault.decrypted_secrets (id uuid primary key, name text, decrypted_secret text not null);
+    revoke all on schema vault from public, anon, authenticated;
+    create schema if not exists net;
+    create table if not exists net._dispatches (id bigserial primary key, url text not null, headers jsonb, body jsonb, timeout_milliseconds integer, created_at timestamptz not null default clock_timestamp());
+    create or replace function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb, timeout_milliseconds integer default 5000) returns bigint
+    language plpgsql security definer set search_path = '' as $$
+    declare v_id bigint;
+    begin
+      insert into net._dispatches (url, headers, body, timeout_milliseconds) values (url, headers, body, timeout_milliseconds) returning id into v_id;
+      return v_id;
+    end $$;
+    revoke all on schema net from public, anon, authenticated;
+  `);
+
+  const files = fs.readdirSync(MIG_DIR).filter(f => f.endsWith('.sql')).sort();
+  for (const file of files) {
+    let sql = fs.readFileSync(path.join(MIG_DIR, file), 'utf8');
+    if (file.includes('0045_gerador.sql')) {
+      sql = sql.replace(/^create extension if not exists pg_net;\s*$/m, '');
+    }
+    psql(sql);
+  }
+}
+
+const IDS = {
+  prof: '46300000-0000-0000-0000-000000000001',
+  pago: '46300000-0000-0000-0000-000000000011',
+  cortesia: '46300000-0000-0000-0000-000000000012',
+  semAcesso: '46300000-0000-0000-0000-000000000013',
+  secret: '46300000-0000-0000-0000-000000000099',
+};
+const WORKER_SECRET = 'segredo-e2e-gerador-0046';
+
+function seedE2EData(psql) {
+  psql(`
+    insert into auth.users (id, email) values
+      ('${IDS.prof}', 'prof.e2e@local.invalid'),
+      ('${IDS.pago}', 'pago.e2e@local.invalid'),
+      ('${IDS.cortesia}', 'cortesia.e2e@local.invalid'),
+      ('${IDS.semAcesso}', 'sem.e2e@local.invalid');
+    insert into public.professores (user_id) values ('${IDS.prof}');
+    insert into public.alunos (user_id, nome, email, ativo, cobranca_automatica) values
+      ('${IDS.pago}', 'Ana Pago', 'pago.e2e@local.invalid', true, true),
+      ('${IDS.cortesia}', 'Bruno Cortesia', 'cortesia.e2e@local.invalid', true, true),
+      ('${IDS.semAcesso}', 'Carla Sem Acesso', 'sem.e2e@local.invalid', true, false);
+    insert into vault.decrypted_secrets (id, name, decrypted_secret)
+    values ('${IDS.secret}', 'gp46_e2e_secret', '${WORKER_SECRET}');
+    insert into private.destino45 (url, segredo)
+    values ('https://gp44-e2e.a.run.app/pdf', '${IDS.secret}');
+
+    do $$
+    declare v_hoje date := (statement_timestamp() at time zone 'America/Sao_Paulo')::date;
+    begin
+      insert into private.planos_pix (aluno_id, inicio, dia, valor, cliente, ativo) values
+        ('${IDS.pago}', date_trunc('month', v_hoje)::date, 10, 25000, 'cus_e2e_pago', true),
+        ('${IDS.cortesia}', date_trunc('month', v_hoje)::date, 10, 25000, 'cus_e2e_cort', true);
+      insert into public.mensalidades (aluno_id, competencia, valor_centavos, vencimento, acesso_ate, asaas_cliente_id, pago_em) values
+        ('${IDS.pago}', date_trunc('month', v_hoje)::date, 25000, v_hoje, statement_timestamp() + interval '20 days', 'cus_e2e_pago', statement_timestamp()),
+        ('${IDS.cortesia}', date_trunc('month', v_hoje)::date, 25000, v_hoje, statement_timestamp() + interval '20 days', 'cus_e2e_cort', statement_timestamp());
+    end $$;
+
+    begin;
+    set local role authenticated;
+    set local request.jwt.claim.sub = '${IDS.prof}';
+    select public.acessos_individuais43('${IDS.pago}', 'gerador', true, null, 'pago');
+    select public.acessos_individuais43('${IDS.cortesia}', 'gerador', true, null, 'cortesia');
+    commit;
+  `);
+}
+
+function makeTestPdf(ids) {
+  const body = `%PDF-1.4\n% Lista E2E Gerador 0046\n1 0 obj<< /Type /Catalog >>endobj\n% Questoes: ${ids.join(', ')}\n${'0'.repeat(120)}\n%%EOF\n`;
+  return Buffer.from(body, 'utf8');
+}
+
+function processPendingDispatches(psql, lastDispatchIdRef) {
+  const raw = psql(`
+    select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ticket', body->>'ticket') order by id), '[]'::jsonb)::text
+    from net._dispatches
+    where id > ${lastDispatchIdRef.value};
+  `);
+  const rows = JSON.parse(raw || '[]');
+  for (const row of rows) {
+    lastDispatchIdRef.value = Math.max(lastDispatchIdRef.value, row.id);
+    const claimHash = crypto.createHmac('sha256', WORKER_SECRET).update('claim:' + row.ticket).digest('hex');
+    const claimedRaw = psql(`
+      begin;
+      set local role anon;
+      select coalesce(public.retirar_pdf44('${claimHash}')::text, 'null');
+      commit;
+    `);
+    const claimed = JSON.parse(claimedRaw || 'null');
+    if (!claimed) continue;
+    assert.equal(claimed.edicao, 'GP45-1', 'worker deve receber edicao GP45-1');
+    const pdfBuf = makeTestPdf(claimed.ids);
+    const pdfB64 = pdfBuf.toString('base64');
+    const delivered = psql(`
+      begin;
+      set local role anon;
+      select public.entregar_pdf44('${claimed.token}'::uuid, '${pdfB64}');
+      commit;
+    `);
+    assert.equal(delivered, 't', 'worker deve entregar PDF valido via entregar_pdf44');
+  }
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+function startHttpBridge(psql) {
+  const state = {
+    currentUser: IDS.pago,
+    failNextGerar: false,
+    autoWorker: true,
+    gerarChaves: [],
+    lastDispatchId: { value: 0 },
+  };
+
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+
+    if (req.method === 'POST' && url.pathname.startsWith('/rpc/')) {
+      const fn = url.pathname.slice('/rpc/'.length);
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        try {
+          const args = body ? JSON.parse(body) : {};
+          if (fn === 'gerar_lista45') {
+            state.gerarChaves.push(args.p_chave);
+            if (state.failNextGerar) {
+              state.failNextGerar = false;
+              res.writeHead(503, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: { message: 'simulated network failure' } }));
+              return;
+            }
+            const sql = `
+              begin;
+              set local role authenticated;
+              set local request.jwt.claim.sub = '${state.currentUser}';
+              select coalesce(public.gerar_lista45('${args.p_chave}'::uuid, ${Number(args.p_quantidade)}, ${Boolean(args.p_repetir)})::text, 'null');
+              commit;
+            `;
+            const out = psql(sql);
+            if (state.autoWorker) processPendingDispatches(psql, state.lastDispatchId);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ data: JSON.parse(out || 'null'), error: null }));
+            return;
+          }
+          if (fn === 'minhas_listas45') {
+            const param = args.p_id ? `'${args.p_id}'::uuid` : 'null::uuid';
+            const sql = `
+              begin;
+              set local role authenticated;
+              set local request.jwt.claim.sub = '${state.currentUser}';
+              select coalesce(public.minhas_listas45(${param})::text, 'null');
+              commit;
+            `;
+            const out = psql(sql);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ data: JSON.parse(out || 'null'), error: null }));
+            return;
+          }
+          res.writeHead(404, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: null, error: { message: 'unknown rpc' } }));
+        } catch (err) {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ data: null, error: { message: String(err.message || err) } }));
+        }
+      });
+      return;
+    }
+
+    if (url.pathname === '/entrar.html' || url.pathname === '/') {
+      const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
+        .replace(
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=46"><\/script>/,
+          `<script type="module">
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=46';
+            document.documentElement.classList.remove('portal-restoring');
+            document.getElementById('login-view').hidden = true;
+            document.getElementById('student-view').hidden = false;
+            const client = {
+              async rpc(name, args = {}) {
+                const resp = await fetch('/rpc/' + name, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(args),
+                });
+                if (!resp.ok) return { data: null, error: new Error('HTTP ' + resp.status) };
+                return resp.json();
+              },
+            };
+            window.__gerador = montarGerador(client, { pollMs: 120, retryDelays: [150, 150] });
+            const params = new URLSearchParams(location.search);
+            const sid = params.get('sid') || 'pago';
+            window.__gerador.abrirAluno(sid);
+          </script>`,
+        );
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
+    }
+
+    const rel = path.normalize(url.pathname).replace(/^\/+/, '');
+    const abs = path.join(ROOT, rel);
+    if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    const ext = path.extname(abs);
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+    fs.createReadStream(abs).pipe(res);
+  });
+
+  return new Promise(resolve => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({
+        baseUrl: `http://127.0.0.1:${port}`,
+        state,
+        close: () => new Promise(r => server.close(r)),
+      });
+    });
+  });
+}
+
+async function checkNoOverflow(page, label) {
+  const info = await page.evaluate(() => {
+    const docOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    const modal = document.getElementById('listas45');
+    const modalOverflow = modal?.open ? (modal.scrollWidth - modal.clientWidth) : 0;
+    return { docOverflow, modalOverflow };
+  });
+  assert.ok(info.docOverflow <= 1, `${label}: overflow horizontal da página (${info.docOverflow}px)`);
+  assert.ok(info.modalOverflow <= 1, `${label}: overflow horizontal do modal (${info.modalOverflow}px)`);
+}
+
+(async () => {
+  const pg = startPgCluster();
+  let bridge;
+  let browser;
+  try {
+    bootstrapAndMigrate(pg.psql);
+    seedE2EData(pg.psql);
+    bridge = await startHttpBridge(pg.psql);
+    browser = await chromium.launch({ executablePath: CHROME_BIN });
+
+    const pageErrors = [];
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    // =========================================================================
+    // 1) Aluno Pago (cota 5): gerar lista, download real + primeira_autorizacao_download_em no PG
+    // =========================================================================
+    bridge.state.currentUser = IDS.pago;
+    await page.goto(`${bridge.baseUrl}/entrar.html?sid=${IDS.pago}`);
+    await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
+    await checkNoOverflow(page, '1440x900-closed');
+
+    await page.click('#future-generator');
+    await page.waitForFunction(() => document.getElementById('listas45').open);
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 0 de 5'));
+    await checkNoOverflow(page, '1440x900-modal-open');
+
+    await page.click('#pedido45 button[type=submit]');
+    await page.waitForSelector('#historico45 button:has-text("Baixar PDF")');
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 1 de 5'));
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#historico45 button:has-text("Baixar PDF")'),
+    ]);
+    assert.match(download.suggestedFilename(), /^Propriedades-[0-9a-f]{8}\.pdf$/);
+    const dlPath = await download.path();
+    const dlBytes = fs.readFileSync(dlPath);
+    assert.equal(dlBytes.subarray(0, 5).toString('utf8'), '%PDF-');
+
+    const stamped = pg.psql(`select count(*) from private.fila_listas44 where aluno='${IDS.pago}' and primeira_autorizacao_download_em is not null;`);
+    assert.equal(stamped, '1', 'primeira_autorizacao_download_em deve estar gravado no PG apos download');
+    console.log('E2E-1 OK: Aluno Pago gerou, baixou PDF válido e gravou primeira_autorizacao_download_em no PG');
+
+    // =========================================================================
+    // 2) Falha de rede no gerar_lista45 + RELOAD COMPLETO + reenvio com mesma p_chave (sessionStorage)
+    // =========================================================================
+    bridge.state.gerarChaves.length = 0;
+    bridge.state.failNextGerar = true;
+    await page.click('#pedido45 button[type=submit]');
+    await page.waitForFunction(() => document.getElementById('aviso45').textContent.includes('Não consegui confirmar o pedido'));
+    assert.equal(bridge.state.gerarChaves.length, 1);
+    const chaveAntesReload = bridge.state.gerarChaves[0];
+
+    const savedInStorage = await page.evaluate(sid => sessionStorage.getItem('portal-gp:gerador-chave:' + sid), IDS.pago);
+    assert.ok(savedInStorage && savedInStorage.includes(chaveAntesReload), 'chave pendente deve estar no sessionStorage antes do reload');
+
+    // Reload completo da página
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
+    await page.click('#future-generator');
+    await page.waitForFunction(() => document.getElementById('listas45').open);
+    await page.click('#pedido45 button[type=submit]');
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 2 de 5'));
+
+    assert.equal(bridge.state.gerarChaves.length, 2);
+    assert.equal(bridge.state.gerarChaves[1], chaveAntesReload, 'reenvio após reload deve reutilizar a MESMA p_chave');
+    const totalPago = pg.psql(`select count(*) from private.fila_listas44 where aluno='${IDS.pago}' and estado='concluido';`);
+    assert.equal(totalPago, '2', 'deve haver exatamente 2 listas concluídas (0 duplicação)');
+    console.log('E2E-2 OK: Falha de rede + reload completo reutilizou p_chave do sessionStorage sem duplicação');
+
+    // =========================================================================
+    // 3) Downgrade e revogação em trânsito no PG refletidos na interface
+    // =========================================================================
+    pg.psql(`
+      begin;
+      set local role authenticated;
+      set local request.jwt.claim.sub = '${IDS.prof}';
+      select public.acessos_individuais43('${IDS.pago}', 'gerador', true, null, 'cortesia');
+      commit;
+    `);
+    await page.evaluate(() => window.__gerador.sincronizar());
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Cortesia · 2 de 3'));
+
+    pg.psql(`
+      begin;
+      set local role authenticated;
+      set local request.jwt.claim.sub = '${IDS.prof}';
+      select public.acessos_individuais43('${IDS.pago}', 'gerador', false);
+      commit;
+    `);
+    await page.evaluate(() => window.__gerador.sincronizar());
+    await page.waitForFunction(() => !document.getElementById('listas45').open && document.getElementById('future-generator').disabled);
+    console.log('E2E-3 OK: Downgrade Pago->Cortesia e revogação em trânsito refletidos imediatamente na UI');
+
+    // =========================================================================
+    // 4) Troca de perfil (Aluno Cortesia -> logout -> Aluno sem acesso)
+    // =========================================================================
+    bridge.state.currentUser = IDS.cortesia;
+    await page.goto(`${bridge.baseUrl}/entrar.html?sid=${IDS.cortesia}`);
+    await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
+    await page.click('#future-generator');
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Cortesia · 0 de 3'));
+    await page.click('#pedido45 button[type=submit]');
+    await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Cortesia · 1 de 3'));
+
+    // Injeta chave pendente e simula logout + login de outro aluno sem acesso
+    await page.evaluate(sid => {
+      sessionStorage.setItem('portal-gp:gerador-chave:' + sid, JSON.stringify({ p_chave: '00000000-0000-4000-8000-000000000099', p_quantidade: 3, p_repetir: false, criadoEm: Date.now() }));
+      window.__gerador.fechar();
+    }, IDS.cortesia);
+    const leakedKey = await page.evaluate(sid => sessionStorage.getItem('portal-gp:gerador-chave:' + sid), IDS.cortesia);
+    assert.equal(leakedKey, null, 'fechar() deve remover chave do sessionStorage');
+
+    bridge.state.currentUser = IDS.semAcesso;
+    await page.evaluate(sid => window.__gerador.abrirAluno(sid), IDS.semAcesso);
+    await page.waitForFunction(() => document.getElementById('future-generator').disabled && document.getElementById('historico45').children.length === 0);
+    assert.equal(await page.evaluate(() => document.getElementById('listas45').open), false);
+    console.log('E2E-4 OK: Troca de perfil isolou histórico, modal e sessionStorage');
+
+    // =========================================================================
+    // 5) Fila parada (>120s) + PDF expirado (limpar_pdfs_expirados46) + Viewport 360x800
+    // =========================================================================
+    pg.psql(`
+      insert into private.fila_listas44 (aluno, chave, filtros, estado, criado_em, ticket)
+      values (
+        '${IDS.cortesia}', gen_random_uuid(),
+        jsonb_build_object('ids', array['Q000020'], 'repetir', true, 'edicao', 'GP45-1'),
+        'pendente', statement_timestamp() - interval '135 seconds', 'ticket-parado-e2e'
+      );
+      update private.fila_listas44
+         set concluido_em = statement_timestamp() - interval '35 days'
+       where aluno = '${IDS.cortesia}' and estado = 'concluido';
+      select private.limpar_pdfs_expirados46(30);
+    `);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    bridge.state.currentUser = IDS.cortesia;
+    await page.goto(`${bridge.baseUrl}/entrar.html?sid=${IDS.cortesia}`);
+    await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
+    await checkNoOverflow(page, '360x800-closed');
+
+    await page.click('#future-generator');
+    await page.waitForFunction(() => document.getElementById('listas45').open);
+    await page.waitForFunction(() => {
+      const txt = document.getElementById('historico45').textContent || '';
+      return txt.includes('Falhou, sem consumir cota') && txt.includes('PDF expirado · histórico mantido');
+    });
+    const btnsAfterExpire = await page.locator('#historico45 button').count();
+    assert.equal(btnsAfterExpire, 0, 'PDF expirado não deve exibir botão de download quebrado');
+    const submitDisabled = await page.locator('#pedido45 button[type=submit]').isDisabled();
+    assert.equal(submitDisabled, false, 'fila parada expirada não pode travar o botão Gerar PDF');
+    await checkNoOverflow(page, '360x800-modal-open');
+    console.log('E2E-5 OK: Fila parada expirou sem travar, PDF expirado renderizou sem botão e 360x800 passou com 0 overflow');
+
+    assert.deepEqual(pageErrors, [], `Erros de página inesperados: ${pageErrors.join('; ')}`);
+    console.log('==> OK: E2E Chromium + PG 16.16 real concluído sem erros (1440x900 e 360x800).');
+  } finally {
+    if (browser) await browser.close();
+    if (bridge) await bridge.close();
+    pg.stop();
+  }
+})().catch(err => {
+  console.error(err);
+  process.exitCode = 1;
+});
