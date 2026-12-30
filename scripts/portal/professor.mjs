@@ -219,7 +219,7 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
         const renderAccess = rows => {
           accessBody.replaceChildren();
           for (const [resource, label] of Object.entries({
-            fisica: 'Física', matematica: 'Matemática', guia: 'Guia de estudos (em breve)', gerador: 'Gerador (em breve)',
+            fisica: 'Física', matematica: 'Matemática', guia: 'Guia de estudos (em breve)', gerador: 'Gerador de listas',
           })) {
             const row = rows.find(item => item.recurso === resource);
             const form = document.createElement('form');

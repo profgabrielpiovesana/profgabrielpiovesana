@@ -9,6 +9,7 @@ import { lessonProgressLabel } from '../../scripts/portal/catalog.mjs';
 const documentElement = { classList: { remove() {} } };
 const mountCatalogEditor = () => ({ async open() {}, clear() {} });
 const mountNotifications = () => ({ show() {} });
+const montarGerador = () => ({ fechar() {}, abrirAluno() {} });
 const mountStudentProfile = () => undefined;
 const mountStudentTour = () => ({ clear() {}, offer() {}, stop() {} });
 const source = (await readFile(new URL('../../scripts/portal/entry.mjs', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
@@ -31,7 +32,7 @@ for (const throws of [false, true]) test(`logout UI clears sensitive data, handl
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(),
     document: { documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
+    montarGerador, mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({ auth: { getUser: async () => ({}), signOut: async () => { if (failure && throws) throw Error('private detail'); return { error: failure ? Error('private detail') : null }; } } }),
     createPortalApi: () => ({ listTopics: async () => [] }), createAuthController,
     createAlunoController: () => ({ clear() { cleared++; }, filter: () => [], items: [] }),
     mountProfessorPanel: () => ({ clear() { cleared++; } }),
@@ -61,7 +62,7 @@ async function concurrentFixture({ role = 'professor', invoiceApi = {} } = {}) {
   await runInNewContext(`(async () => { ${source} })()`, {
     ...browserHistory(), crypto: { randomUUID: () => "pedido" },
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] }, location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [], ...invoiceApi }),
+    montarGerador, mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [], ...invoiceApi }),
     createAuthController: () => ({
       refresh: async () => ({ status: 'expired' }),
       login: async () => { loginCalls++; return { status: role }; },
@@ -156,7 +157,7 @@ async function navigationFixture(items, topics = [], restored = null, localStora
     sessionStorage,
     document: { ...documentFixture, documentElement, querySelector: get, querySelectorAll: () => [logout] },
     location: { href: 'https://example.com/entrar.html' }, URL,
-    mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
+    montarGerador, mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel, getClient: async () => ({}), createPortalApi: () => api,
     createAuthController: () => ({ refresh: async () => restored || billing.access ? getAccess() : ({ status: 'expired' }), login: getAccess, logout: async () => ({ status: 'signed-out' }) }),
     createAlunoController, mountProfessorPanel: () => ({ clear() {} }),
   });
@@ -411,7 +412,7 @@ test('startup keeps the login covered until a stored session is restored or expi
     let refreshCalls = 0;
     const startup = runInNewContext(`(async () => { ${source} })()`, {
       ...browserHistory(), crypto: { randomUUID: () => "pedido" }, document, location, sessionStorage, URL,
-      mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
+      montarGerador, mountStudentProfile, mountStudentTour, mountNotifications, filterMaterials, mountCatalogEditor, lessonProgressLabel,
       getClient: async () => ({}), createPortalApi: () => ({ listTopics: async () => [] }),
       createAuthController: () => ({
         async refresh() {

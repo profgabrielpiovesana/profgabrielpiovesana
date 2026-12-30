@@ -6,6 +6,16 @@
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
   html.portal-restoring #portal-loading { display: block; }
+  #listas45{width:min(34rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
+  #listas45::backdrop{background:#071629bb}
+  #listas45 form:first-child{float:right;margin-left:.6rem}
+  #listas45 h2{font-size:1.5rem;line-height:1.2;clear:both}
+  #listas45 :is(select,button){font:inherit;cursor:pointer}
+  #listas45 select{padding:.4rem .7rem;border-radius:.5rem;color:inherit;background:var(--student-panel)}
+  #pedido45{display:grid;gap:14px;background:var(--student-panel);border-radius:12px;padding:16px}
+  #pedido45 input{width:auto}
+  #listas45 button:disabled{cursor:wait;opacity:.65}
+  #historico45>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.75rem 0;gap:.5rem;border-top:1px solid var(--student-border)}
 </style>
 <script>
   (function () {
@@ -154,7 +164,7 @@
       </a>
       <button class="student-card" type="button" id="future-generator" disabled>
         <img src="imagem/portal/gerador.svg" alt="" width="64" height="64">
-        <strong>Gerador de listas</strong><span>Combine temas de Matemática e Física em uma lista personalizada.</span>
+        <strong>Gerador de listas</strong><span>Pratique propriedades matemáticas com listas de até cinco questões.</span>
         <span class="soon">Em breve</span>
       </button>
       <button class="student-card" type="button" id="future-guide" disabled>
@@ -240,6 +250,21 @@
     </section>
     <p id="student-footer-phrase" class="student-footer"></p>
   </section>
+  <dialog id="listas45" aria-labelledby="titulo45">
+    <form method="dialog"><button class="btn outline" autofocus>Fechar</button></form>
+    <p class="eyebrow">Matemática · 14 questões</p>
+    <h2 id="titulo45">Propriedades matemáticas</h2>
+    <p id="cota45"></p>
+    <form id="pedido45">
+      <label>Questões por lista <select name="quantidade"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+      <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores deste gerador</label>
+      <button class="btn dark" type="submit">Gerar PDF</button>
+    </form>
+    <p role="status" id="aviso45"></p>
+    <h3>Listas recentes</h3>
+    <p>Baixar novamente não consome o limite diário.</p>
+    <div id="historico45"></div>
+  </dialog>
   <dialog id="enrollment" aria-labelledby="enroll-title">
     <header><div><p class="eyebrow">Área do aluno</p><h2 id="enroll-title">Minha matrícula</h2></div>
       <button type="button" id="enroll-close" aria-label="Fechar matrícula" autofocus>×</button>
@@ -545,4 +570,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=43"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=45"></script></body></html>

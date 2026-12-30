@@ -1,3 +1,4 @@
+import { montarGerador } from './gerador.mjs?v=45';
 import { mountPlans } from './planos.mjs?v=20261214-avulso';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=38';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';
@@ -8,7 +9,7 @@ import { createPortalApi } from './api.mjs?v=43';
 import { createAuthController } from './auth.mjs';
 import { mountStudentTour } from './tour.mjs?v=20261215-pagamentos';
 import { createAlunoController } from './aluno.mjs?v=20261214-avulso';
-import { mountProfessorPanel } from './professor.mjs?v=43';
+import { mountProfessorPanel } from './professor.mjs?v=45';
 import { mountDashboard } from './painel-docente.mjs?v=39';
 
 const studyPhrases = [
@@ -98,6 +99,7 @@ const message = text => { status.textContent = text; if (text) status.focus(); }
 try {
   const client = await getClient();
   const api = createPortalApi(client);
+  const gerador = montarGerador(client);
   const auth = createAuthController({ client, getAccess: () => api.getAccess(),
     callbackUrl: new URL('conta.html', location.href).href });
   const profile = mountStudentProfile({ root: $('#student-profile'), client, auth,
@@ -279,6 +281,7 @@ try {
   const resetNavigation = () => {
     tour.clear();
     profile?.clear();
+    gerador.fechar();
     studentId = undefined;
     paymentAccess = undefined;
     paymentsRequest++;
@@ -518,6 +521,7 @@ try {
     $('#student-name').textContent = access.name || 'estudante';
     void profile?.open(access.name || 'estudante');
     studentActive = true;
+    gerador.abrirAluno();
     paymentAccess = access.billing || access.hasInvoices ? access : undefined;
     $('#student-payments-open').hidden = !paymentAccess;
     scheduleAccessCheck(access);
