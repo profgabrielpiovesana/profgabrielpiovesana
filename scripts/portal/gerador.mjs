@@ -1,4 +1,4 @@
-import { montarFiltros } from './filtros47.mjs?v=47';
+import { montarFiltros } from './filtros47.mjs?v=47.2';
 const CHAVE_PREFIXO = 'portal-gp:gerador-chave:';
 const CHAVE_TTL_MS = 10 * 60 * 1000;
 const ERROS_DEFINITIVOS = new Set([
@@ -143,7 +143,7 @@ export function montarGerador(client, opts = {}) {
 
   function mensagemErro(data) {
     return ({
-      ESTOQUE_BLOCOS: 'O estoque mudou. Confira os blocos antes de tentar novamente.',
+      ESTOQUE_BLOCOS: 'O estoque mudou. Confira os conteúdos antes de tentar novamente.',
       ESTOQUE: 'Restam ' + data.restam + ' questões inéditas neste gerador. Reduza a quantidade ou permita repetição.',
       AGUARDE: 'Aguarde o PDF em andamento.',
       COTA_DIARIA: 'Limite diário atingido.',

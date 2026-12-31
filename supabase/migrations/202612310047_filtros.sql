@@ -20,11 +20,11 @@ create or replace function private.filtrar47(a uuid, catalogo jsonb, blocos json
 returns jsonb language plpgsql set search_path='' as $$
 declare
   pool jsonb; b jsonb; opcoes jsonb:='[]'; contagens jsonb:='[]';
-  candidatos jsonb; n int; total int:=0; qtd int;
+  candidatos jsonb; n int; total int:=0; qtd int; cobertura int:='0';
   minimo int:=0; maximo int:=0; t1 int; t2 int; ids text[];
 begin
   if jsonb_typeof(blocos) is distinct from 'array' or jsonb_array_length(blocos) not between 1 and 5
-     or p_repetir is null or length(blocos::text)>4096 then raise exception 'BLOCOS_INVALIDOS'; end if;
+     or p_repetir is null or length(blocos::text)>65536 then raise exception 'BLOCOS_INVALIDOS'; end if;
   select coalesce(jsonb_agg(q),'[]') into pool from jsonb_array_elements(catalogo) q
     where coalesce((q->>'ativa')::boolean, false)
       and (
@@ -64,27 +64,41 @@ begin
       )
 ;
   for b in select jsonb_array_elements(blocos) loop
-    if jsonb_typeof(b)<>'object' or b-array['quantidade','disciplina','tema','tipo','dificuldade','objetivo'] <> '{}'
+    if jsonb_typeof(b)<>'object' or b-array['quantidade','disciplina','tema','tipo','dificuldade','objetivo','conteudos'] <> '{}'
        or jsonb_typeof(b->'quantidade') is distinct from 'number' or b->>'quantidade' !~ '^[1-5]$'
-       or exists(select from jsonb_each(b-'quantidade') f where jsonb_typeof(f.value)<>'string' or f.value='""'::jsonb)
+       or exists(select from jsonb_each(b-'quantidade'-'conteudos') f where jsonb_typeof(f.value)<>'string' or f.value='""'::jsonb)
        or (b ? 'dificuldade' and b->>'dificuldade' !~ '^[1-5]$') then raise exception 'BLOCO_INVALIDO'; end if;
+    if b ? 'conteudos' and (
+      jsonb_typeof(b->'conteudos') <> 'array' or jsonb_array_length(b->'conteudos') not between 1 and 500
+      or exists (select from jsonb_array_elements(b->'conteudos') c
+        where jsonb_typeof(c)<>'object' or c-'disciplina'-'tema'<>'{}'
+          or jsonb_typeof(c->'disciplina') is distinct from 'string'
+          or jsonb_typeof(c->'tema') is distinct from 'string')
+    ) then raise exception 'CONTEUDOS_INVALIDOS'; end if;
     n:=(b->>'quantidade')::int;
     total:=total+n;
     if total>5 then raise exception 'MAXIMO_CINCO'; end if;
     select count(*),min((q->>'tempo_min')::int),max((q->>'tempo_min')::int),
-      coalesce(to_jsonb((array_agg(q->>'id' order by case when sortear then random() end,q->>'id'))[1:5]),'[]')
-      into qtd,t1,t2,candidatos
-    from jsonb_array_elements(pool) q
-    where q @> (b-array['quantidade','objetivo','dificuldade'])
+      coalesce(to_jsonb((array_agg(q->>'id' order by rodada, case when sortear then random() end,q->>'id'))[1:5]), '[]'), count(distinct (q->>'disciplina',q->>'tema'))
+      into qtd,t1,t2,candidatos,cobertura
+    from (
+      -- Uma questão de cada tema elegível antes da segunda do mesmo tema.
+      select q, row_number() over(partition by q->>'disciplina',q->>'tema'
+        order by case when sortear then random() end,q->>'id') rodada
+      from jsonb_array_elements(pool) q
+      where q @> (b-array['quantidade','objetivo','dificuldade','conteudos'])
+      and (not b ? 'conteudos' or b->'conteudos' @> jsonb_build_array(
+        jsonb_build_object('disciplina',q->>'disciplina','tema',q->>'tema')))
       and (not b ? 'dificuldade' or q->>'dificuldade'=b->>'dificuldade')
-      and (not b ? 'objetivo' or (q->'preparacao'->>(b->>'objetivo'))::int>0);
+      and (not b ? 'objetivo' or (q->'preparacao'->>(b->>'objetivo'))::int>0)
+    ) elegiveis;
     contagens:=contagens||to_jsonb(qtd);
     minimo:=minimo+t1*n;
     maximo:=maximo+t2*n;
     for i in 1..n loop opcoes:=opcoes||jsonb_build_array(candidatos); end loop;
   end loop;
   ids:=private.combinar47(opcoes,'{}');
-  return jsonb_build_object('ids',ids,'viavel',ids is not null,'estoques',contagens,'minutos_min',minimo,'minutos_max',maximo);
+  return jsonb_build_object('ids',ids,'viavel',ids is not null,'temas_disponiveis',cobertura,'estoques',contagens,'minutos_min',minimo,'minutos_max',maximo);
 end $$;
 revoke all on function private.filtrar47(uuid,jsonb,jsonb,boolean,boolean) from public,anon,authenticated;
 
@@ -306,7 +320,7 @@ create or replace function public.gerar_lista47(p_chave uuid,p_blocos jsonb,p_re
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare n int;
 begin
-  if p_blocos is null or jsonb_array_length(p_blocos)>5 or length(p_blocos::text)>4096 then raise exception 'BLOCOS_INVALIDOS'; end if;
+  if p_blocos is null or jsonb_array_length(p_blocos)>5 or length(p_blocos::text)>65536 then raise exception 'BLOCOS_INVALIDOS'; end if;
   select sum((b->>'quantidade')::int) into n from jsonb_array_elements(p_blocos) b;
   return private.pedido47(p_chave,n,p_repetir,p_blocos,p_progressiva);
 end $$;

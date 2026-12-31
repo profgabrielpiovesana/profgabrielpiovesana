@@ -299,9 +299,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47\.2"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47.2';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -389,26 +389,35 @@ async function checkNoOverflow(page, label) {
     await page.click('#future-generator');
     await page.waitForFunction(() => document.getElementById('listas45').open);
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 0 de 5'));
-    await page.waitForSelector('#blocos47 select');
-    await page.selectOption('[data-campo=disciplina]','fisica');
-    await page.selectOption('[data-campo=tema]','MRU');
-    await page.selectOption('[data-campo=objetivo]','enem');
-    await page.click('#adicionar47');
-    await page.locator('[data-campo=disciplina]').last().selectOption('fisica');
-    await page.locator('[data-campo=dificuldade]').last().selectOption('4');
-    await page.locator('[data-campo=disciplina]').last().selectOption('matematica');
-    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Faltam'));
-    assert(await page.isDisabled('#pedido45 button[type=submit]'));
-    await page.locator('[data-campo=dificuldade]').last().selectOption('1');
+    await page.selectOption('[name=quantidade]','4');
+    await page.selectOption('[name=objetivo]','enem');
     await page.check('[name=progressiva]');
+    await page.click('#avancar47');
+    await page.fill('#busca47','fisica');
+    await page.click('#temas47 button');
+    await page.fill('#busca47','fracoes');
+    await page.check('#temas47 input');
+    await page.fill('#busca47','');
+    await page.waitForFunction(()=>document.querySelectorAll('#chips47 button').length===2);
+    await page.click('#voltar47');
+    await page.selectOption('[name=dificuldade]','2');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Reduza'));
+    assert(await page.isDisabled('#pedido45 button[type=submit]'));
+    await page.selectOption('[name=dificuldade]','');
+    await page.click('#avancar47');
     await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('16 min'));
     await checkNoOverflow(page, '1440x900-modal-open');
     if (process.env.GP_PREVIA47) {
       await page.setViewportSize({width:1440,height:1900});
       await page.locator('#listas45').screenshot({path:process.env.GP_PREVIA47});
+      for (const i of [1,3]) {
+        await page.click('#etapas47 button:nth-child('+i+')');
+        await page.locator('#listas45').screenshot({path:process.env.GP_PREVIA47.replace('.png','-'+i+'.png')});
+      }
       await page.setViewportSize({width:1440,height:900});
     }
 
+    await page.click('#etapas47 button:last-child');
     await page.click('#pedido45 button[type=submit]');
     await page.waitForSelector('#historico45 button:has-text("Baixar PDF")');
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 1 de 5'));
@@ -424,11 +433,8 @@ async function checkNoOverflow(page, label) {
 
     const row=JSON.parse(pg.psql(`select filtros from private.fila_listas44 where aluno='${IDS.pago}'`));
     assert.equal(row.ids.length,4);
-    assert(Number(row.ids[0].slice(1))>5 && row.ids.slice(1).every(id=>Number(id.slice(1))<=5));
-    await page.click('button:has-text("Remover bloco 2")');
-    await page.selectOption('[data-campo=disciplina]','');
-    await page.selectOption('[data-campo=objetivo]','');
-    await page.uncheck('[name=progressiva]');
+    assert(row.ids.slice(0,2).every(id=>Number(id.slice(1))>5) && row.ids.slice(2).every(id=>Number(id.slice(1))<=5));
+    assert.equal(row.blocos[0].conteudos.length,2);
     const replay=JSON.parse(pg.psql(`begin; set local role authenticated; set local request.jwt.claim.sub = '${IDS.pago}';
       select public.gerar_lista47('${bridge.state.gerarChaves[0]}','[{"quantidade":4}]',false,true); commit;`));
     assert.equal(replay.erro,'CHAVE_DIVERGENTE');
@@ -441,6 +447,7 @@ async function checkNoOverflow(page, label) {
     // =========================================================================
     bridge.state.gerarChaves.length = 0;
     bridge.state.failNextGerar = true;
+    await page.click('#etapas47 button:last-child');
     await page.click('#pedido45 button[type=submit]');
     await page.waitForFunction(() => document.getElementById('aviso45').textContent.includes('Não consegui confirmar o pedido'));
     assert.equal(bridge.state.gerarChaves.length, 1);
@@ -454,6 +461,7 @@ async function checkNoOverflow(page, label) {
     await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
     await page.click('#future-generator');
     await page.waitForFunction(() => document.getElementById('listas45').open);
+    await page.click('#etapas47 button:last-child');
     await page.click('#pedido45 button[type=submit]');
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 2 de 5'));
 
@@ -495,6 +503,7 @@ async function checkNoOverflow(page, label) {
     await page.waitForFunction(() => !document.getElementById('future-generator').disabled);
     await page.click('#future-generator');
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Cortesia · 0 de 3'));
+    await page.click('#etapas47 button:last-child');
     await page.click('#pedido45 button[type=submit]');
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Cortesia · 1 de 3'));
 
@@ -542,6 +551,7 @@ async function checkNoOverflow(page, label) {
     });
     const btnsAfterExpire = await page.locator('#historico45 button').count();
     assert.equal(btnsAfterExpire, 0, 'PDF expirado não deve exibir botão de download quebrado');
+    await page.click('#etapas47 button:last-child');
     await page.waitForSelector('#pedido45 button[type=submit]:enabled');
     const submitDisabled = await page.locator('#pedido45 button[type=submit]').isDisabled();
     assert.equal(submitDisabled, false, 'fila parada expirada não pode travar o botão Gerar PDF');

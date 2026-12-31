@@ -6,20 +6,33 @@
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
   html.portal-restoring #portal-loading { display: block; }
-  #listas45{width:min(44rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
+  #listas45{width:min(54rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
   #listas45::backdrop{background:#071629bb}
   #listas45 form:first-child{float:right;margin-left:.6rem}
   #listas45 h2{font-size:1.5rem;line-height:1.2;clear:both}
   #listas45 :is(select,button){font:inherit;cursor:pointer}
   #listas45 select{padding:.4rem .7rem;border-radius:.5rem;color:inherit;background:var(--student-panel)}
   #pedido45{display:grid;gap:14px;background:var(--student-panel);border-radius:12px;padding:16px}
-  #pedido45,#blocos47{grid-template-columns:minmax(0,1fr)}
-  #blocos47{display:grid;gap:1rem}
-  #blocos47 fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;border:1px solid var(--student-border);border-radius:12px;min-width:0;margin:0;padding:12px}
-  #blocos47 legend{font-weight:700;padding:0 6px}
-  #blocos47 label{display:grid;gap:5px;min-width:0;font-size:.9rem}
-  #blocos47 select{min-width:0;width:100%;min-height:42px;background:var(--student-bg)}
-  #blocos47 small{grid-column:1/-1;font-weight:600}
+  #pedido45{grid-template-columns:minmax(0,1fr)}
+  #pedido45 [hidden]{display:none!important}
+  #etapas47,.acoes47,.linha47{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  #etapas47 button{flex:1;padding:.7rem .2rem;border:0;border-bottom:3px solid var(--student-border);background:none;color:inherit;font-size:.9rem}
+  #etapas47 [aria-current]{border-color:#209be9;font-weight:700}
+  #pedido45 h3{margin:0 0 14px;font-size:1.15rem}
+  #pedido45 section{display:grid;gap:10px;min-width:0;padding:8px 0}
+  #pedido45 select,#pedido45 input[type=search]{width:100%;min-width:0;min-height:44px;border:1px solid var(--student-border);background:var(--student-bg);color:inherit;border-radius:10px;padding:.6rem}
+  .grade47{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px}
+  .grade47 label{display:grid;gap:6px}
+  #temas47{max-height:34vh;overflow:auto;display:grid;gap:12px}
+  #temas47 article{padding:14px;border:1px solid var(--student-border);background:var(--student-bg);border-radius:12px}
+  #temas47 label{display:flex;gap:10px;align-items:center;padding:.55rem 0}
+  #temas47 input{accent-color:#087dbe}
+  #temas47 .linha47,.acoes47{justify-content:space-between}
+  #temas47 button,#chips47 button,#limpar47{background:transparent;border:1px solid var(--student-border);border-radius:18px;font-size:.86rem;color:inherit;padding:7px 12px}
+  #chips47 button{background:#239eff19}
+  #resumo47{border-top:1px solid var(--student-border);padding-top:12px}
+  #pedido45 button:disabled{cursor:default}
+  @media(max-width:520px){#listas45{padding:12px}#pedido45{padding:10px}#etapas47{gap:3px}#etapas47 button{font-size:.78rem}}
   #pedido45 input{width:auto}
   #listas45 button:disabled{cursor:wait;opacity:.65}
   #historico45>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.75rem 0;gap:.5rem;border-top:1px solid var(--student-border)}
@@ -263,14 +276,39 @@
     <h2 id="titulo45">Monte sua lista</h2>
     <p id="cota45"></p>
     <form id="pedido45">
-      <div>Combine até 5 questões por PDF. Cada bloco tem seus próprios filtros.</div>
-      <div id="blocos47"></div>
-      <button type="button" class="btn outline" id="adicionar47">+ Adicionar bloco</button>
-      <label><input name="progressiva" type="checkbox"> Ordenar a lista do nível mais fácil ao mais difícil</label>
-      <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores e materiais recebidos</label>
+      <nav id="etapas47" aria-label="Etapas da lista">
+        <button type="button">1. Formato</button><button type="button">2. Conteúdos</button><button type="button">3. Revisão</button>
+      </nav>
+      <section>
+        <h3 tabindex="-1">Como você quer praticar?</h3>
+        <div class="grade47">
+          <label>Tipo de lista<select name="tipo"><option value="">Mista</option><option value="objetiva_simples">Objetiva</option><option value="discursiva">Discursiva</option></select></label>
+          <label>Questões<select name="quantidade"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          <label>Objetivo<select name="objetivo"><option value="">Todos</option></select></label>
+          <label>Dificuldade<select name="dificuldade"><option value="">Todos os níveis</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option><option value="4">Nível 4</option><option value="5">Nível 5</option></select></label>
+        </div>
+        <label><input name="progressiva" type="checkbox"> Começar pelas mais fáceis</label>
+        <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores e materiais recebidos</label>
+      </section>
+      <section hidden>
+        <h3 tabindex="-1">O que você quer revisar?</h3>
+        <input type="search" id="busca47" placeholder="Busque Física, MRU, frações…" aria-label="Buscar disciplina ou tema">
+        <div class="linha47"><strong id="selecao47"></strong><button type="button" id="limpar47">Limpar seleção</button></div>
+        <div id="chips47" class="linha47"></div>
+        <div id="temas47"></div>
+      </section>
+      <section hidden>
+        <h3 tabindex="-1">Confira sua lista</h3>
+        <div id="detalhes47"></div>
+        <small>O sorteio varia os temas disponíveis antes de repetir um tema. Alguns podem ficar de fora se faltarem questões compatíveis ou espaço na lista.</small>
+      </section>
       <strong id="resumo47" role="status"></strong>
       <button type="button" class="btn outline" id="consultar47" hidden>Conferir estoque novamente</button>
-      <button class="btn dark" type="submit">Gerar PDF</button>
+      <div class="acoes47">
+        <button type="button" class="btn outline" id="voltar47">Voltar</button>
+        <button type="button" class="btn dark" id="avancar47">Avançar</button>
+        <button class="btn dark" type="submit" hidden>Gerar PDF</button>
+      </div>
     </form>
     <p role="status" id="aviso45"></p>
     <button type="button" id="tentar45" class="btn outline" hidden>Tentar novamente</button>
@@ -583,4 +621,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=47"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=47.2"></script></body></html>

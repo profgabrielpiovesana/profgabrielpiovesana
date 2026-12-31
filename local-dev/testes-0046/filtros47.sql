@@ -19,4 +19,12 @@ begin
  raise exception 'aceitou id';
  exception when others then assert sqlerrm='BLOCO_INVALIDO'; end;
 end $$;
+do $$
+declare cat jsonb; r jsonb; lista jsonb;
+begin
+ select jsonb_agg(jsonb_build_object('id',i::text,'ativa',true,'disciplina','fisica','tema','T'||i)) into cat from generate_series(1,7) i;
+ select jsonb_agg(q-'ativa'-'id') into lista from jsonb_array_elements(cat) q where q->>'id'<>'7';
+ r:=private.filtrar47(gen_random_uuid(),cat,jsonb_build_array(jsonb_build_object('quantidade',3,'conteudos',lista)),true,true);
+ assert r->>'temas_disponiveis'='6' and jsonb_array_length(r->'ids')=3 and not (r->'ids' ? '7');
+end $$;
 rollback;

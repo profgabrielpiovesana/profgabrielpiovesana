@@ -1,122 +1,160 @@
-const nomes = {
-  fisica:'Física', matematica:'Matemática', objetiva_simples:'Objetiva', discursiva:'Discursiva',
-  reforco:'Reforço', ampla:'Preparação geral', enem:'ENEM', ita:'ITA', ime:'IME',
-};
-const campos = [
-  ['disciplina','Disciplina','Todas'], ['tema','Tema','Todos'], ['tipo','Tipo','Todos'],
-  ['dificuldade','Dificuldade','Qualquer nível'], ['objetivo','Objetivo','Todos'],
-];
+const nomes = {fisica:'Física', matematica:'Matemática', reforco:'Reforço', ampla:'Preparação geral', enem:'ENEM', ita:'ITA', ime:'IME'};
+const normal = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const chave = x => JSON.stringify([x.disciplina,x.tema]);
+const texto = x => (nomes[x.disciplina] || x.disciplina)+' · '+x.tema;
 
-export function montarFiltros(client, form, submit) {
-  const area = form.querySelector('#blocos47');
-  if (!area) return null;
-  const add = form.querySelector('#adicionar47');
-  const resumo = form.querySelector('#resumo47');
-  const retry = form.querySelector('#consultar47');
-  let blocos, menu, seq = 0, bloqueado = true, valido = false;
-  const total = () => blocos.reduce((s,b) => s+b.quantidade,0);
-  const sync = () => { submit.disabled = bloqueado || !valido; };
-  function desenhar() {
-    area.replaceChildren(...blocos.map((b,i) => {
-      const grupo = document.createElement('fieldset');
-      const titulo = document.createElement('legend');
-      titulo.textContent = 'Bloco ' + (i+1);
-      grupo.append(titulo);
-      const opcoes = menu.filter(x => !b.disciplina || x.disciplina === b.disciplina);
-      for (const [k,label,vazio] of [['quantidade','Questões'],...campos]) {
-        const linha = document.createElement('label');
-        linha.textContent = label;
-        const sel = document.createElement('select');
-        sel.dataset.campo = k;
-        const valores = k === 'quantidade' ? [1,2,3,4,5] :
-          [...new Set((k==='disciplina'?menu:opcoes).flatMap(x =>
-            k==='objetivo'?x.objetivos:x[k==='dificuldade'?'nivel':k]).filter(Boolean))].sort();
-        if (vazio) sel.add(new Option(vazio,''));
-        if (b[k] && !valores.includes(b[k])) valores.push(b[k]);
-        for (const v of valores) sel.add(new Option(k==='dificuldade'?'Nível '+v:nomes[v]||v,v));
-        sel.value = b[k] ?? '';
-        sel.onchange = () => {
-          if (sel.value) b[k] = k==='quantidade'?Number(sel.value):sel.value;
-          else delete b[k];
-          if (k==='disciplina') {
-            delete b.tema;
-            desenhar();
-            area.children[i].querySelector('[data-campo=disciplina]').focus();
-          }
-          consultar();
-        };
-        linha.append(sel);
-        grupo.append(linha);
-      }
-      const saldo = document.createElement('small');
-      grupo.append(saldo);
-      if (blocos.length>1) {
-        const remover = document.createElement('button');
-        remover.type='button';
-        remover.className='btn outline';
-        remover.textContent='Remover bloco '+(i+1);
-        remover.onclick=()=>{ blocos.splice(i,1); desenhar(); consultar(); add.focus(); };
-        grupo.append(remover);
-      }
-      return grupo;
+export function montarFiltros(client,form,submit) {
+  const el = id => form.querySelector('#'+id);
+  const nav = el('etapas47');
+  if (!nav) return null;
+  const f = form.elements;
+  const paginas = [...form.querySelectorAll('section')];
+  const busca = el('busca47');
+  const resumo = el('resumo47');
+  const selecionados = new Map();
+  let temas=[], etapa=0, seq=0, bloqueado=true, valido=false;
+  const total = () => Number(f.quantidade.value);
+  function pedido() {
+    const filtro={quantidade:total()};
+    for (const k of ['objetivo','tipo','dificuldade']) if (f[k].value) filtro[k]=f[k].value;
+    if (selecionados.size) filtro.conteudos=[...selecionados.values()].sort((a,b)=>chave(a).localeCompare(chave(b)));
+    return {p_blocos:[filtro],p_progressiva:f.progressiva.checked};
+  }
+  function sync() {
+    submit.disabled=bloqueado || !valido || etapa!==2;
+    el('avancar47').disabled=etapa===1 && !temas.length;
+  }
+  function ir(i,focar=true) {
+    etapa=i;
+    paginas.forEach((p,j)=>{
+      p.hidden=i!==j;
+      nav.children[j].toggleAttribute('aria-current',i===j);
+      if (i===j) nav.children[j].setAttribute('aria-current','step');
+    });
+    el('voltar47').disabled=i===0;
+    el('avancar47').hidden=i===2;
+    submit.hidden=i!==2;
+    if (i===2) {
+      const itens=[...selecionados.values()].map(texto);
+      const linhas=[
+        [f.tipo,f.objetivo,f.dificuldade].map(s=>s.selectedOptions[0]?.text).join(' · '),
+        itens.length?itens.join(' / '):'Todos os conteúdos disponíveis',
+        f.progressiva.checked?'Do mais fácil ao mais difícil':'Ordem variada',
+        f.repetir.checked?'Pode incluir questões já recebidas':'Somente questões inéditas',
+      ];
+      el('detalhes47').replaceChildren(...linhas.map(t=>{
+        const p=document.createElement('p'); p.textContent=t; return p;
+      }));
+    }
+    sync();
+    if (focar) paginas[i].querySelector('h3').focus();
+  }
+  function botao(rotulo,acao) {
+    const b=document.createElement('button');
+    b.type='button'; b.textContent=rotulo; b.onclick=acao;
+    return b;
+  }
+  function marcar(lista,ativo) {
+    for (const x of lista) {
+      if (ativo) selecionados.set(chave(x),x);
+      else selecionados.delete(chave(x));
+    }
+    render();
+    consultar();
+  }
+  function render() {
+    const area=el('temas47');
+    const scroll=area.scrollTop;
+    const foco=document.activeElement?.dataset.tema;
+    const n=selecionados.size;
+    el('selecao47').textContent=n?n+(n===1?' tema selecionado':' temas selecionados'):'Sem seleção, entram todos os temas';
+    el('limpar47').hidden=!n;
+    el('chips47').replaceChildren(...[...selecionados.values()].map(x=>{
+      const b=botao(x.tema+' ×',()=>{marcar([x],false); busca.focus();});
+      b.setAttribute('aria-label','Remover '+texto(x)); return b;
     }));
+    area.replaceChildren();
+    const termo=normal(busca.value);
+    const visiveis=temas.filter(x=>normal(texto(x)).includes(termo));
+    if (!visiveis.length) area.textContent='Nenhum tema encontrado.';
+    for (const d of new Set(visiveis.map(x=>x.disciplina))) {
+      const grupo=visiveis.filter(x=>x.disciplina===d);
+      const todos=grupo.every(x=>selecionados.has(chave(x)));
+      const artigo=document.createElement('article');
+      const cab=document.createElement('div');
+      cab.className='linha47';
+      const nome=document.createElement('strong');
+      nome.textContent=nomes[d]||d;
+      const b=botao((todos?'Desmarcar':'Selecionar')+(termo?' resultados':' todos'),()=>marcar(grupo,!todos));
+      b.dataset.tema=d;
+      cab.append(nome,b); artigo.append(cab);
+      for (const x of grupo) {
+        const l=document.createElement('label');
+        const c=document.createElement('input');
+        c.type='checkbox'; c.dataset.tema=chave(x); c.checked=selecionados.has(chave(x));
+        c.onchange=()=>marcar([x],c.checked);
+        l.append(c,x.tema); artigo.append(l);
+      }
+      area.append(artigo);
+    }
+    area.scrollTop=scroll;
+    if (foco) [...area.querySelectorAll('[data-tema]')].find(e=>e.dataset.tema===foco)?.focus({preventScroll:true});
   }
   async function consultar() {
-    const atual = ++seq;
-    valido = false;
-    sync();
-    retry.hidden = true;
-    add.disabled = total()>=5;
-    area.querySelectorAll('small').forEach(el=>el.textContent='');
-    if (total()>5) {
-      resumo.textContent='Você escolheu '+total()+' questões. Reduza para até 5 por PDF.';
-      return;
-    }
+    const atual=++seq;
+    valido=false; sync();
+    el('consultar47').hidden=true;
     resumo.textContent='Conferindo disponibilidade…';
     try {
-      const {data,error} = await client.rpc('previa_lista47',{
-        p_blocos:structuredClone(blocos), p_repetir:form.elements.repetir.checked,
-      });
+      const {data,error}=await client.rpc('previa_lista47',{p_blocos:pedido().p_blocos,p_repetir:f.repetir.checked});
       if (atual!==seq) return;
       if (error || !data) throw Error();
-      if (!area.childElementCount || JSON.stringify(menu)!==JSON.stringify(data.menu)) { menu=data.menu; desenhar(); }
-      const insuficiente = data.estoques.some((n,i)=>n<blocos[i].quantidade);
-      area.querySelectorAll('small').forEach((el,i)=>{
-        const n=data.estoques[i];
-        el.textContent=n+' '+(n===1?'disponível':'disponíveis')+' · pedido de '+blocos[i].quantidade;
-      });
+      temas=[...new Map(data.menu.map(({disciplina,tema})=>[chave({disciplina,tema}),{disciplina,tema}])).values()]
+        .sort((a,b)=>texto(a).localeCompare(texto(b),'pt-BR'));
+      for (const v of new Set(data.menu.flatMap(x=>x.objetivos))) {
+        if (![...f.objetivo.options].some(o=>o.value===v)) f.objetivo.add(new Option(nomes[v]||v,v));
+      }
+      render();
       valido=data.viavel===true;
       const {minutos_min:min,minutos_max:max}=data;
       const tempo=min && max?' · '+(min===max?min:min+'–'+max)+' min estimados':'';
-      resumo.textContent=valido?total()+(total()===1?' questão':' questões')+tempo:
-        insuficiente?'Faltam questões. Reduza a quantidade ou ajuste os filtros do bloco.':
-        'Os blocos disputam as mesmas questões. Altere um filtro ou reduza a quantidade.';
+      const qtd=data.estoques[0];
+      const universo=selecionados.size || temas.length;
+      const cobertos=Math.min(total(),data.temas_disponiveis);
+      const cobertura=universo>1?' · '+cobertos+' de '+universo+' temas nesta lista':'';
+      resumo.textContent=qtd+(qtd===1?' disponível':' disponíveis')+' · '+total()+(total()===1?' questão':' questões')+
+        (valido?tempo+cobertura:' · Reduza a quantidade ou ajuste os filtros.');
       sync();
     } catch {
       if (atual!==seq) return;
       resumo.textContent='Não foi possível conferir o estoque.';
-      retry.hidden=false;
+      el('consultar47').hidden=false;
     }
   }
-  retry.onclick=consultar;
-  add.onclick=()=>{ blocos.push({quantidade:1}); desenhar(); consultar(); area.lastChild.querySelector('select').focus(); };
-  form.elements.repetir.onchange=consultar;
+  [...nav.children].forEach((b,i)=>b.onclick=()=>ir(i));
+  el('voltar47').onclick=()=>ir(etapa-1);
+  el('avancar47').onclick=()=>ir(etapa+1);
+  el('limpar47').onclick=()=>{selecionados.clear(); busca.value=''; render(); consultar(); busca.focus();};
+  el('consultar47').onclick=consultar;
+  busca.oninput=render;
+  busca.onkeydown=e=>{if(e.key==='Enter') e.preventDefault();};
+  for (const k of ['objetivo','tipo','dificuldade','quantidade','repetir']) f[k].onchange=consultar;
   return {
-    consultar,
-    bloquear(v){ bloqueado=v; sync(); },
-    pedido(){ return {p_blocos:structuredClone(blocos),p_progressiva:form.elements.progressiva.checked}; },
-    total,
+    consultar, pedido, total,
+    bloquear(v){bloqueado=v; sync();},
     reset(p){
-      seq++;
-      bloqueado=true;
-      valido=false;
-      menu=[];
-      blocos=p?.p_blocos || [{quantidade:3}];
-      form.elements.repetir.checked=!!p?.p_repetir;
-      form.elements.progressiva.checked=!!p?.p_progressiva;
-      area.replaceChildren();
-      resumo.textContent='';
-      sync();
+      seq++; bloqueado=true; valido=false; temas=[]; reiniciar();
+      const anterior=p?.p_blocos?.[0];
+      if (anterior) {
+        for (const x of anterior.conteudos||[]) selecionados.set(chave(x),x);
+        if (anterior.objetivo) f.objetivo.add(new Option(nomes[anterior.objetivo]||anterior.objetivo,anterior.objetivo));
+        for (const k of ['objetivo','tipo','dificuldade','quantidade']) f[k].value=anterior[k]??'';
+        f.repetir.checked=!!p.p_repetir; f.progressiva.checked=!!p.p_progressiva;
+      }
+      render(); ir(anterior?2:0,false);
     },
   };
+  function reiniciar(){
+    selecionados.clear(); form.reset(); f.objetivo.length=1; resumo.textContent='';
+  }
 }
