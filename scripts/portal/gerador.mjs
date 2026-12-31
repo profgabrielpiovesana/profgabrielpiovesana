@@ -127,7 +127,7 @@ export function montarGerador(client, opts = {}) {
       if (sessao !== atual || !modal.open) return;
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      link.download = 'Propriedades-' + item.id.slice(0, 8) + '.pdf';
+      link.download = 'Lista-GP-' + item.id.slice(0, 8) + '.pdf';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), revokeMs);
     } catch {
@@ -206,10 +206,10 @@ export function montarGerador(client, opts = {}) {
       if (estoque) {
         if (typeof totalEstoque === 'number' && typeof disponiveis === 'number') {
           estoque.textContent = emManutencao
-            ? 'Matemática · Em manutenção'
-            : `Matemática · ${disponiveis} inéditas de ${totalEstoque} questões`;
+            ? 'Física e Matemática · Em manutenção'
+            : `Física e Matemática · ${disponiveis} inéditas de ${totalEstoque} questões`;
         } else {
-          estoque.textContent = 'Matemática · 14 questões';
+          estoque.textContent = 'Física e Matemática';
         }
       }
 

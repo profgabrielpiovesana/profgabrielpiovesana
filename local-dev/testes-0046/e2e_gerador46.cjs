@@ -282,9 +282,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=46"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=46\.1"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=46';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=46.1';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -382,7 +382,7 @@ async function checkNoOverflow(page, label) {
       page.waitForEvent('download'),
       page.click('#historico45 button:has-text("Baixar PDF")'),
     ]);
-    assert.match(download.suggestedFilename(), /^Propriedades-[0-9a-f]{8}\.pdf$/);
+    assert.match(download.suggestedFilename(), /^Lista-GP-[0-9a-f]{8}\.pdf$/);
     const dlPath = await download.path();
     const dlBytes = fs.readFileSync(dlPath);
     assert.equal(dlBytes.subarray(0, 5).toString('utf8'), '%PDF-');

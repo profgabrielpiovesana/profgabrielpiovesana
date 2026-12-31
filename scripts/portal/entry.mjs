@@ -1,4 +1,4 @@
-import { montarGerador } from './gerador.mjs?v=46';
+import { montarGerador } from './gerador.mjs?v=46.1';
 import { mountPlans } from './planos.mjs?v=20261214-avulso';
 import { lessonProgressLabel, mountCatalogEditor, renderLessonPanel } from './catalog.mjs?v=38';
 import { mountNotifications } from './notifications.mjs?v=20261202-notificacoes';

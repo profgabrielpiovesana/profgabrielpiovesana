@@ -392,7 +392,7 @@ test('exibe PDF expirado, fila falhou, verifica SHA-256 no download e trata novo
     dom.card.onclick();
     await flush();
 
-    assert.equal(dom.estoque.textContent, 'Matemática · 8 inéditas de 14 questões');
+    assert.equal(dom.estoque.textContent, 'Física e Matemática · 8 inéditas de 14 questões');
     assert.equal(dom.historico.children.length, 3);
     // Item 0: baixável
     const btnDownload = dom.historico.children[0].children[0];
@@ -405,7 +405,7 @@ test('exibe PDF expirado, fila falhou, verifica SHA-256 no download e trata novo
     // Download com SHA válido
     await btnDownload.onclick();
     assert.equal(dom.clicks.length, 1);
-    assert.equal(dom.clicks[0].download, 'Propriedades-aaaaaaaa.pdf');
+    assert.equal(dom.clicks[0].download, 'Lista-GP-aaaaaaaa.pdf');
     assert.equal(blobs.length, 1);
 
     // Download com SHA adulterado é bloqueado
