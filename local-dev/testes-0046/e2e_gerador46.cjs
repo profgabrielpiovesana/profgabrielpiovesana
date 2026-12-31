@@ -135,6 +135,13 @@ const WORKER_SECRET = 'segredo-e2e-gerador-0046';
 
 function seedE2EData(psql) {
   psql(`
+    update private.catalogo_gerador46 set ativo=false where ativo;
+    insert into private.catalogo_gerador46(edicao,hash_pacote,ativo,questoes)
+      select 'GP47-TESTE',repeat('a',64),true,jsonb_agg(jsonb_build_object(
+        'id','Q'||lpad(i::text,6,'0'),'ativa',true,'disciplina',case when i<=5 then 'fisica' else 'matematica' end,
+        'tema',case when i<=5 then 'MRU' else 'Frações' end,'tipo','discursiva',
+        'tempo_min',4,'preparacao',jsonb_build_object('enem',2),'dificuldade',case when i<=5 then 4 else 1 end))
+      from generate_series(1,20) i;
     insert into auth.users (id, email) values
       ('${IDS.prof}', 'prof.e2e@local.invalid'),
       ('${IDS.pago}', 'pago.e2e@local.invalid'),
@@ -193,7 +200,7 @@ function processPendingDispatches(psql, lastDispatchIdRef) {
     `);
     const claimed = JSON.parse(claimedRaw || 'null');
     if (!claimed) continue;
-    assert.equal(claimed.edicao, 'GP45-1', 'worker deve receber edicao GP45-1');
+    assert.equal(claimed.edicao, 'GP47-TESTE', 'worker deve receber edicao GP47-TESTE');
     const pdfBuf = makeTestPdf(claimed.ids);
     const pdfB64 = pdfBuf.toString('base64');
     const delivered = psql(`
@@ -234,7 +241,17 @@ function startHttpBridge(psql) {
       req.on('end', () => {
         try {
           const args = body ? JSON.parse(body) : {};
-          if (fn === 'gerar_lista45') {
+          const blocos = JSON.stringify(args.p_blocos ?? []).replaceAll("'", "''");
+          if (fn === 'previa_lista47') {
+            const out=psql(`begin; set local role authenticated; set local request.jwt.claim.sub = '${state.currentUser}';
+              select public.previa_lista47('${blocos}'::jsonb,${Boolean(args.p_repetir)}); commit;`);
+            const data=JSON.parse(out);
+            assert(!('ids' in data));
+            res.writeHead(200, {'Content-Type':'application/json'});
+            res.end(JSON.stringify({data,error:null}));
+            return;
+          }
+          if (fn === 'gerar_lista47') {
             state.gerarChaves.push(args.p_chave);
             if (state.failNextGerar) {
               state.failNextGerar = false;
@@ -246,7 +263,7 @@ function startHttpBridge(psql) {
               begin;
               set local role authenticated;
               set local request.jwt.claim.sub = '${state.currentUser}';
-              select coalesce(public.gerar_lista45('${args.p_chave}'::uuid, ${Number(args.p_quantidade)}, ${Boolean(args.p_repetir)})::text, 'null');
+              select coalesce(public.gerar_lista47('${args.p_chave}'::uuid, '${blocos}'::jsonb, ${Boolean(args.p_repetir)}, ${Boolean(args.p_progressiva)})::text, 'null');
               commit;
             `;
             const out = psql(sql);
@@ -282,9 +299,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=46\.1"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=46.1';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -372,7 +389,25 @@ async function checkNoOverflow(page, label) {
     await page.click('#future-generator');
     await page.waitForFunction(() => document.getElementById('listas45').open);
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 0 de 5'));
+    await page.waitForSelector('#blocos47 select');
+    await page.selectOption('[data-campo=disciplina]','fisica');
+    await page.selectOption('[data-campo=tema]','MRU');
+    await page.selectOption('[data-campo=objetivo]','enem');
+    await page.click('#adicionar47');
+    await page.locator('[data-campo=disciplina]').last().selectOption('fisica');
+    await page.locator('[data-campo=dificuldade]').last().selectOption('4');
+    await page.locator('[data-campo=disciplina]').last().selectOption('matematica');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Faltam'));
+    assert(await page.isDisabled('#pedido45 button[type=submit]'));
+    await page.locator('[data-campo=dificuldade]').last().selectOption('1');
+    await page.check('[name=progressiva]');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('16 min'));
     await checkNoOverflow(page, '1440x900-modal-open');
+    if (process.env.GP_PREVIA47) {
+      await page.setViewportSize({width:1440,height:1900});
+      await page.locator('#listas45').screenshot({path:process.env.GP_PREVIA47});
+      await page.setViewportSize({width:1440,height:900});
+    }
 
     await page.click('#pedido45 button[type=submit]');
     await page.waitForSelector('#historico45 button:has-text("Baixar PDF")');
@@ -387,6 +422,16 @@ async function checkNoOverflow(page, label) {
     const dlBytes = fs.readFileSync(dlPath);
     assert.equal(dlBytes.subarray(0, 5).toString('utf8'), '%PDF-');
 
+    const row=JSON.parse(pg.psql(`select filtros from private.fila_listas44 where aluno='${IDS.pago}'`));
+    assert.equal(row.ids.length,4);
+    assert(Number(row.ids[0].slice(1))>5 && row.ids.slice(1).every(id=>Number(id.slice(1))<=5));
+    await page.click('button:has-text("Remover bloco 2")');
+    await page.selectOption('[data-campo=disciplina]','');
+    await page.selectOption('[data-campo=objetivo]','');
+    await page.uncheck('[name=progressiva]');
+    const replay=JSON.parse(pg.psql(`begin; set local role authenticated; set local request.jwt.claim.sub = '${IDS.pago}';
+      select public.gerar_lista47('${bridge.state.gerarChaves[0]}','[{"quantidade":4}]',false,true); commit;`));
+    assert.equal(replay.erro,'CHAVE_DIVERGENTE');
     const stamped = pg.psql(`select count(*) from private.fila_listas44 where aluno='${IDS.pago}' and primeira_autorizacao_download_em is not null;`);
     assert.equal(stamped, '1', 'primeira_autorizacao_download_em deve estar gravado no PG apos download');
     console.log('E2E-1 OK: Aluno Pago gerou, baixou PDF válido e gravou primeira_autorizacao_download_em no PG');
@@ -474,7 +519,7 @@ async function checkNoOverflow(page, label) {
       insert into private.fila_listas44 (aluno, chave, filtros, estado, criado_em, ticket)
       values (
         '${IDS.cortesia}', gen_random_uuid(),
-        jsonb_build_object('ids', array['Q000020'], 'repetir', true, 'edicao', 'GP45-1'),
+        jsonb_build_object('ids', array['Q000020'], 'repetir', true, 'edicao', 'GP47-TESTE'),
         'pendente', statement_timestamp() - interval '135 seconds', 'ticket-parado-e2e'
       );
       update private.fila_listas44
@@ -497,6 +542,7 @@ async function checkNoOverflow(page, label) {
     });
     const btnsAfterExpire = await page.locator('#historico45 button').count();
     assert.equal(btnsAfterExpire, 0, 'PDF expirado não deve exibir botão de download quebrado');
+    await page.waitForSelector('#pedido45 button[type=submit]:enabled');
     const submitDisabled = await page.locator('#pedido45 button[type=submit]').isDisabled();
     assert.equal(submitDisabled, false, 'fila parada expirada não pode travar o botão Gerar PDF');
     await checkNoOverflow(page, '360x800-modal-open');

@@ -6,13 +6,20 @@
   html.portal-restoring #login-view { display: none; }
   #portal-loading { display: none; }
   html.portal-restoring #portal-loading { display: block; }
-  #listas45{width:min(34rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
+  #listas45{width:min(44rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
   #listas45::backdrop{background:#071629bb}
   #listas45 form:first-child{float:right;margin-left:.6rem}
   #listas45 h2{font-size:1.5rem;line-height:1.2;clear:both}
   #listas45 :is(select,button){font:inherit;cursor:pointer}
   #listas45 select{padding:.4rem .7rem;border-radius:.5rem;color:inherit;background:var(--student-panel)}
   #pedido45{display:grid;gap:14px;background:var(--student-panel);border-radius:12px;padding:16px}
+  #pedido45,#blocos47{grid-template-columns:minmax(0,1fr)}
+  #blocos47{display:grid;gap:1rem}
+  #blocos47 fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;border:1px solid var(--student-border);border-radius:12px;min-width:0;margin:0;padding:12px}
+  #blocos47 legend{font-weight:700;padding:0 6px}
+  #blocos47 label{display:grid;gap:5px;min-width:0;font-size:.9rem}
+  #blocos47 select{min-width:0;width:100%;min-height:42px;background:var(--student-bg)}
+  #blocos47 small{grid-column:1/-1;font-weight:600}
   #pedido45 input{width:auto}
   #listas45 button:disabled{cursor:wait;opacity:.65}
   #historico45>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.75rem 0;gap:.5rem;border-top:1px solid var(--student-border)}
@@ -253,11 +260,16 @@
   <dialog id="listas45" aria-labelledby="titulo45">
     <form method="dialog"><button class="btn outline" autofocus>Fechar</button></form>
     <p class="eyebrow" id="estoque45">Física e Matemática</p>
-    <h2 id="titulo45">Lista de questões sortidas</h2>
+    <h2 id="titulo45">Monte sua lista</h2>
     <p id="cota45"></p>
     <form id="pedido45">
-      <label>Questões por lista <select name="quantidade"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-      <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores deste gerador</label>
+      <div>Combine até 5 questões por PDF. Cada bloco tem seus próprios filtros.</div>
+      <div id="blocos47"></div>
+      <button type="button" class="btn outline" id="adicionar47">+ Adicionar bloco</button>
+      <label><input name="progressiva" type="checkbox"> Ordenar a lista do nível mais fácil ao mais difícil</label>
+      <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores e materiais recebidos</label>
+      <strong id="resumo47" role="status"></strong>
+      <button type="button" class="btn outline" id="consultar47" hidden>Conferir estoque novamente</button>
       <button class="btn dark" type="submit">Gerar PDF</button>
     </form>
     <p role="status" id="aviso45"></p>
@@ -571,4 +583,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=46.1"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=47"></script></body></html>

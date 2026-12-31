@@ -1,7 +1,9 @@
+import { montarFiltros } from './filtros47.mjs?v=47';
 const CHAVE_PREFIXO = 'portal-gp:gerador-chave:';
 const CHAVE_TTL_MS = 10 * 60 * 1000;
 const ERROS_DEFINITIVOS = new Set([
   'COTA_DIARIA',
+  'ESTOQUE_BLOCOS',
   'ESTOQUE',
   'TENTATIVAS',
   'LIMITE_GLOBAL',
@@ -24,7 +26,8 @@ export function montarGerador(client, opts = {}) {
   const aviso = el('aviso45');
   const tentarBtn = el('tentar45');
   const estoque = el('estoque45');
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('button[type=submit]') || form.querySelector('button');
+  const filtros = montarFiltros(client,form,submit);
   const badge = card.querySelector('span:last-child');
 
   let sessao = 0;
@@ -100,6 +103,7 @@ export function montarGerador(client, opts = {}) {
   }
 
   function revogarLocal() {
+    filtros?.reset();
     sessao++;
     consulta++;
     limparPendente();
@@ -139,6 +143,7 @@ export function montarGerador(client, opts = {}) {
 
   function mensagemErro(data) {
     return ({
+      ESTOQUE_BLOCOS: 'O estoque mudou. Confira os blocos antes de tentar novamente.',
       ESTOQUE: 'Restam ' + data.restam + ' questões inéditas neste gerador. Reduza a quantidade ou permita repetição.',
       AGUARDE: 'Aguarde o PDF em andamento.',
       COTA_DIARIA: 'Limite diário atingido.',
@@ -224,6 +229,8 @@ export function montarGerador(client, opts = {}) {
       badge.textContent = ocupado && modal.open ? 'Gerando PDF…' : 'Abrir gerador ↗';
       el('cota45').textContent = `${planoLabel} · ${usadas} de ${limite} listas hoje. Limite renovado à meia-noite de Brasília.`;
       submit.disabled = envio || ocupado || emManutencao || usadas >= limite;
+      filtros?.bloquear(submit.disabled);
+      if (modal.open && !ocupado && !envio) void filtros?.consultar();
       submit.textContent = emManutencao
         ? 'Temporariamente indisponível'
         : ocupado
@@ -262,7 +269,7 @@ export function montarGerador(client, opts = {}) {
       }
     } catch {
       if (seq !== consulta || sessao !== atual) return;
-      submit.disabled = true;
+      filtros?.bloquear(true); submit.disabled = true;
       erroDeConsulta = true;
       if (modal.open) {
         if (tentarBtn) tentarBtn.hidden = false;
@@ -296,16 +303,19 @@ export function montarGerador(client, opts = {}) {
     if (envio || submit.disabled || !alunoAtual) return;
     const atual = sessao;
     envio = true;
-    submit.disabled = true;
+    filtros?.bloquear(true); submit.disabled = true;
     aviso.textContent = '';
     erroDeConsulta = false;
     if (tentarBtn) tentarBtn.hidden = true;
 
-    const n = Number(form.elements.quantidade.value);
+    const extra = filtros?.pedido();
+    const n = filtros?.total() ?? Number(form.elements.quantidade.value);
     const repetir = Boolean(form.elements.repetir.checked);
     ultimo ??= lerPendente();
-    if (!ultimo || ultimo.p_quantidade !== n || ultimo.p_repetir !== repetir) {
+    if (!ultimo || ultimo.p_quantidade !== n || ultimo.p_repetir !== repetir ||
+        JSON.stringify(ultimo.p_blocos)!==JSON.stringify(extra?.p_blocos) || ultimo.p_progressiva!==extra?.p_progressiva) {
       salvarPendente({
+        ...extra,
         p_chave: crypto.randomUUID(),
         p_quantidade: n,
         p_repetir: repetir,
@@ -321,7 +331,7 @@ export function montarGerador(client, opts = {}) {
     };
 
     try {
-      const { data, error } = await client.rpc('gerar_lista45', payload);
+      const { data, error } = await client.rpc(extra?'gerar_lista47':'gerar_lista45', extra?{...extra,p_chave:payload.p_chave,p_repetir:repetir}:payload);
       if (sessao !== atual) return;
       if (error || !data) throw Error();
       if (!data.erro || ERROS_DEFINITIVOS.has(data.erro)) {
@@ -355,6 +365,7 @@ export function montarGerador(client, opts = {}) {
       fechar();
       alunoAtual = id || 'atual';
       ultimo = lerPendente();
+      filtros?.reset(ultimo);
       void atualizar();
     },
     sincronizar() {
