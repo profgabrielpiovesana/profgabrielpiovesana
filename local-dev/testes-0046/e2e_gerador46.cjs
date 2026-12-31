@@ -200,7 +200,7 @@ function processPendingDispatches(psql, lastDispatchIdRef) {
     `);
     const claimed = JSON.parse(claimedRaw || 'null');
     if (!claimed) continue;
-    assert.equal(claimed.edicao, 'GP47-TESTE', 'worker deve receber edicao GP47-TESTE');
+    assert.equal(claimed.edicao, claimed.ids.length===100?'GP47-CEM':'GP47-TESTE');
     const pdfBuf = makeTestPdf(claimed.ids);
     const pdfB64 = pdfBuf.toString('base64');
     const delivered = psql(`
@@ -299,9 +299,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47\.2"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47\.3"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47.2';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47.3';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -389,28 +389,30 @@ async function checkNoOverflow(page, label) {
     await page.click('#future-generator');
     await page.waitForFunction(() => document.getElementById('listas45').open);
     await page.waitForFunction(() => document.getElementById('cota45').textContent.includes('Pago · 0 de 5'));
-    await page.selectOption('[name=quantidade]','4');
-    await page.selectOption('[name=objetivo]','enem');
-    await page.check('[name=progressiva]');
-    await page.click('#avancar47');
+    await page.waitForSelector('#temas47 input');
     await page.fill('#busca47','fisica');
     await page.click('#temas47 button');
     await page.fill('#busca47','fracoes');
     await page.check('#temas47 input');
     await page.fill('#busca47','');
     await page.waitForFunction(()=>document.querySelectorAll('#chips47 button').length===2);
-    await page.click('#voltar47');
+    await page.click('#avancar47');
+    await page.selectOption('[name=objetivo]','enem');
+    await page.check('[name=progressiva]');
+    await page.check('[value=grande]');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('meta de 20'));
+    await page.check('[value=pequena]');
     await page.selectOption('[name=dificuldade]','2');
-    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Reduza'));
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Ajuste'));
     assert(await page.isDisabled('#pedido45 button[type=submit]'));
     await page.selectOption('[name=dificuldade]','');
     await page.click('#avancar47');
-    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('16 min'));
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('24 min'));
     await checkNoOverflow(page, '1440x900-modal-open');
     if (process.env.GP_PREVIA47) {
       await page.setViewportSize({width:1440,height:1900});
       await page.locator('#listas45').screenshot({path:process.env.GP_PREVIA47});
-      for (const i of [1,3]) {
+      for (const i of [1,2,3]) {
         await page.click('#etapas47 button:nth-child('+i+')');
         await page.locator('#listas45').screenshot({path:process.env.GP_PREVIA47.replace('.png','-'+i+'.png')});
       }
@@ -432,8 +434,8 @@ async function checkNoOverflow(page, label) {
     assert.equal(dlBytes.subarray(0, 5).toString('utf8'), '%PDF-');
 
     const row=JSON.parse(pg.psql(`select filtros from private.fila_listas44 where aluno='${IDS.pago}'`));
-    assert.equal(row.ids.length,4);
-    assert(row.ids.slice(0,2).every(id=>Number(id.slice(1))>5) && row.ids.slice(2).every(id=>Number(id.slice(1))<=5));
+    assert.equal(row.ids.length,6);
+    assert(row.ids.slice(0,3).every(id=>Number(id.slice(1))>5) && row.ids.slice(3).every(id=>Number(id.slice(1))<=5));
     assert.equal(row.blocos[0].conteudos.length,2);
     const replay=JSON.parse(pg.psql(`begin; set local role authenticated; set local request.jwt.claim.sub = '${IDS.pago}';
       select public.gerar_lista47('${bridge.state.gerarChaves[0]}','[{"quantidade":4}]',false,true); commit;`));
@@ -558,6 +560,24 @@ async function checkNoOverflow(page, label) {
     await checkNoOverflow(page, '360x800-modal-open');
     console.log('E2E-5 OK: Fila parada expirou sem travar, PDF expirado renderizou sem botão e 360x800 passou com 0 overflow');
 
+    pg.psql(`
+      update private.catalogo_gerador46 set ativo=false where ativo;
+      insert into private.catalogo_gerador46(edicao,hash_pacote,ativo,questoes)
+        select 'GP47-CEM',repeat('b',64),true,jsonb_agg(jsonb_build_object(
+          'id','Q'||lpad((100+i)::text,6,'0'),'ativa',true,'disciplina','fisica',
+          'tema','Tema '||(i%25),'tipo','discursiva','tempo_min',3,'dificuldade',2))
+        from generate_series(1,100) i;`);
+    await page.reload();
+    await page.click('#future-generator');
+    await page.click('#avancar47');
+    await page.check('[value=grande]');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('100 questões'));
+    await page.click('#avancar47');
+    await page.click('#pedido45 button[type=submit]');
+    await page.waitForSelector('#historico45 button:has-text("Baixar PDF")');
+    const cem=JSON.parse(pg.psql(`select filtros from private.fila_listas44 where filtros->>'edicao'='GP47-CEM' and estado='concluido'`));
+    assert.equal(new Set(cem.ids).size,100);
+    console.log('E2E-6 OK: 25 temas, 100 questões distintas, fila e entrega');
     assert.deepEqual(pageErrors, [], `Erros de página inesperados: ${pageErrors.join('; ')}`);
     console.log('==> OK: E2E Chromium + PG 16.16 real concluído sem erros (1440x900 e 360x800).');
   } finally {

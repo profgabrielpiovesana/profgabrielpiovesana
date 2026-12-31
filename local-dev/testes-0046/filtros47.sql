@@ -28,3 +28,18 @@ begin
  assert r->>'temas_disponiveis'='6' and jsonb_array_length(r->'ids')=3 and not (r->'ids' ? '7');
 end $$;
 rollback;
+begin;
+do $$
+declare cat jsonb; temas jsonb; r jsonb; b jsonb;
+begin
+ select jsonb_agg(jsonb_build_object('id',i::text,'ativa',true,'disciplina','fisica','tema','T'||(i%25)))
+ into cat from generate_series(1,500) i;
+ foreach b in array array['[1,4,8,15]','[2,6,12,20]','[3,8,15,24]','[4,10,18,28]','[5,10,20,30]','[6,12,24,36]','[8,12,24,40]','[10,15,30,50]','[15,18,36,60]','[20,20,40,80]','[25,25,50,100]']::jsonb[] loop
+   select jsonb_agg(jsonb_build_object('disciplina','fisica','tema','T'||i)) into temas from generate_series(0,(b->>0)::int-1) i;
+   r:=private.distribuir47(cat,jsonb_build_object('conteudos',temas,'tamanho','grande'),true);
+   assert r->'metas'->'pequena'=b->1 and r->'metas'->'media'=b->2 and r->'quantidade'=b->3;
+   assert (select count(distinct x) from jsonb_array_elements(r->'ids') x)=(b->>3)::int;
+ end loop;
+ assert private.tamanho47(101,'pequena')=100 and private.tamanho47(60,'media')=100;
+end $$;
+rollback;

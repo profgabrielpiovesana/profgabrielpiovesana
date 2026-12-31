@@ -16,6 +16,67 @@ begin
 end $$;
 revoke all on function private.combinar47(jsonb,text[]) from public, anon, authenticated;
 
+-- Interpolação linear arredondada nos intervalos da tabela editorial.
+create or replace function private.tamanho47(n integer,t text) returns integer
+language plpgsql immutable set search_path='' as $$
+declare
+  x int[]:=array[1,2,3,4,5,6,8,10,15,20,25];
+  y int[]:=case t when 'pequena' then array[4,6,8,10,10,12,12,15,18,20,25]
+    when 'media' then array[8,12,15,18,20,24,24,30,36,40,50]
+    when 'grande' then array[15,20,24,28,30,36,40,50,60,80,100] end;
+begin
+  if y is null or n is null or n<1 then raise exception 'TAMANHO_INVALIDO'; end if;
+  for i in 2..11 loop
+    if n<=x[i] then return y[i-1]+round((n-x[i-1])::numeric*(y[i]-y[i-1])/(x[i]-x[i-1])); end if;
+  end loop;
+  return least(100,n*(y[11]/25));
+end $$;
+revoke all on function private.tamanho47(integer,text) from public,anon,authenticated;
+
+create or replace function private.distribuir47(pool jsonb,b jsonb,sortear boolean)
+returns jsonb language plpgsql set search_path='' as $$
+declare
+  temas jsonb:=b->'conteudos'; n int; alvo int; resultado jsonb;
+begin
+  if b-array['conteudos','tamanho','quantidade','objetivo','dificuldade','tipo']<>'{}'
+    or exists(select from jsonb_each(b-'quantidade'-'conteudos') f where jsonb_typeof(f.value)<>'string')
+    or jsonb_typeof(temas) is distinct from 'array' or jsonb_array_length(temas) not between 1 and 500
+    or exists(select from jsonb_array_elements(temas) c where jsonb_typeof(c)<>'object'
+       or c-'disciplina'-'tema'<>'{}' or jsonb_typeof(c->'disciplina') is distinct from 'string'
+       or jsonb_typeof(c->'tema') is distinct from 'string')
+    then raise exception 'CONTEUDOS_INVALIDOS'; end if;
+  select count(distinct c) into n from jsonb_array_elements(temas) c;
+  if n<>jsonb_array_length(temas) then raise exception 'TEMA_DUPLICADO'; end if;
+  alvo:=private.tamanho47(n,b->>'tamanho');
+  -- Uma cota por tema. Distribuir apenas o resto da divisão, sem
+  -- transferir a cota dos temas com pouco estoque para outros temas.
+  with disponiveis as (
+    select jsonb_build_object('disciplina',q->>'disciplina','tema',q->>'tema') c,q
+    from jsonb_array_elements(pool) q
+    where (not b ? 'tipo' or q->>'tipo'=b->>'tipo')
+      and (not b ? 'dificuldade' or q->>'dificuldade'=b->>'dificuldade')
+      and (not b ? 'objetivo' or (q->'preparacao'->>(b->>'objetivo'))::int>0)
+  ), grupos as (
+    select c,count(q) estoque,min((q->>'tempo_min')::int) minimo,max((q->>'tempo_min')::int) maximo
+    from jsonb_array_elements(temas) t(c) left join disponiveis using(c) group by c
+  ), cotas as (
+    select *,alvo/n + (row_number() over(order by (estoque>alvo/n) desc,c)<=alvo%n)::int meta from grupos
+  ), escolha as (
+    select c,q,row_number() over(partition by c order by case when sortear then random() end,q->>'id') pos
+    from disponiveis join cotas using(c)
+  )
+  select jsonb_build_object('alvo',alvo,'metas',jsonb_build_object('pequena',private.tamanho47(n,'pequena'),
+    'media',private.tamanho47(n,'media'),'grande',private.tamanho47(n,'grande')),'estoques',jsonb_build_array(sum(estoque)),
+    'temas_disponiveis',count(*) filter(where least(meta,estoque)>0),
+    'quantidade',sum(least(meta,estoque)),'viavel',sum(least(meta,estoque))>0,
+    'minutos_min',sum(least(meta,estoque)*minimo),'minutos_max',sum(least(meta,estoque)*maximo),
+    'distribuicao',jsonb_agg(c||jsonb_build_object('meta',meta,'quantidade',least(meta,estoque)) order by c),
+    'ids',(select jsonb_agg(q->>'id' order by pos,c) from escolha join cotas using(c) where pos<=meta))
+    into resultado from cotas;
+  return resultado;
+end $$;
+revoke all on function private.distribuir47(jsonb,jsonb,boolean) from public,anon,authenticated;
+
 create or replace function private.filtrar47(a uuid, catalogo jsonb, blocos jsonb, p_repetir boolean, sortear boolean)
 returns jsonb language plpgsql set search_path='' as $$
 declare
@@ -63,6 +124,9 @@ begin
         )
       )
 ;
+  if jsonb_array_length(blocos)=1 and (blocos->0) ? 'tamanho' then
+    return private.distribuir47(pool,blocos->0,sortear);
+  end if;
   for b in select jsonb_array_elements(blocos) loop
     if jsonb_typeof(b)<>'object' or b-array['quantidade','disciplina','tema','tipo','dificuldade','objetivo','conteudos'] <> '{}'
        or jsonb_typeof(b->'quantidade') is distinct from 'number' or b->>'quantidade' !~ '^[1-5]$'
@@ -112,6 +176,9 @@ begin
   select jsonb_agg(distinct jsonb_build_object('disciplina',q->>'disciplina','tema',q->>'tema','tipo',q->>'tipo',
     'nivel',q->>'dificuldade','objetivos',array(select key from jsonb_each_text(q->'preparacao') where value::int>0 order by key)))
     into menu from jsonb_array_elements(cat) q where q->>'ativa'='true';
+  if jsonb_array_length(p_blocos)=1 and (p_blocos->0) ? 'tamanho' and not (p_blocos->0) ? 'conteudos' then
+    p_blocos:=jsonb_set(p_blocos,'{0,conteudos}',coalesce((select jsonb_agg(distinct jsonb_build_object('disciplina',q->>'disciplina','tema',q->>'tema')) from jsonb_array_elements(cat) q where q->>'ativa'='true'),'[]'));
+  end if;
   return (private.filtrar47(a,cat,p_blocos,p_repetir,false)-'ids')||jsonb_build_object('menu',coalesce(menu,'[]'));
 end $$;
 revoke all on function public.previa_lista47(jsonb,boolean) from public,anon;
@@ -138,7 +205,7 @@ declare
   senha text;
   v uuid := gen_random_uuid();
 begin
-  if p_progressiva is null or a is null or p_chave is null or p_quantidade is null or p_quantidade not between 1 and 5 or p_repetir is null then
+  if p_progressiva is null or a is null or p_chave is null or p_quantidade is null or p_quantidade not between 1 and 100 or (p_blocos is null and p_quantidade>5) or p_repetir is null then
     raise exception 'PEDIDO_INVALIDO' using errcode = '22023';
   end if;
 
@@ -277,7 +344,7 @@ begin
     select array_agg(item order by case when p_progressiva then (q->>'dificuldade')::int end, pos)
       into sel from jsonb_array_elements_text(nullif(private.filtrar47(a,v_cat.questoes,p_blocos,p_repetir,true)->'ids','null')) with ordinality t(item,pos)
       join jsonb_array_elements(v_cat.questoes) q on q->>'id'=item;
-    if sel is null then return jsonb_build_object('erro','ESTOQUE_BLOCOS'); end if;
+    if sel is null or cardinality(sel)<>p_quantidade then return jsonb_build_object('erro','ESTOQUE_BLOCOS'); end if;
   end if;
 
   if coalesce(cardinality(sel), 0) <> p_quantidade then

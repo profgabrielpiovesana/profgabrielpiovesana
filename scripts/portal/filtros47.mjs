@@ -13,16 +13,17 @@ export function montarFiltros(client,form,submit) {
   const resumo = el('resumo47');
   const selecionados = new Map();
   let temas=[], etapa=0, seq=0, bloqueado=true, valido=false;
-  const total = () => Number(f.quantidade.value);
+  let quantidade=0;
+  const total = () => quantidade;
   function pedido() {
-    const filtro={quantidade:total()};
+    const filtro={tamanho:f.tamanho.value,quantidade:total()};
     for (const k of ['objetivo','tipo','dificuldade']) if (f[k].value) filtro[k]=f[k].value;
-    if (selecionados.size) filtro.conteudos=[...selecionados.values()].sort((a,b)=>chave(a).localeCompare(chave(b)));
+    if (selecionados.size || temas.length) filtro.conteudos=selecionados.size?[...selecionados.values()].sort((a,b)=>chave(a).localeCompare(chave(b))):[...temas];
     return {p_blocos:[filtro],p_progressiva:f.progressiva.checked};
   }
   function sync() {
     submit.disabled=bloqueado || !valido || etapa!==2;
-    el('avancar47').disabled=etapa===1 && !temas.length;
+    el('avancar47').disabled=!temas.length;
   }
   function ir(i,focar=true) {
     etapa=i;
@@ -37,6 +38,7 @@ export function montarFiltros(client,form,submit) {
     if (i===2) {
       const itens=[...selecionados.values()].map(texto);
       const linhas=[
+        {pequena:'Pequena',media:'Média',grande:'Grande'}[f.tamanho.value],
         [f.tipo,f.objetivo,f.dificuldade].map(s=>s.selectedOptions[0]?.text).join(' · '),
         itens.length?itens.join(' / '):'Todos os conteúdos disponíveis',
         f.progressiva.checked?'Do mais fácil ao mais difícil':'Ordem variada',
@@ -116,6 +118,17 @@ export function montarFiltros(client,form,submit) {
       }
       render();
       valido=data.viavel===true;
+      quantidade=data.quantidade;
+      for (const radio of f.tamanho) {
+        radio.parentElement.querySelector('strong').textContent=data.metas[radio.value]+' questões';
+      }
+      const detalhes=el('distribuicao47');
+      detalhes.replaceChildren(...data.distribuicao.map(x=>{
+        const linha=document.createElement('li');
+        linha.textContent=texto(x)+' — '+x.quantidade+(x.quantidade===1?' questão':' questões')+
+          (x.quantidade<x.meta?' (meta de '+x.meta+')':'');
+        return linha;
+      }));
       const {minutos_min:min,minutos_max:max}=data;
       const tempo=min && max?' · '+(min===max?min:min+'–'+max)+' min estimados':'';
       const qtd=data.estoques[0];
@@ -123,7 +136,7 @@ export function montarFiltros(client,form,submit) {
       const cobertos=Math.min(total(),data.temas_disponiveis);
       const cobertura=universo>1?' · '+cobertos+' de '+universo+' temas nesta lista':'';
       resumo.textContent=qtd+(qtd===1?' disponível':' disponíveis')+' · '+total()+(total()===1?' questão':' questões')+
-        (valido?tempo+cobertura:' · Reduza a quantidade ou ajuste os filtros.');
+        (valido?tempo+cobertura+(quantidade<data.alvo?' · Estoque abaixo da meta de '+data.alvo+'. Confira a distribuição.':''):' · Ajuste os filtros ou os temas.');
       sync();
     } catch {
       if (atual!==seq) return;
@@ -138,17 +151,20 @@ export function montarFiltros(client,form,submit) {
   el('consultar47').onclick=consultar;
   busca.oninput=render;
   busca.onkeydown=e=>{if(e.key==='Enter') e.preventDefault();};
-  for (const k of ['objetivo','tipo','dificuldade','quantidade','repetir']) f[k].onchange=consultar;
+  for (const radio of f.tamanho) radio.onchange=consultar;
+  for (const k of ['objetivo','tipo','dificuldade','repetir']) f[k].onchange=consultar;
   return {
     consultar, pedido, total,
     bloquear(v){bloqueado=v; sync();},
     reset(p){
       seq++; bloqueado=true; valido=false; temas=[]; reiniciar();
-      const anterior=p?.p_blocos?.[0];
+      quantidade=0;
+      el('distribuicao47').replaceChildren();
+      const anterior=p?.p_blocos?.[0]?.tamanho?p.p_blocos[0]:null;
       if (anterior) {
         for (const x of anterior.conteudos||[]) selecionados.set(chave(x),x);
         if (anterior.objetivo) f.objetivo.add(new Option(nomes[anterior.objetivo]||anterior.objetivo,anterior.objetivo));
-        for (const k of ['objetivo','tipo','dificuldade','quantidade']) f[k].value=anterior[k]??'';
+        for (const k of ['objetivo','tipo','dificuldade','tamanho']) f[k].value=anterior[k]??'';
         f.repetir.checked=!!p.p_repetir; f.progressiva.checked=!!p.p_progressiva;
       }
       render(); ir(anterior?2:0,false);

@@ -1,4 +1,4 @@
-import { montarFiltros } from './filtros47.mjs?v=47.2';
+import { montarFiltros } from './filtros47.mjs?v=47.3';
 const CHAVE_PREFIXO = 'portal-gp:gerador-chave:';
 const CHAVE_TTL_MS = 10 * 60 * 1000;
 const ERROS_DEFINITIVOS = new Set([

@@ -33,6 +33,10 @@
   #resumo47{border-top:1px solid var(--student-border);padding-top:12px}
   #pedido45 button:disabled{cursor:default}
   @media(max-width:520px){#listas45{padding:12px}#pedido45{padding:10px}#etapas47{gap:3px}#etapas47 button{font-size:.78rem}}
+  #tamanhos47{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px}
+  #tamanhos47 label{cursor:pointer;padding:14px;border:2px solid var(--student-border);border-radius:14px;background:var(--student-bg);font-size:.9rem}
+  #tamanhos47 strong{display:block;font-size:1.1rem;margin:8px 0}
+  #tamanhos47 label:has(:checked){border-color:#209be9;background:#239eff12}
   #pedido45 input{width:auto}
   #listas45 button:disabled{cursor:wait;opacity:.65}
   #historico45>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.75rem 0;gap:.5rem;border-top:1px solid var(--student-border)}
@@ -184,7 +188,7 @@
       </a>
       <button class="student-card" type="button" id="future-generator" disabled>
         <img src="imagem/portal/gerador.svg" alt="" width="64" height="64">
-        <strong>Gerador de listas</strong><span>Pratique Física e Matemática com listas de até cinco questões.</span>
+        <strong>Gerador de listas</strong><span>Pratique Física e Matemática com listas de até 100 questões.</span>
         <span class="soon">Em breve</span>
       </button>
       <button class="student-card" type="button" id="future-guide" disabled>
@@ -277,20 +281,9 @@
     <p id="cota45"></p>
     <form id="pedido45">
       <nav id="etapas47" aria-label="Etapas da lista">
-        <button type="button">1. Formato</button><button type="button">2. Conteúdos</button><button type="button">3. Revisão</button>
+        <button type="button">1. Conteúdos</button><button type="button">2. Formato</button><button type="button">3. Revisão</button>
       </nav>
       <section>
-        <h3 tabindex="-1">Como você quer praticar?</h3>
-        <div class="grade47">
-          <label>Tipo de lista<select name="tipo"><option value="">Mista</option><option value="objetiva_simples">Objetiva</option><option value="discursiva">Discursiva</option></select></label>
-          <label>Questões<select name="quantidade"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
-          <label>Objetivo<select name="objetivo"><option value="">Todos</option></select></label>
-          <label>Dificuldade<select name="dificuldade"><option value="">Todos os níveis</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option><option value="4">Nível 4</option><option value="5">Nível 5</option></select></label>
-        </div>
-        <label><input name="progressiva" type="checkbox"> Começar pelas mais fáceis</label>
-        <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores e materiais recebidos</label>
-      </section>
-      <section hidden>
         <h3 tabindex="-1">O que você quer revisar?</h3>
         <input type="search" id="busca47" placeholder="Busque Física, MRU, frações…" aria-label="Buscar disciplina ou tema">
         <div class="linha47"><strong id="selecao47"></strong><button type="button" id="limpar47">Limpar seleção</button></div>
@@ -298,9 +291,27 @@
         <div id="temas47"></div>
       </section>
       <section hidden>
+        <h3 tabindex="-1">Qual o tamanho da lista?</h3>
+        <div id="tamanhos47" role="radiogroup" aria-label="Tamanho da lista">
+          <label><input type="radio" name="tamanho" value="pequena" checked> Pequena<strong></strong>Revisão rápida</label>
+          <label><input type="radio" name="tamanho" value="media"> Média<strong></strong>Fixação</label>
+          <label><input type="radio" name="tamanho" value="grande"> Grande<strong></strong>Aprofundamento</label>
+        </div>
+        <small>Os tamanhos indicam a meta. Se faltarem questões em algum tema, você verá a redução antes de gerar o PDF.</small>
+        <div class="grade47">
+          <label>Tipo de lista<select name="tipo"><option value="">Mista</option><option value="objetiva_simples">Objetiva</option><option value="discursiva">Discursiva</option></select></label>
+          <label>Objetivo<select name="objetivo"><option value="">Todos</option></select></label>
+          <label>Dificuldade<select name="dificuldade"><option value="">Todos os níveis</option><option value="1">Nível 1</option><option value="2">Nível 2</option><option value="3">Nível 3</option><option value="4">Nível 4</option><option value="5">Nível 5</option></select></label>
+        </div>
+        <label><input name="progressiva" type="checkbox"> Começar pelas mais fáceis</label>
+        <label><input name="repetir" type="checkbox"> Permitir questões de listas anteriores e materiais recebidos</label>
+      </section>
+      <section hidden>
         <h3 tabindex="-1">Confira sua lista</h3>
         <div id="detalhes47"></div>
-        <small>O sorteio varia os temas disponíveis antes de repetir um tema. Alguns podem ficar de fora se faltarem questões compatíveis ou espaço na lista.</small>
+        <strong>Questões por tema</strong>
+        <ul id="distribuicao47"></ul>
+        <small>O limite é de 100 questões. Se faltar estoque em um tema, a lista fica menor.</small>
       </section>
       <strong id="resumo47" role="status"></strong>
       <button type="button" class="btn outline" id="consultar47" hidden>Conferir estoque novamente</button>
@@ -621,4 +632,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=47.2"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=47.3"></script></body></html>
