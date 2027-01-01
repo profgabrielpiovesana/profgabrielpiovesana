@@ -22,6 +22,12 @@ export function montarGerador(client, opts = {}) {
   const el = id => document.getElementById(id);
   const card = el('future-generator');
   const modal = el('listas45');
+  // O QR referencia apenas o pedido. A RPC decide se a sessão pode baixar.
+  const qr = new URLSearchParams(globalThis.location?.search).get('lista');
+  let destino = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(qr || '') ? qr.toLowerCase() : null;
+  const destaque = document.createElement('div');
+  destaque.hidden = true;
+  if (destino) el('historico45').before(destaque);
   const form = el('pedido45');
   const aviso = el('aviso45');
   const tentarBtn = el('tentar45');
@@ -96,6 +102,7 @@ export function montarGerador(client, opts = {}) {
     card.disabled = true;
     card.onclick = null;
     badge.textContent = 'Acesso adicional';
+    destaque.replaceChildren(); destaque.hidden = true;
     el('historico45').replaceChildren();
     aviso.textContent = '';
     el('cota45').textContent = '';
@@ -264,6 +271,22 @@ export function montarGerador(client, opts = {}) {
         return linha;
       }));
 
+      if (destino) {
+        const id = destino;
+        destino = null;
+        const url = new URL(location.href);
+        url.searchParams.delete('lista');
+        history.replaceState(history.state, '', url);
+        if (!modal.open) modal.showModal();
+        const abrir = document.createElement('button');
+        abrir.type = 'button';
+        abrir.className = 'btn';
+        abrir.textContent = 'Baixar lista do QR Code';
+        abrir.onclick = () => baixar({ id }, abrir);
+        destaque.replaceChildren(abrir);
+        destaque.hidden = false;
+        abrir.focus();
+      }
       if (ocupado && modal.open) {
         timer = setTimeout(() => void atualizar(), pollMs);
       }

@@ -299,9 +299,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=47\.3"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=48\.1"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=47.3';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=48.1';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -474,6 +474,19 @@ async function checkNoOverflow(page, label) {
     console.log('E2E-2 OK: Falha de rede + reload completo reutilizou p_chave do sessionStorage sem duplicação');
 
     // =========================================================================
+    const qrId = pg.psql(`select id from private.fila_listas44 where aluno='${IDS.pago}' and estado='concluido' limit 1`);
+    const qrLink = `${bridge.baseUrl}/entrar.html?sid=${IDS.pago}&lista=${qrId}`;
+    await page.goto(qrLink);
+    const qrButton = page.getByRole('button', {name: 'Baixar lista do QR Code'});
+    await qrButton.waitFor();
+    assert(!page.url().includes('lista='));
+    const [qrDownload] = await Promise.all([page.waitForEvent('download'),qrButton.click()]);
+    assert.equal(qrDownload.suggestedFilename(), 'Lista-GP-'+qrId.slice(0,8)+'.pdf');
+    bridge.state.currentUser = IDS.cortesia;
+    await qrButton.click();
+    await page.waitForFunction(()=>document.getElementById('aviso45').textContent.includes('indisponível'));
+    bridge.state.currentUser = IDS.pago;
+    console.log('QR48 OK titular e troca de sessão');
     // 3) Downgrade e revogação em trânsito no PG refletidos na interface
     // =========================================================================
     pg.psql(`

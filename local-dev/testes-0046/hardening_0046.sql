@@ -294,6 +294,7 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
   v_claim := public.retirar_pdf44(v_ticket_hash);
   assert v_claim is not null and v_claim->>'edicao' = 'GP45-1', 'T5c: retirar_pdf44 deve retornar edicao';
+  assert (v_claim->>'lista_id')::uuid = v_id, 'QR deve identificar o pedido, não a tentativa';
 
   -- Professor rebaixa para cortesia enquanto está em 'executando'
   perform set_config('request.jwt.claim.sub', v_prof::text, true);
