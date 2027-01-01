@@ -1,0 +1,32 @@
+#correcao49 {
+  width:min(50rem,96vw); max-height:92dvh; padding:0;
+  border:1px solid var(--student-border); border-radius:1rem;
+  color:var(--student-text); background:var(--student-bg);
+}
+#correcao49::backdrop {background:#071529b8}
+#correcao49 header,#itens49 section>div {
+  display:flex; align-items:center; gap:.55rem; flex-wrap:wrap;
+}
+#correcao49 header {
+  position:sticky; top:0; z-index:1; justify-content:space-between;
+  background:var(--student-panel); padding:1rem;
+}
+#correcao49 h2 {font-size:clamp(1.2rem,4vw,1.7rem); margin:0}
+#edicao49 {letter-spacing:.1em; text-transform:uppercase}
+#placar49,#itens49 section {margin:0; padding:1rem; border-bottom:1px solid var(--student-border)}
+#itens49 button {
+  padding:.5rem .7rem; min-width:2.6rem; min-height:2.65rem;
+  color:inherit; background:var(--student-panel); border:1px solid var(--student-border);
+  border-radius:.7rem; font:inherit; cursor:pointer;
+}
+#itens49 button:hover {border-color:currentColor}
+#itens49 button[aria-pressed=true] {background:#115a89;color:white}
+#itens49 strong {margin-right:.4rem}
+#itens49 button:last-child {margin-left:auto}
+#itens49 p {overflow:auto; margin:.6rem 0 0; padding:.7rem; border-radius:.5rem; background:var(--student-hover)}
+#itens49 img {display:block; width:100%; border-radius:.5rem; margin-top:.7rem}
+@media(max-width:540px) {
+  #itens49 section {padding:.8rem}
+  #itens49 section>div {gap:.3rem}
+  #itens49 strong {width:100%}
+}

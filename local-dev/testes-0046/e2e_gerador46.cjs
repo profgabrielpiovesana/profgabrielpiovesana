@@ -272,13 +272,14 @@ function startHttpBridge(psql) {
             res.end(JSON.stringify({ data: JSON.parse(out || 'null'), error: null }));
             return;
           }
-          if (fn === 'minhas_listas45') {
+          if (fn === 'minhas_listas45' || fn === 'gabarito_lista49') {
+            const pos = Number.isInteger(args.p_pos) ? args.p_pos : 'null';
             const param = args.p_id ? `'${args.p_id}'::uuid` : 'null::uuid';
             const sql = `
               begin;
               set local role authenticated;
               set local request.jwt.claim.sub = '${state.currentUser}';
-              select coalesce(public.minhas_listas45(${param})::text, 'null');
+              select coalesce(public.${fn}(${param}${fn==='gabarito_lista49'?','+pos:''})::text, 'null');
               commit;
             `;
             const out = psql(sql);
@@ -299,9 +300,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=48\.1"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=49\.1"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=48.1';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=49.1';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -476,17 +477,31 @@ async function checkNoOverflow(page, label) {
     // =========================================================================
     const qrId = pg.psql(`select id from private.fila_listas44 where aluno='${IDS.pago}' and estado='concluido' limit 1`);
     const qrLink = `${bridge.baseUrl}/entrar.html?sid=${IDS.pago}&lista=${qrId}`;
+    pg.psql(`insert into private.gabaritos49
+      select 'GP47-TESTE',repeat('a',64),'Q'||lpad(i::text,6,'0'),4,'B',
+      decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64')
+      from generate_series(1,20) i`);
+    assert.equal(pg.psql(`select has_table_privilege('authenticated','private.gabaritos49','select')
+      or has_function_privilege('anon','public.gabarito_lista49(uuid,integer)','execute')`),'f');
     await page.goto(qrLink);
-    const qrButton = page.getByRole('button', {name: 'Baixar lista do QR Code'});
-    await qrButton.waitFor();
-    assert(!page.url().includes('lista='));
-    const [qrDownload] = await Promise.all([page.waitForEvent('download'),qrButton.click()]);
-    assert.equal(qrDownload.suggestedFilename(), 'Lista-GP-'+qrId.slice(0,8)+'.pdf');
+    const linha = page.locator('#itens49 section').first();
+    await linha.waitFor({timeout:5000});
+    assert.equal(await page.locator('#listas45').isVisible(),false);
+    await linha.getByText('A',{exact:true}).click();
+    assert.match(await linha.locator('p').textContent(),/Correta: B/);
+    await linha.getByText('Ver questão').click();
+    await linha.locator('img').waitFor({timeout:5000});
+    await page.setViewportSize({width:360,height:800});
+    assert(await page.locator('#correcao49').evaluate(d=>d.scrollWidth<=d.clientWidth));
     bridge.state.currentUser = IDS.cortesia;
-    await qrButton.click();
-    await page.waitForFunction(()=>document.getElementById('aviso45').textContent.includes('indisponível'));
+    await linha.getByText('Ocultar questão').click();
+    await linha.getByText('Ver questão').click();
+    await page.waitForFunction(()=>document.getElementById('placar49').textContent.includes('indisponível'));
+    assert.equal(await page.locator('#itens49 section').count(),0);
     bridge.state.currentUser = IDS.pago;
-    console.log('QR48 OK titular e troca de sessão');
+    await page.click('#correcao49 button');
+    await page.click('#future-generator');
+    console.log('QR49 OK titular e troca de sessão');
     // 3) Downgrade e revogação em trânsito no PG refletidos na interface
     // =========================================================================
     pg.psql(`

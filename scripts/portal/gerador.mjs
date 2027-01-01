@@ -1,3 +1,4 @@
+import { montarCorrecao } from './correcao49.mjs';
 import { montarFiltros } from './filtros47.mjs?v=47.3';
 const CHAVE_PREFIXO = 'portal-gp:gerador-chave:';
 const CHAVE_TTL_MS = 10 * 60 * 1000;
@@ -25,9 +26,7 @@ export function montarGerador(client, opts = {}) {
   // O QR referencia apenas o pedido. A RPC decide se a sessão pode baixar.
   const qr = new URLSearchParams(globalThis.location?.search).get('lista');
   let destino = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(qr || '') ? qr.toLowerCase() : null;
-  const destaque = document.createElement('div');
-  destaque.hidden = true;
-  if (destino) el('historico45').before(destaque);
+  const correcao = montarCorrecao(client);
   const form = el('pedido45');
   const aviso = el('aviso45');
   const tentarBtn = el('tentar45');
@@ -102,7 +101,7 @@ export function montarGerador(client, opts = {}) {
     card.disabled = true;
     card.onclick = null;
     badge.textContent = 'Acesso adicional';
-    destaque.replaceChildren(); destaque.hidden = true;
+    correcao.fechar();
     el('historico45').replaceChildren();
     aviso.textContent = '';
     el('cota45').textContent = '';
@@ -174,6 +173,11 @@ export function montarGerador(client, opts = {}) {
       if (error) throw error;
       if (!data) {
         revogarLocal();
+        if (destino) {
+          const id = destino;
+          destino = null;
+          void correcao.abrir(id);
+        }
         return;
       }
 
@@ -263,6 +267,10 @@ export function montarGerador(client, opts = {}) {
           btn.textContent = 'Baixar PDF';
           btn.onclick = () => baixar(item, btn);
           linha.append(btn);
+          const corrigir = document.createElement("button");
+          corrigir.type="button"; corrigir.className="btn outline";
+          corrigir.textContent="Gabarito"; corrigir.onclick=()=>correcao.abrir(item.id);
+          linha.append(corrigir);
         } else if (item.estado === 'concluido' && expirado) {
           linha.append(' · PDF expirado · histórico mantido');
         } else {
@@ -274,18 +282,7 @@ export function montarGerador(client, opts = {}) {
       if (destino) {
         const id = destino;
         destino = null;
-        const url = new URL(location.href);
-        url.searchParams.delete('lista');
-        history.replaceState(history.state, '', url);
-        if (!modal.open) modal.showModal();
-        const abrir = document.createElement('button');
-        abrir.type = 'button';
-        abrir.className = 'btn';
-        abrir.textContent = 'Baixar lista do QR Code';
-        abrir.onclick = () => baixar({ id }, abrir);
-        destaque.replaceChildren(abrir);
-        destaque.hidden = false;
-        abrir.focus();
+        void correcao.abrir(id);
       }
       if (ocupado && modal.open) {
         timer = setTimeout(() => void atualizar(), pollMs);
