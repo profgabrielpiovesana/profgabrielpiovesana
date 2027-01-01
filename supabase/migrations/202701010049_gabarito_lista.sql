@@ -9,6 +9,7 @@ create table if not exists private.gabaritos49 (
   primary key(edicao,hash_pacote,questao),
   check(alternativas=0 or (resposta ~ '^[A-J]$' and ascii(resposta)-64<=alternativas))
 );
+alter table private.gabaritos49 add column if not exists aula_id uuid references public.aulas_portal(id) on delete set null;
 alter table private.gabaritos49 enable row level security;
 alter table private.gabaritos49 force row level security;
 revoke all on private.gabaritos49 from public,anon,authenticated;
@@ -31,8 +32,8 @@ begin
 
   select case when count(*)=jsonb_array_length(f->'ids') then
     case when p_pos is null then
-      jsonb_agg(jsonb_build_object('alternativas',g.alternativas,'resposta',g.resposta) order by t.pos)
-    else to_jsonb(max(case when t.pos=p_pos then encode(g.imagem,'base64') end))
+      jsonb_agg(jsonb_build_object('aula',g.aula_id) order by t.pos)
+    else (jsonb_agg(jsonb_build_object('alternativas',g.alternativas,'resposta',g.resposta,'imagem',encode(g.imagem,'base64'))) filter(where t.pos=p_pos))->0
     end end into resultado
   from jsonb_array_elements_text(f->'ids') with ordinality t(id,pos)
   join private.gabaritos49 g on g.edicao=f->>'edicao' and g.hash_pacote=f->>'hash_pacote' and g.questao=t.id;

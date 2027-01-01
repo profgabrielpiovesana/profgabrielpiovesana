@@ -51,83 +51,72 @@ export function montarCorrecao(client) {
       const dados = await consultar(null);
       if (!vigente() || !dados) return;
       el('edicao49').textContent = 'Lista · ' + id.slice(0,8);
-      const escolhas = new Map();
-      function resumo() {
-        const feitas = [...escolhas].filter(([i])=>dados[i].alternativas);
-        const certas = feitas.filter(([i,v])=>dados[i].resposta===v).length;
-        placar.textContent = dados.length + (dados.length===1?' questão · ':' questões · ') + certas + ' de ' + feitas.length +
-          ' objetivas corretas. Marque uma opção ou confira a resposta. Suas marcações duram até fechar.';
-      }
-      resumo();
-      dados.forEach(({alternativas,resposta},i)=>{
-        const pos = i+1;
-        const linha = document.createElement('section');
-        const barra = document.createElement('div');
-        const numero = document.createElement('strong');
-        numero.textContent = 'Questão ' + String(pos).padStart(2,'0');
-        linha.setAttribute('aria-label',numero.textContent);
-        barra.append(numero);
-        const painel = document.createElement('aside');
-        const retorno = document.createElement('p');
-        retorno.setAttribute('role','status');
-        retorno.hidden = true;
-        linha.append(barra,painel,retorno);
-        function botao(texto,acao) {
-          const b = document.createElement('button');
-          b.type='button';
-          b.textContent=texto;
-          b.onclick=acao;
-          barra.append(b);
-          return b;
-        }
-        function revelar() {
-          const escolha = escolhas.get(i);
-          retorno.hidden=false;
-          retorno.textContent = !escolha || escolha==='Não sei' ? 'Resposta: ' :
-            escolha===resposta ? 'Acertou! Alternativa ' : 'Você marcou '+escolha+'. Correta: ';
-          mostrarResposta(retorno,resposta);
-        }
-        if (alternativas) {
-          const valores = [...'ABCDEFGHIJ'.slice(0,alternativas),'Não sei'];
-          const opcoes = valores.map(v=>{
-            const b=botao(v,()=>{
-              escolhas.set(i,v);
-              opcoes.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
-              revelar();
-              resumo();
-            });
-            b.setAttribute('aria-pressed','false');
-            return b;
-          });
-        }
-        botao('Ver resposta',revelar);
-        const ver = botao('Ver questão',async()=>{
+      placar.textContent='Escolha a questão para conferir a correção.';
+      const seletor=document.createElement('select');
+      seletor.setAttribute('aria-label','Questão');
+      dados.forEach((_,i)=>seletor.add(new Option('Questão '+(i+1)+' de '+dados.length,i)));
+      const linha=document.createElement('section');
+      itens.append(seletor,linha);
+      let versao=0;
+      async function exibir() {
+        const turno=++versao;
+        const ativa=()=>vigente() && turno===versao;
+        const indice=seletor.selectedIndex;
+        const video=document.createElement('div');
+        video.textContent='Ainda não há vídeo disponível para esta questão.';
+        const ver=document.createElement('button');
+        ver.textContent='Ver resposta correta';
+        ver.setAttribute('aria-expanded','false');
+        const painel=document.createElement('aside');
+        linha.replaceChildren(video,ver,painel);
+        ver.onclick=async()=>{
           if (painel.childElementCount) {
             painel.replaceChildren();
-            ver.textContent='Ver questão';
+            ver.textContent='Ver resposta correta';
             ver.setAttribute('aria-expanded','false');
             return;
           }
           ver.disabled=true;
           try {
-            const src=await consultar(pos);
-            if (!vigente() || !src) return;
+            const item=await consultar(indice+1);
+            if (!ativa() || !item) return;
             const img=document.createElement('img');
-            img.src='data:image/webp;base64,'+src;
-            img.alt='Enunciado da questão '+pos+' da lista em PDF';
-            painel.replaceChildren(img);
-            ver.textContent='Ocultar questão';
+            img.src='data:image/webp;base64,'+item.imagem;
+            img.alt='Enunciado da questão '+(indice+1);
+            const resposta=document.createElement('p');
+            resposta.setAttribute('role','status');
+            resposta.textContent=item.alternativas?'✓ Alternativa correta: ':'✓ Resposta: ';
+            mostrarResposta(resposta,item.resposta);
+            painel.append(img,resposta);
+            ver.textContent='Ocultar resposta';
             ver.setAttribute('aria-expanded','true');
-            revelar();
           } catch {
-            if (vigente()) ver.textContent='Tentar novamente';
+            if (ativa()) ver.textContent='Tentar novamente';
           } finally { ver.disabled=false; }
-        });
-        ver.setAttribute('aria-expanded','false');
-        itens.append(linha);
-      });
+        };
+        const aula=dados[indice].aula;
+        if (!aula) return;
+        video.textContent='Carregando vídeo…';
+        try {
+          // A leitura pela sessão do aluno preserva a política de acesso às aulas.
+          const {data,error}=await client.from('aulas_portal').select('youtube_id')
+            .eq('id',aula).eq('publicado',true).maybeSingle();
+          if (!ativa()) return;
+          if (error || !/^[a-zA-Z0-9_-]{11}$/.test(data?.youtube_id || '')) throw Error();
+          const frame=document.createElement('iframe');
+          frame.title='Resolução em vídeo da questão '+(indice+1);
+          frame.allowFullscreen=true;
+          frame.referrerPolicy='strict-origin-when-cross-origin';
+          frame.src='https://www.youtube-nocookie.com/embed/'+data.youtube_id;
+          video.replaceChildren(frame);
+        } catch {
+          if (ativa()) video.textContent='Vídeo indisponível no momento.';
+        }
+      }
+      seletor.onchange=exibir;
+      await exibir();
     } catch {
-      if (vigente()) placar.textContent='Não foi possível carregar o gabarito. Abra o código novamente.';
+      if (vigente()) placar.textContent='Não foi possível carregar a correção. Abra o código novamente.';
     }
   }
   return {abrir,fechar};

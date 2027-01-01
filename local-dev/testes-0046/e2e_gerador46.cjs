@@ -487,21 +487,38 @@ async function checkNoOverflow(page, label) {
     const linha = page.locator('#itens49 section').first();
     await linha.waitFor({timeout:5000});
     assert.equal(await page.locator('#listas45').isVisible(),false);
-    await linha.getByText('A',{exact:true}).click();
-    assert.match(await linha.locator('p').textContent(),/Correta: B/);
-    await linha.getByText('Ver questão').click();
+    assert.equal(await linha.locator('img').count(),0);
+    await linha.getByText('Ver resposta correta').click();
+    await linha.locator('p').waitFor({timeout:5000});
+    assert.match(await linha.locator('p').textContent(),/correta: B/);
     await linha.locator('img').waitFor({timeout:5000});
     await page.setViewportSize({width:360,height:800});
     assert(await page.locator('#correcao49').evaluate(d=>d.scrollWidth<=d.clientWidth));
     bridge.state.currentUser = IDS.cortesia;
-    await linha.getByText('Ocultar questão').click();
-    await linha.getByText('Ver questão').click();
+    await linha.getByText('Ocultar resposta').click();
+    await linha.getByText('Ver resposta correta').click();
     await page.waitForFunction(()=>document.getElementById('placar49').textContent.includes('indisponível'));
     assert.equal(await page.locator('#itens49 section').count(),0);
     bridge.state.currentUser = IDS.pago;
     await page.click('#correcao49 button');
     await page.click('#future-generator');
-    console.log('QR49 OK titular e troca de sessão');
+    await page.click('#listas45 form[method=dialog] button');
+    await page.route('https://www.youtube-nocookie.com/**',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));
+    await page.evaluate(async()=>{
+      const {montarCorrecao}=await import('/scripts/portal/correcao49.mjs');
+      const consulta={eq(){return this},maybeSingle(){return {data:{youtube_id:'Simulado_01'}}}};
+      await montarCorrecao({
+        rpc:async()=>({data:[{aula:'teste'},{}]}),
+        from:()=>({select:()=>consulta})
+      }).abrir('simulado');
+    });
+    assert.match(await linha.locator('iframe').getAttribute('src'),/embed\/Simulado_01$/);
+    await page.selectOption('#itens49 select','1');
+    assert.equal(await linha.locator('iframe').count(),0);
+    assert.match(await linha.textContent(),/Ainda não há vídeo/);
+    await page.click('#correcao49 button');
+    await page.click('#future-generator');
+    console.log('QR49 OK titular, troca de sessão e vídeo simulado');
     // 3) Downgrade e revogação em trânsito no PG refletidos na interface
     // =========================================================================
     pg.psql(`

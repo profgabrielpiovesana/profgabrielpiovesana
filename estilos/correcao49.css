@@ -19,14 +19,9 @@
   color:inherit; background:var(--student-panel); border:1px solid var(--student-border);
   border-radius:.7rem; font:inherit; cursor:pointer;
 }
+#itens49 select {margin:1rem 1rem 0; padding:.7rem; color:inherit; background:var(--student-panel); border:1px solid var(--student-border); border-radius:.6rem}
+#itens49 iframe {width:100%; aspect-ratio:16/9; border:0; border-radius:.8rem}
+#itens49 button {margin-top:1rem}
 #itens49 button:hover {border-color:currentColor}
-#itens49 button[aria-pressed=true] {background:#115a89;color:white}
-#itens49 strong {margin-right:.4rem}
-#itens49 button:last-child {margin-left:auto}
-#itens49 p {overflow:auto; margin:.6rem 0 0; padding:.7rem; border-radius:.5rem; background:var(--student-hover)}
+#itens49 p {overflow:auto; padding:.8rem; background:#e0faec; color:#115736; border-radius:.6rem}
 #itens49 img {display:block; width:100%; border-radius:.5rem; margin-top:.7rem}
-@media(max-width:540px) {
-  #itens49 section {padding:.8rem}
-  #itens49 section>div {gap:.3rem}
-  #itens49 strong {width:100%}
-}
