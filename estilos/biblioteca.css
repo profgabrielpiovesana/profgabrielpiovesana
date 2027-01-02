@@ -26,10 +26,7 @@
 }
 @media(max-width:370px){#subject-choices:not([hidden]){grid-template-columns:1fr}}
 
-@media(min-width:851px){
- #subject-choices:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr))}
- #subject-choices > .student-card{grid-column:span 2}
- #subject-choices > :disabled,
- #subject-choices:has([data-hub=payments][hidden]) > :is([data-hub=enrollment],a[href="beneficios.html"]){grid-column:span 3}
- #subject-choices > #subject-outros{grid-column:1/-1}
+#subject-choices > #subject-outros{grid-column:1/-1}
+@media(max-width:580px){
+ #subject-choices :is(#history-lists,#future-generator) .soon{position:static;margin-top:auto;order:3}
 }
