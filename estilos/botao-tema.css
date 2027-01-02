@@ -1,0 +1,21 @@
+/* O ícone indica o tema de destino. O estado acessível segue scripts/tema.js. */
+html #theme-toggle.theme-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:1px solid var(--line,#cbdce8);
+  border-radius:.75rem;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+}
+html[data-theme=dark] #theme-toggle.theme-toggle {border-color:var(--line,#405169)}
+html #theme-toggle.theme-toggle:hover {background:color-mix(in srgb,var(--blue,#39aaf4) 12%,transparent)}
+#theme-toggle svg {width:21px;height:21px;flex:none}
+html[data-theme=dark] #theme-toggle .moon,
+html:not([data-theme=dark]) #theme-toggle .sun {display:none}
