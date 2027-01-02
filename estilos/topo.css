@@ -1,0 +1,54 @@
+#student-profile .portal-account-menu > :is(button,a):not([hidden]) {
+  display:flex;align-items:center;width:100%;min-height:44px;padding:.5rem .65rem;
+  border:1px solid var(--line);border-radius:.55rem;font:inherit;text-decoration:none;
+  color:inherit;background:transparent;cursor:pointer;
+}
+#student-profile .portal-account-menu > :is(button,a):hover {
+  background:color-mix(in srgb,var(--blue) 12%,transparent);border-color:var(--blue)
+}
+.portal-account-menu,.notification-menu {box-shadow:0 12px 32px #03152926}
+
+.home-top nav {width:min(94%,1240px);gap:.65rem;min-height:76px;white-space:nowrap}
+.home-top .brand {gap:.6rem;margin-right:auto;letter-spacing:-.025em}
+.home-top .brand span {max-width:none}
+.home-top .navlinks {gap:.65rem;font-size:.925rem}
+#home-links {display:flex;gap:clamp(.8rem,1.6vw,1.65rem);margin-right:1rem}
+#home-links a {text-decoration:none;font-weight:550;color:var(--muted)}
+#home-links a:hover {color:#126697;text-decoration:underline;text-underline-offset:.4em}
+html[data-theme=dark] #home-links a:hover {color:#80d7fa}
+.home-top .navlinks a:is(.student-nav,.whatsapp),.home-top #theme-toggle,#home-menu {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 1rem;border-radius:.75rem;font-weight:650;line-height:1.2;
+}
+.home-top .navlinks a.student-nav {border:1px solid var(--line)}
+.home-top .navlinks a.student-nav:hover {border-color:var(--blue)}
+.home-top #theme-toggle,#home-menu {width:44px;padding:0;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.home-top #theme-toggle:hover,#home-menu:hover {background:color-mix(in srgb,var(--blue) 12%,transparent)}
+#home-menu,html[data-theme=dark] .home-top .moon,html:not([data-theme=dark]) .home-top .sun {display:none}
+@media(max-width:1150px){
+  .home-top .navlinks a.whatsapp {width:44px;padding:0}
+}
+@media(max-width:1000px){
+  .home-top nav {min-height:66px}
+  #home-menu {display:flex}
+  #home-menu[aria-expanded=false]+#home-links {display:none}
+  #home-links {position:absolute;top:calc(100% + .35rem);right:3%;margin:0;flex-direction:column;
+    width:min(18rem,94vw);padding:.4rem;gap:0;background:var(--paper);border:1px solid var(--line);
+    border-radius:.8rem;box-shadow:0 12px 32px #03152926}
+  #home-links a {padding:.7rem .9rem}
+}
+@media(max-width:680px){
+  .home-top nav,.home-top .navlinks {gap:.35rem}
+  .home-top .navlinks a.student-nav {padding:0 .6rem;font-size:.85rem}
+}
+@media(max-width:540px){
+  #portal-notifications {position:static}
+  .portal-header-actions {position:relative}
+  #portal-notifications .notification-menu {top:calc(100% + .35rem);right:0;width:90vw}
+}
+@media(max-width:350px){
+  .home-top nav,.home-top .navlinks {gap:.18rem}
+  .home-top .navlinks a.student-nav {padding:0 .35rem;font-size:.8rem}
+}
+@media(max-width:350px){.portal-header-actions{gap:.2rem}.portal-header #theme-toggle{padding-inline:.25rem;font-size:.7rem}}
+@media(max-width:350px){#portal-notifications .notification-menu{right:3vw;width:87vw}}
