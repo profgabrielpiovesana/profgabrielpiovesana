@@ -300,9 +300,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=49\.2"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=[0-9.]+"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=49.2';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=51';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -401,7 +401,11 @@ async function checkNoOverflow(page, label) {
     await page.selectOption('[name=objetivo]','enem');
     await page.check('[name=progressiva]');
     await page.check('[value=grande]');
-    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('meta de 20'));
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('80 min'));
+    assert(!(await page.textContent('#resumo47')).includes('Encontramos'));
+    assert.match(await page.textContent('#distribuicao47'),/15 questões/);
+    await page.selectOption('[name=dificuldade]','4');
+    await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Encontramos 5 das 20 questões previstas'));
     await page.check('[value=pequena]');
     await page.selectOption('[name=dificuldade]','2');
     await page.waitForFunction(()=>document.querySelector('#resumo47').textContent.includes('Ajuste'));

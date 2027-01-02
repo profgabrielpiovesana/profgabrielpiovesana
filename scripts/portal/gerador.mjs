@@ -1,5 +1,5 @@
 import { montarCorrecao } from './correcao49.mjs';
-import { montarFiltros } from './filtros47.mjs?v=47.3';
+import { montarFiltros } from './filtros47.mjs?v=51';
 const CHAVE_PREFIXO = 'portal-gp:gerador-chave:';
 const CHAVE_TTL_MS = 10 * 60 * 1000;
 const ERROS_DEFINITIVOS = new Set([

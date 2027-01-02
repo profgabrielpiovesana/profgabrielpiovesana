@@ -125,8 +125,7 @@ export function montarFiltros(client,form,submit) {
       const detalhes=el('distribuicao47');
       detalhes.replaceChildren(...data.distribuicao.map(x=>{
         const linha=document.createElement('li');
-        linha.textContent=texto(x)+' — '+x.quantidade+(x.quantidade===1?' questão':' questões')+
-          (x.quantidade<x.meta?' (meta de '+x.meta+')':'');
+        linha.textContent=texto(x)+' — '+x.quantidade+(x.quantidade===1?' questão':' questões');
         return linha;
       }));
       const {minutos_min:min,minutos_max:max}=data;
@@ -135,8 +134,11 @@ export function montarFiltros(client,form,submit) {
       const universo=selecionados.size || temas.length;
       const cobertos=Math.min(total(),data.temas_disponiveis);
       const cobertura=universo>1?' · '+cobertos+' de '+universo+' temas nesta lista':'';
-      resumo.textContent=qtd+(qtd===1?' disponível':' disponíveis')+' · '+total()+(total()===1?' questão':' questões')+
-        (valido?tempo+cobertura+(quantidade<data.alvo?' · Estoque abaixo da meta de '+data.alvo+'. Confira a distribuição.':''):' · Ajuste os filtros ou os temas.');
+      const parcial=valido && quantidade<data.alvo;
+      const contagem=parcial
+        ? 'Encontramos '+quantidade+' das '+data.alvo+' questões previstas. Você pode continuar ou adicionar outros conteúdos.'
+        : qtd+(qtd===1?' disponível':' disponíveis')+' · '+total()+(total()===1?' questão':' questões');
+      resumo.textContent=contagem+(valido?tempo+cobertura:' · Ajuste os filtros ou os temas.');
       sync();
     } catch {
       if (atual!==seq) return;

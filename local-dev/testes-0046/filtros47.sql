@@ -43,3 +43,25 @@ begin
  assert private.tamanho47(101,'pequena')=100 and private.tamanho47(60,'media')=100;
 end $$;
 rollback;
+do $teste$
+declare
+ cat jsonb;
+ pedido jsonb:='{"conteudos":[{"disciplina":"fisica","tema":"A"},{"disciplina":"fisica","tema":"B"}],"tamanho":"pequena"}';
+ r jsonb;
+ sorteio boolean;
+begin
+ select jsonb_agg(jsonb_build_object('id',i::text,'disciplina','fisica','tema',case when i=10 then 'B' else 'A' end,
+ 'tempo_min',case when i=10 then 7 else 2 end,'dificuldade',case when i<=3 or i=10 then 2 else 3 end))
+ into cat from generate_series(1,10) i;
+ foreach sorteio in array array[false,true] loop
+  r:=private.distribuir47(cat,pedido,sorteio);
+  if r->>'quantidade' is distinct from '6' or r#>>'{distribuicao,0,quantidade}' is distinct from '5'
+    or r#>>'{distribuicao,1,quantidade}' is distinct from '1' or r->>'minutos_min' is distinct from '17'
+    or (select count(distinct x) from jsonb_array_elements_text(r->'ids') x)<>6
+    or not (r->'ids' ? '10') then raise exception 'FALHA_9_1'; end if;
+  r:=private.distribuir47(cat,pedido||'{"dificuldade":"2"}',sorteio);
+  if r->>'quantidade' is distinct from '4' or not (r->'ids' @> '["1","2","3","10"]') then raise exception 'FALHA_FILTRO'; end if;
+  r:=private.distribuir47(cat,pedido||'{"dificuldade":"3"}',sorteio);
+  if r->>'quantidade' is distinct from '6' or r->>'temas_disponiveis' is distinct from '1' then raise exception 'FALHA_TEMA_VAZIO'; end if;
+ end loop;
+end $teste$;
