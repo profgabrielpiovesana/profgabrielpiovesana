@@ -31,6 +31,7 @@ export function createProfessorController(api) {
 export function mountProfessorPanel({ root, api, message, onSnapshot }) {
   const $ = selector => root.querySelector(selector);
   const controller = createProfessorController(api);
+  const clearCoverage = mountCoverage($('#coverage52'), api);
   const studentForm = $('#student-form');
   const materialForm = $('#teacher-material-form');
   let generation = 0;
@@ -519,6 +520,55 @@ export function mountProfessorPanel({ root, api, message, onSnapshot }) {
         announce(result.error?.message || 'Não foi possível carregar o painel.');
       }
     },
-    clear() { generation++; if (turmas) turmas.clear(); controller.clear(); busy = false; root.removeAttribute('aria-busy'); for (const button of root.querySelectorAll('button:not([data-logout])')) button.disabled = false; clearEdit(); $('#teacher-students').replaceChildren(); $('#teacher-materials').replaceChildren(); $('#teacher-recipient-list').replaceChildren(); },
+    clear() { generation++; clearCoverage(); if (turmas) turmas.clear(); controller.clear(); busy = false; root.removeAttribute('aria-busy'); for (const button of root.querySelectorAll('button:not([data-logout])')) button.disabled = false; clearEdit(); $('#teacher-students').replaceChildren(); $('#teacher-materials').replaceChildren(); $('#teacher-recipient-list').replaceChildren(); },
+  };
+}
+
+export function mountCoverage(panel, api) {
+  if (!panel) return () => {};
+  const find = tag => panel.querySelector(tag);
+  const search = find('input'), filter = find('select'), list = find('ul'), status = find('p');
+  let rows = null, version = 0;
+  const key = value => value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+  function render() {
+    if (!rows) return;
+    const query = key(search.value);
+    const matches = rows.filter(row => (!filter.value || String(row.video) === filter.value)
+      && key([row.id,row.disciplina,row.tema].join(' ')).includes(query));
+    const count = rows.filter(row => row.video).length;
+    status.textContent = rows.length
+      ? count + ' de ' + rows.length + ' com vídeo · ' + (rows.length-count) + ' sem vídeo · ' +
+        (matches.length ? 'Exibindo ' + matches.length : 'Nenhuma questão encontrada')
+      : 'Nenhuma questão ativa.';
+    list.replaceChildren(...matches.map(row => {
+      const li = document.createElement('li');
+      const subject = row.disciplina === 'fisica' ? 'Física' : 'Matemática';
+      li.textContent = [row.id,subject,row.tema,row.video ? 'Com vídeo' : 'Sem vídeo'].join(' · ');
+      return li;
+    }));
+  }
+  async function load() {
+    const current = ++version;
+    rows = null;
+    list.replaceChildren();
+    status.textContent = 'Consultando o catálogo…';
+    try {
+      const data = await api.coverage();
+      if (version !== current) return;
+      rows = data;
+      render();
+    } catch {
+      if (version === current) status.textContent = 'Não foi possível consultar o catálogo. Tente atualizar.';
+    }
+  }
+  panel.addEventListener('toggle', () => { if (panel.open) void load(); });
+  find('button').onclick = load;
+  search.oninput = filter.onchange = render;
+  return () => {
+    version++;
+    rows = null;
+    panel.open = false;
+    search.value = filter.value = status.textContent = '';
+    list.replaceChildren();
   };
 }

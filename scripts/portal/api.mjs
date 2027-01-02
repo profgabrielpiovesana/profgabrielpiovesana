@@ -23,6 +23,7 @@ const mappedMaterial = row => ({
 export function createPortalApi(client) {
   if (!client) throw new Error('Cliente de autenticação ausente.');
   return {
+    async coverage() { return unwrap(await client.rpc("cobertura_resolucoes52")); },
     async individualAccess(studentId, change = {}) {
       const { data, error } = await client.rpc('acessos_individuais43', {
         p_aluno: studentId, p_recurso: change.resource ?? null,

@@ -6,6 +6,7 @@ globalThis.document = documentFixture;
 function fixture() {
   const nodes = new Map(); const $ = key => { if (!nodes.has(key)) nodes.set(key, new Element()); return nodes.get(key); };
   const root = new Element(); root.querySelector = $;
+  $("#coverage52").querySelector = tag => $("coverage52-" + tag);
   root.querySelectorAll = selector => selector.includes('recipient') ? $('#teacher-recipient-list').querySelectorAll(selector) : [];
   $('#teacher-material-audience').value = 'individual';
   const submit = new Element(); submit.type = 'submit'; $('#teacher-material-form').append(submit);
@@ -262,4 +263,28 @@ test('data inválida é rejeitada e o calendário preenche dia, mês e ano', asy
   await $('#material-calendar').fire('change');
   assert.equal(field.value, '29/02/2028');
   assert.equal(field.validationMessage, '');
+});
+
+test('busca sem acento, filtra vídeos e descarta consulta após saída', async () => {
+  const { mountCoverage } = await import('../../scripts/portal/professor.mjs');
+  const panel = new Element();
+  const parts = Object.fromEntries(['input','select','p','ul','button'].map(tag=>[tag,new Element()]));
+  panel.querySelector = tag=>parts[tag];
+  let finish;
+  const clear = mountCoverage(panel,{coverage:()=>new Promise(resolve=>{finish=resolve;})});
+  const rows = [{id:'Q1',tema:'Frações',disciplina:'matematica',video:true},
+    {id:'Q2',tema:'Frações',disciplina:'matematica',video:false}];
+  const loaded=parts.button.onclick();
+  finish(rows);
+  await loaded;
+  parts.input.value='fracoes';
+  parts.select.value='false';
+  parts.input.oninput();
+  assert.equal(parts.ul.children.length,1);
+  assert.match(parts.ul.children[0].textContent,/Q2/);
+  const late=parts.button.onclick();
+  clear();
+  finish(rows);
+  await late;
+  assert.equal(parts.ul.children.length,0);
 });

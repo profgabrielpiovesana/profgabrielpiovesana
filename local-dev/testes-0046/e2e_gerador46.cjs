@@ -640,6 +640,27 @@ async function checkNoOverflow(page, label) {
     assert.equal(new Set(cem.ids).size,100);
     console.log('E2E-6 OK: 25 temas, 100 questões distintas, fila e entrega');
     assert.deepEqual(pageErrors, [], `Erros de página inesperados: ${pageErrors.join('; ')}`);
+    // Exercita o componente isolado sem conceder papel docente à sessão de aluno.
+    await page.evaluate(async () => {
+      const {mountCoverage} = await import('/scripts/portal/professor.mjs?v=52');
+      const panel = document.querySelector('#coverage52').cloneNode(true);
+      document.body.replaceChildren(panel);
+      mountCoverage(panel, {coverage: async () => [
+        {id:'Q000016',disciplina:'matematica',tema:'Propriedades matemáticas',video:true},
+        {id:'Q000093',disciplina:'matematica',tema:'Frações',video:false},
+      ]});
+    });
+    await page.click('#coverage52 summary');
+    await page.fill('#coverage52 input','fracoes');
+    await page.selectOption('#coverage52 select','false');
+    await page.waitForSelector('#coverage52 li');
+    assert.equal(await page.locator('#coverage52 li').count(),1);
+    assert.match(await page.innerText('#coverage52 li'),/Q000093/);
+    for (const width of [360,1440]) {
+      await page.setViewportSize({width,height:800});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    console.log('COBERTURA52 UI OK');
     console.log('==> OK: E2E Chromium + PG 16.16 real concluído sem erros (1440x900 e 360x800).');
   } finally {
     if (browser) await browser.close();

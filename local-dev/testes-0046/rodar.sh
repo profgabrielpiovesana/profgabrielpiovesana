@@ -144,7 +144,7 @@ SQL
 echo "==> Aplicando migrações cumulativas 0001..0045..."
 for mig in "$MIG_DIR"/*.sql; do
   base="$(basename "$mig")"
-  if [[ "$base" == *0046* || "$base" == *0047* || "$base" == *0048* || "$base" == *0049* || "$base" == *0051* ]]; then
+  if [[ "$base" == *0046* || "$base" == *0047* || "$base" == *0048* || "$base" == *0049* || "$base" == *0051* || "$base" == *0052* ]]; then
     continue
   fi
   if [[ "$base" == *0045_gerador.sql ]]; then
@@ -174,6 +174,8 @@ if [[ -f "$MIG_DIR/202612300046_hardening_gerador.sql" ]]; then
   for vez in 1 2; do "${PSQL[@]}" -q -f "$MIG_DIR/202701010048_qr_lista.sql"; done
   for vez in 1 2; do "${PSQL[@]}" -q -f "$MIG_DIR/202701010049_gabarito_lista.sql"; done
   for vez in 1 2; do "${PSQL[@]}" -q -f "$MIG_DIR/202701020051_redistribuicao.sql"; done
+  for vez in 1 2; do "${PSQL[@]}" -q -f "$MIG_DIR/202701020052_resolucoes.sql"; done
+  if [[ -n "${GP_PREVIA52:-}" ]]; then "${PSQL[@]}" -q -f "$GP_PREVIA52/privado/publicar.sql"; "${PSQL[@]}" -q -f "$TEST_DIR/cobertura52.sql"; exit 0; fi
   "${PSQL[@]}" -f "$TEST_DIR/filtros47.sql"
   echo "==> Rodando regressão 0042/0043..."
   "${PSQL[@]}" -q -f "$ROOT_DIR/local-dev/testes-0042/acessos.sql"
