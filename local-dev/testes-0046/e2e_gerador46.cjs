@@ -300,9 +300,9 @@ function startHttpBridge(psql) {
     if (url.pathname === '/entrar.html' || url.pathname === '/') {
       const html = fs.readFileSync(path.join(ROOT, 'entrar.html'), 'utf8')
         .replace(
-          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=49\.1"><\/script>/,
+          /<script type="module" src="scripts\/portal\/entry\.mjs\?v=49\.2"><\/script>/,
           `<script type="module">
-            import { montarGerador } from '/scripts/portal/gerador.mjs?v=49.1';
+            import { montarGerador } from '/scripts/portal/gerador.mjs?v=49.2';
             document.documentElement.classList.remove('portal-restoring');
             document.getElementById('login-view').hidden = true;
             document.getElementById('student-view').hidden = false;
@@ -518,6 +518,17 @@ async function checkNoOverflow(page, label) {
     assert.match(await linha.textContent(),/Ainda não há vídeo/);
     await page.click('#correcao49 button');
     await page.click('#future-generator');
+    await page.click('#listas45 form[method=dialog] button');
+    await page.click('#history-lists');
+    assert.equal(await page.locator('#pedido45').isVisible(),false);
+    assert.equal(await page.locator('#titulo45').textContent(),'Histórico de listas');
+    assert.equal(await page.locator('#historico45>div').count(),2);
+    await page.locator('#historico45').getByText('Gabarito').first().click();
+    await page.locator('#itens49 select').waitFor({timeout:5000});
+    await page.click('#correcao49 button');
+    await page.click('#listas45 form[method=dialog] button');
+    await page.click('#future-generator');
+    assert(await page.locator('#pedido45').isVisible());
     console.log('QR49 OK titular, troca de sessão e vídeo simulado');
     // 3) Downgrade e revogação em trânsito no PG refletidos na interface
     // =========================================================================
@@ -540,6 +551,7 @@ async function checkNoOverflow(page, label) {
     `);
     await page.evaluate(() => window.__gerador.sincronizar());
     await page.waitForFunction(() => !document.getElementById('listas45').open && document.getElementById('future-generator').disabled);
+    assert(await page.locator('#history-lists').isHidden());
     console.log('E2E-3 OK: Downgrade Pago->Cortesia e revogação em trânsito refletidos imediatamente na UI');
 
     // =========================================================================

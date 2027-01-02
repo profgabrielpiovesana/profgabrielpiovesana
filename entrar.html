@@ -7,6 +7,7 @@
   #portal-loading { display: none; }
   html.portal-restoring #portal-loading { display: block; }
   #listas45{width:min(54rem,94vw);box-sizing:border-box;max-height:90dvh;padding:clamp(16px,4vw,28px);background:var(--student-bg);color:var(--student-text);border:1px solid var(--student-border);border-radius:18px}
+  #history-lists[hidden],#listas45.history-only :is(#pedido45,#estoque45,#cota45,h3){display:none!important}
   #listas45::backdrop{background:#071629bb}
   #listas45 form:first-child{float:right;margin-left:.6rem}
   #listas45 h2{font-size:1.5rem;line-height:1.2;clear:both}
@@ -190,6 +191,11 @@
         <img src="imagem/portal/gerador.svg" alt="" width="64" height="64">
         <strong>Gerador de listas</strong><span>Pratique Física e Matemática com listas de até 100 questões.</span>
         <span class="soon">Em breve</span>
+      </button>
+      <button class="student-card" type="button" id="history-lists" aria-haspopup="dialog" aria-controls="listas45" hidden>
+        <img src="imagem/portal/historico.svg" alt="" width="64" height="64">
+        <strong>Histórico de listas</strong><span>Baixe suas listas e confira os gabaritos.</span>
+        <span class="soon">Consultar histórico</span>
       </button>
       <button class="student-card" type="button" id="future-guide" disabled>
         <img src="imagem/portal/guia.svg" alt="" width="64" height="64">
@@ -636,4 +642,4 @@
   </form>
   <p role="status"></p>
 </template>
-</main><script type="module" src="scripts/portal/entry.mjs?v=49.1"></script></body></html>
+</main><script type="module" src="scripts/portal/entry.mjs?v=49.2"></script></body></html>

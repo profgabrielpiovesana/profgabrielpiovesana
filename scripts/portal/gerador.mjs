@@ -23,6 +23,15 @@ export function montarGerador(client, opts = {}) {
   const el = id => document.getElementById(id);
   const card = el('future-generator');
   const modal = el('listas45');
+  const historico = el('history-lists');
+  function abrirPainel(apenasHistorico) {
+    if (historico) {
+      modal.classList.toggle('history-only', apenasHistorico);
+      el('titulo45').textContent = apenasHistorico ? 'Histórico de listas' : 'Monte sua lista';
+    }
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+  }
   // O QR referencia apenas o pedido. A RPC decide se a sessão pode baixar.
   const qr = new URLSearchParams(globalThis.location?.search).get('lista');
   let destino = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(qr || '') ? qr.toLowerCase() : null;
@@ -98,6 +107,11 @@ export function montarGerador(client, opts = {}) {
     ocupadoAtual = false;
     falhasRede = 0;
     erroDeConsulta = false;
+    if (historico) {
+      historico.hidden = true;
+      historico.onclick = null;
+      historico.querySelector('span:last-child').textContent = 'Consultar histórico';
+    }
     card.disabled = true;
     card.onclick = null;
     badge.textContent = 'Acesso adicional';
@@ -231,17 +245,27 @@ export function montarGerador(client, opts = {}) {
 
       card.disabled = false;
       card.onclick = () => {
-        if (!modal.open) modal.showModal();
+        abrirPainel(false);
         void atualizar();
       };
 
-      if (abrirSeDisponivel && !modal.open) modal.showModal();
+      if (historico) {
+        historico.hidden = false;
+        const total = itens.filter(item => item.estado === 'concluido').length;
+        historico.querySelector('span:last-child').textContent = total
+          ? total + (total === 1 ? ' lista recente' : ' listas recentes') : 'Consultar histórico';
+        historico.onclick = () => {
+          abrirPainel(true);
+          void atualizar();
+        };
+      }
+      if (abrirSeDisponivel && !modal.open) abrirPainel(false);
 
       badge.textContent = ocupado && modal.open ? 'Gerando PDF…' : 'Abrir gerador ↗';
       el('cota45').textContent = `${planoLabel} · ${usadas} de ${limite} listas hoje. Limite renovado à meia-noite de Brasília.`;
       submit.disabled = envio || ocupado || emManutencao || usadas >= limite;
       filtros?.bloquear(submit.disabled);
-      if (modal.open && !ocupado && !envio) void filtros?.consultar();
+      if (modal.open && !modal.classList?.contains?.('history-only') && !ocupado && !envio) void filtros?.consultar();
       submit.textContent = emManutencao
         ? 'Temporariamente indisponível'
         : ocupado
@@ -279,6 +303,7 @@ export function montarGerador(client, opts = {}) {
         return linha;
       }));
 
+      if (!itens.length) el('historico45').textContent = 'Você ainda não gerou nenhuma lista.';
       if (destino) {
         const id = destino;
         destino = null;
